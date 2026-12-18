@@ -4,8 +4,8 @@ import '../engine.dart';
 import '../game/game_setup.dart';
 import 'colors.dart';
 
-/// Abre a janela de seleção de jogadores e devolve a configuração escolhida
-/// (ou `null` se a pessoa fechar sem iniciar).
+/// Abre a janela de nova partida e devolve a configuração escolhida (ou
+/// `null` se a pessoa fechar sem iniciar).
 Future<LocalGameSetup?> showLocalSetupSheet(
   BuildContext context, {
   LocalGameSetup initial = LocalGameSetup.standard,
@@ -18,8 +18,7 @@ Future<LocalGameSetup?> showLocalSetupSheet(
   );
 }
 
-/// Quatro lugares, um por cor. As setas trocam entre Pessoa, Máquina e
-/// Vazio. "Iniciar partida" só libera com pelo menos 2 lugares ocupados.
+/// Nova partida: a pessoa escolhe a sua cor e contra quantas máquinas joga.
 class LocalSetupSheet extends StatefulWidget {
   const LocalSetupSheet({super.key, required this.initial});
 
@@ -30,69 +29,190 @@ class LocalSetupSheet extends StatefulWidget {
 }
 
 class _LocalSetupSheetState extends State<LocalSetupSheet> {
-  late LocalGameSetup _setup = widget.initial;
+  late PlayerColor _you = widget.initial.you ?? PlayerColor.red;
+  late int _opponents = widget.initial.botCount.clamp(1, 3);
 
-  void _change(PlayerColor color, SeatType type) =>
-      setState(() => _setup = _setup.withSeat(color, type));
+  LocalGameSetup get _setup => LocalGameSetup.solo(_you, opponents: _opponents);
 
   @override
   Widget build(BuildContext context) {
-    final valid = _setup.isValid;
     final palette = context.palette;
+    final setup = _setup;
+    final rivals = [
+      for (final c in setup.activeColors)
+        if (c != _you) colorName(c),
+    ];
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Jogo local',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Escolha quem joga em cada cor.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, color: palette.mutedInk),
-            ),
-            const SizedBox(height: 16),
-            for (final color in PlayerColor.values) ...[
-              _SeatSelector(
-                color: color,
-                type: _setup.seatOf(color),
-                onChanged: (type) => _change(color, type),
-              ),
-              const SizedBox(height: 10),
-            ],
-            const SizedBox(height: 4),
-            Text(
-              valid
-                  ? '${_setup.playerCount} jogadores'
-                  : 'Escolha pelo menos ${LocalGameSetup.minPlayers} jogadores.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                color: valid ? palette.mutedInk : palette.error,
-              ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 56,
-              child: FilledButton(
-                onPressed: valid
-                    ? () => Navigator.of(context).pop(_setup)
-                    : null,
-                style: FilledButton.styleFrom(
-                  backgroundColor: palette.accent,
-                  foregroundColor: Colors.white,
-                  textStyle: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Nova partida',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 20),
+                _Title('Sua cor', color: palette.mutedInk),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    for (final color in PlayerColor.values)
+                      _ColorOption(
+                        color: color,
+                        selected: color == _you,
+                        onTap: () => setState(() => _you = color),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 22),
+                _Title('Máquinas', color: palette.mutedInk),
+                const SizedBox(height: 10),
+                SegmentedButton<int>(
+                  segments: [
+                    for (final n in [1, 2, 3])
+                      ButtonSegment(
+                        value: n,
+                        icon: const Icon(Icons.smart_toy_outlined),
+                        label: Text('$n'),
+                        tooltip: n == 1 ? '1 máquina' : '$n máquinas',
+                      ),
+                  ],
+                  selected: {_opponents},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (s) =>
+                      setState(() => _opponents = s.first),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Você (${colorName(_you)}) contra ${_joinNames(rivals)}.\n'
+                  'Todos rolam o dado: quem tirar mais começa.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 14, color: palette.mutedInk),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  height: 56,
+                  child: FilledButton(
+                    onPressed: () => Navigator.of(context).pop(setup),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _you.color,
+                      foregroundColor: _you.onColor,
+                      textStyle: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    child: const Text('Iniciar partida'),
                   ),
                 ),
-                child: const Text('Iniciar partida'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String _joinNames(List<String> names) => switch (names.length) {
+  0 => '',
+  1 => names.single,
+  _ => '${names.sublist(0, names.length - 1).join(', ')} e ${names.last}',
+};
+
+class _Title extends StatelessWidget {
+  const _Title(this.text, {required this.color});
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text.toUpperCase(),
+    style: TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0.6,
+      color: color,
+    ),
+  );
+}
+
+/// Círculo grande de uma cor; a escolhida ganha um anel e um sinal de
+/// confirmado.
+class _ColorOption extends StatelessWidget {
+  const _ColorOption({
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final PlayerColor color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: colorName(color),
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              width: 58,
+              height: 58,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: selected ? color.color : Colors.transparent,
+                  width: 3,
+                ),
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    center: const Alignment(-0.35, -0.45),
+                    colors: [
+                      Color.lerp(color.color, Colors.white, 0.3)!,
+                      color.color,
+                    ],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: palette.shadow,
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: selected
+                    ? Icon(Icons.check, color: color.onColor, size: 26)
+                    : null,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              colorName(color),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
               ),
             ),
           ],
@@ -102,104 +222,7 @@ class _LocalSetupSheetState extends State<LocalSetupSheet> {
   }
 }
 
-class _SeatSelector extends StatelessWidget {
-  const _SeatSelector({
-    required this.color,
-    required this.type,
-    required this.onChanged,
-  });
-
-  final PlayerColor color;
-  final SeatType type;
-  final ValueChanged<SeatType> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final empty = type == SeatType.empty;
-    final palette = context.palette;
-    final name = colorName(color);
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        color: empty ? palette.emptySeat : palette.tintOf(color),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: empty ? palette.gridLine : color.color,
-          width: 2,
-        ),
-      ),
-      child: Row(
-        children: [
-          const SizedBox(width: 6),
-          Container(
-            width: 24,
-            height: 24,
-            decoration: BoxDecoration(
-              color: empty ? palette.emptyDot : color.color,
-              shape: BoxShape.circle,
-              border: Border.all(color: palette.pieceBorder, width: 3),
-            ),
-          ),
-          const SizedBox(width: 10),
-          SizedBox(
-            width: 78,
-            child: Text(
-              name,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: palette.ink,
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: '$name: opção anterior',
-            onPressed: () => onChanged(type.previous),
-            icon: const Icon(Icons.chevron_left),
-          ),
-          Expanded(
-            child: Semantics(
-              liveRegion: true,
-              label: '$name: ${type.label}',
-              excludeSemantics: true,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    seatIcon(type),
-                    size: 20,
-                    color: empty ? palette.mutedInk : palette.ink,
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      type.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: empty ? palette.mutedInk : palette.ink,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: '$name: próxima opção',
-            onPressed: () => onChanged(type.next),
-            icon: const Icon(Icons.chevron_right),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
+/// Ícone de quem ocupa um lugar.
 IconData seatIcon(SeatType type) => switch (type) {
   SeatType.human => Icons.person,
   SeatType.bot => Icons.smart_toy_outlined,

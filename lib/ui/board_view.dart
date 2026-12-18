@@ -64,7 +64,13 @@ class BoardView extends StatefulWidget {
     required this.selectableMoves,
     required this.onPick,
     this.tilt = 0,
+    this.quarterTurns = 0,
   });
+
+  /// Quartos de volta (sentido horário) do tabuleiro, para a base de quem
+  /// joga no aparelho ficar embaixo à direita. As peças não giram, só mudam
+  /// de lugar.
+  final int quarterTurns;
 
   /// Inclinação do tabuleiro em radianos (0 = reto, visto de cima). Com
   /// inclinação, o tabuleiro aparece em perspectiva, com espessura, e as
@@ -305,7 +311,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
     final pieces = _layoutPieces();
     // Inclinado, as peças de trás são desenhadas primeiro.
     if (tilted) {
-      pieces.sort((a, b) => a.center.dy.compareTo(b.center.dy));
+      pieces.sort((a, b) => _place(a).dy.compareTo(_place(b).dy));
     }
     final radius = BorderRadius.circular(style.boardRadius);
     return Stack(
@@ -339,11 +345,14 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
             ),
             child: ClipRRect(
               borderRadius: radius,
-              child: CustomPaint(
-                painter: BoardPainter(
-                  style,
-                  palette,
-                  turn: state.isFinished ? null : state.currentPlayer,
+              child: RotatedBox(
+                quarterTurns: widget.quarterTurns,
+                child: CustomPaint(
+                  painter: BoardPainter(
+                    style,
+                    palette,
+                    turn: state.isFinished ? null : state.currentPlayer,
+                  ),
                 ),
               ),
             ),
@@ -351,21 +360,24 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
         ),
         Positioned.fill(
           child: IgnorePointer(
-            child: CustomPaint(
-              painter: _EffectsPainter(
-                pulse: _reduceMotion ? null : _pulse,
-                rings: [
-                  for (final p in pieces)
-                    if (p.move != null && !p.animating)
-                      (
-                        p.center + p.shift,
-                        style.effectColor(p.color, palette),
-                        0.41 * p.scale,
-                      ),
-                ],
-                preview: _previewMark(style, palette),
-                burst: _burst(style, palette),
-                glow: _glow(style, palette),
+            child: RotatedBox(
+              quarterTurns: widget.quarterTurns,
+              child: CustomPaint(
+                painter: _EffectsPainter(
+                  pulse: _reduceMotion ? null : _pulse,
+                  rings: [
+                    for (final p in pieces)
+                      if (p.move != null && !p.animating)
+                        (
+                          p.center + p.shift,
+                          style.effectColor(p.color, palette),
+                          0.41 * p.scale,
+                        ),
+                  ],
+                  preview: _previewMark(style, palette),
+                  burst: _burst(style, palette),
+                  glow: _glow(style, palette),
+                ),
               ),
             ),
           ),
@@ -373,6 +385,15 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
         for (final piece in pieces) _positioned(piece, cell, style),
       ],
     );
+  }
+
+  /// Onde a peça aparece (em casas), já com o giro do tabuleiro. O pulo é
+  /// sempre para cima na tela: no plano quando o tabuleiro é reto e, no
+  /// inclinado, feito pelo próprio peão.
+  Offset _place(_PieceLayout piece) {
+    final spread = piece.shift + Offset(0, piece.hop);
+    final at = BoardGeometry.rotate(piece.center + spread, widget.quarterTurns);
+    return widget.tilt != 0 ? at : at - Offset(0, piece.hop);
   }
 
   /// Casa de destino da peça que a pessoa está segurando.
@@ -471,10 +492,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
   Widget _positioned(_PieceLayout piece, double cell, BoardStyle style) {
     // Peça selecionável ganha uma área de toque de pelo menos 44 px.
     final box = piece.move != null ? math.max(44.0, cell) : cell;
-    final tilted = widget.tilt != 0;
-    // Inclinado, o pulo é para cima (na vertical da tela), não no plano.
-    final center =
-        (piece.center + piece.shift + Offset(0, tilted ? piece.hop : 0)) * cell;
+    final center = _place(piece) * cell;
     return AnimatedPositioned(
       key: ValueKey('piece-${piece.color.name}-${piece.index}'),
       // Durante a animação a posição é calculada a cada quadro; fora dela,

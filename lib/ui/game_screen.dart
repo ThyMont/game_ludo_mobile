@@ -7,6 +7,8 @@ import '../game/game_controller.dart';
 import '../players.dart';
 import '../game/game_setup.dart';
 import '../game/saved_game.dart';
+import '../game/start_roll.dart';
+import 'board_geometry.dart';
 import 'board_view.dart';
 import 'colors.dart';
 import 'dice_view.dart';
@@ -20,12 +22,18 @@ GameController createLocalGame(
   Duration botThinkTime = const Duration(milliseconds: 600),
   Duration Function(Move move)? moveAnimation,
   Duration rollAnimation = Duration.zero,
+  PlayerColor? starter,
 }) {
+  final colors = setup.activeColors;
   return GameController(
     dice: dice,
     moveAnimation: moveAnimation,
     rollAnimation: rollAnimation,
     players: setup.buildPlayers(botThinkTime: botThinkTime),
+    initialState: starter == null
+        ? null
+        : GameState.initial(colors)
+              .copyWith(currentPlayerIndex: colors.indexOf(starter)),
   );
 }
 
@@ -80,7 +88,14 @@ class _GameScreenState extends State<GameScreen> {
   late final LocalGameSetup _setup = widget.resume?.setup ?? widget.setup;
   GameState? _savedState;
 
+  /// Giro do tabuleiro: a base da pessoa fica embaixo à direita.
+  late final int _turns = BoardGeometry.quarterTurnsFor(_setup.you);
+
+  /// Disputa de quem começa, mostrada antes de uma partida nova.
+  StartRoll? _startRoll;
+
   GameController _create({bool resume = false}) {
+    _startRoll = null;
     if (widget.createController != null) return widget.createController!();
     final saved = widget.resume;
     if (resume && saved != null) {
@@ -90,17 +105,20 @@ class _GameScreenState extends State<GameScreen> {
         rollAnimation: DiceView.rollDuration,
       );
     }
+    final roll = _startRoll = StartRoll.roll(_setup.activeColors);
     return createLocalGame(
       _setup,
       moveAnimation: PieceMotion.of,
       rollAnimation: DiceView.rollDuration,
+      starter: roll.winner,
     );
   }
 
   void _attach(GameController controller) {
     _controller = controller..addListener(_autosave);
     _autosave();
-    controller.start();
+    // Partida nova começa depois da disputa de quem começa.
+    if (_startRoll == null) controller.start();
   }
 
   /// Salva sempre que o estado da partida muda (o estado é imutável, então
@@ -144,7 +162,11 @@ class _GameScreenState extends State<GameScreen> {
           builder: (context, _) => Stack(
             children: [
               if (MediaQuery.orientationOf(context) == Orientation.landscape)
-                _LandscapeLayout(controller: _controller, onRestart: _restart)
+                _LandscapeLayout(
+                  controller: _controller,
+                  onRestart: _restart,
+                  quarterTurns: _turns,
+                )
               else
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
@@ -152,7 +174,10 @@ class _GameScreenState extends State<GameScreen> {
                     children: [
                       _TopBar(title: 'Jogo local', onRestart: _restart),
                       const SizedBox(height: 8),
-                      _PlayersRow(controller: _controller),
+                      _PlayersRow(
+                        controller: _controller,
+                        quarterTurns: _turns,
+                      ),
                       const SizedBox(height: 10),
                       _StatusLine(controller: _controller),
                       const SizedBox(height: 10),
@@ -162,6 +187,7 @@ class _GameScreenState extends State<GameScreen> {
                             state: _controller.state,
                             selectableMoves: _controller.selectableMoves,
                             onPick: _controller.pick,
+                            quarterTurns: _turns,
                           ),
                         ),
                       ),
@@ -171,6 +197,16 @@ class _GameScreenState extends State<GameScreen> {
                       _DiceRow(controller: _controller),
                     ],
                   ),
+                ),
+              if (_startRoll != null)
+                _StartRollOverlay(
+                  key: ObjectKey(_startRoll),
+                  roll: _startRoll!,
+                  players: _controller.players,
+                  onDone: () => setState(() {
+                    _startRoll = null;
+                    _controller.start();
+                  }),
                 ),
               if (_controller.winner != null)
                 _WinOverlay(
@@ -226,9 +262,12 @@ class _TopBar extends StatelessWidget {
 }
 
 class _PlayersRow extends StatelessWidget {
-  const _PlayersRow({required this.controller});
+  const _PlayersRow({required this.controller, this.quarterTurns = 0});
 
   final GameController controller;
+
+  /// Giro do tabuleiro: cada cartão fica do mesmo lado da sua base.
+  final int quarterTurns;
 
   @override
   Widget build(BuildContext context) {
@@ -243,20 +282,24 @@ class _PlayersRow extends StatelessWidget {
               .length,
         ),
     ];
-    // Até 4 jogadores: duas colunas, uma ou duas linhas.
+    // Cada cartão no mesmo canto da sua base no tabuleiro (em cima à
+    // esquerda, em cima à direita, embaixo à esquerda, embaixo à direita).
+    final byCorner = <int, Widget>{
+      for (final (i, player) in controller.players.indexed)
+        BoardGeometry.cornerOf(player.color, quarterTurns): chips[i],
+    };
+    Widget slot(int corner) =>
+        Expanded(child: byCorner[corner] ?? const SizedBox());
+    final rows = [
+      for (final (left, right) in [(0, 1), (3, 2)])
+        if (byCorner.containsKey(left) || byCorner.containsKey(right))
+          Row(children: [slot(left), const SizedBox(width: 10), slot(right)]),
+    ];
     return Column(
       children: [
-        for (var i = 0; i < chips.length; i += 2) ...[
+        for (final (i, row) in rows.indexed) ...[
           if (i > 0) const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(child: chips[i]),
-              const SizedBox(width: 10),
-              Expanded(
-                child: i + 1 < chips.length ? chips[i + 1] : const SizedBox(),
-              ),
-            ],
-          ),
+          row,
         ],
       ],
     );
@@ -626,10 +669,15 @@ class _WinOverlay extends StatelessWidget {
 /// Paisagem: tabuleiro inclinado no centro, cada jogador no canto da sua
 /// base, o aviso da vez à esquerda e o dado com o botão à direita.
 class _LandscapeLayout extends StatelessWidget {
-  const _LandscapeLayout({required this.controller, required this.onRestart});
+  const _LandscapeLayout({
+    required this.controller,
+    required this.onRestart,
+    this.quarterTurns = 0,
+  });
 
   final GameController controller;
   final VoidCallback onRestart;
+  final int quarterTurns;
 
   /// Inclinação do tabuleiro (38°).
   static const tilt = 38 * math.pi / 180;
@@ -640,7 +688,14 @@ class _LandscapeLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = controller.state;
     final palette = context.palette;
-    Widget? corner(PlayerColor color, Alignment alignment) {
+    const alignments = [
+      Alignment.topLeft,
+      Alignment.topRight,
+      Alignment.bottomRight,
+      Alignment.bottomLeft,
+    ];
+    Widget? corner(PlayerColor color) {
+      final alignment = alignments[BoardGeometry.cornerOf(color, quarterTurns)];
       final player = controller.players
           .where((p) => p.color == color)
           .firstOrNull;
@@ -658,12 +713,7 @@ class _LandscapeLayout extends StatelessWidget {
       );
     }
 
-    final corners = [
-      corner(PlayerColor.red, Alignment.topLeft),
-      corner(PlayerColor.green, Alignment.topRight),
-      corner(PlayerColor.yellow, Alignment.bottomRight),
-      corner(PlayerColor.blue, Alignment.bottomLeft),
-    ].nonNulls;
+    final corners = [for (final c in PlayerColor.values) corner(c)].nonNulls;
 
     final text = statusText(controller);
     return Padding(
@@ -679,6 +729,7 @@ class _LandscapeLayout extends StatelessWidget {
               selectableMoves: controller.selectableMoves,
               onPick: controller.pick,
               tilt: tilt,
+              quarterTurns: quarterTurns,
             ),
           ),
           ...corners,
@@ -849,6 +900,213 @@ class _CornerChip extends StatelessWidget {
         children: right
             ? [texts, const SizedBox(width: 10), avatar]
             : [avatar, const SizedBox(width: 10), texts],
+      ),
+    );
+  }
+}
+
+/// Antes da partida: cada um rola o dado e quem tirar mais começa. Empate no
+/// maior valor faz só os empatados rolarem de novo.
+class _StartRollOverlay extends StatefulWidget {
+  const _StartRollOverlay({
+    super.key,
+    required this.roll,
+    required this.players,
+    required this.onDone,
+  });
+
+  final StartRoll roll;
+  final List<Player> players;
+  final VoidCallback onDone;
+
+  @override
+  State<_StartRollOverlay> createState() => _StartRollOverlayState();
+}
+
+class _StartRollOverlayState extends State<_StartRollOverlay>
+    with SingleTickerProviderStateMixin {
+  static const _round = 1100; // ms por rodada
+  static const _end = 2000; // ms mostrando quem começa
+  static const _delay = 120; // ms antes de cada rodada rolar
+
+  late final int _totalMs = widget.roll.rounds.length * _round + _end;
+
+  late final AnimationController _clock =
+      AnimationController(
+          vsync: this,
+          duration: Duration(milliseconds: _totalMs),
+          // Mesmo com "remover animações" a disputa precisa durar o
+          // suficiente para ler quem começa.
+          animationBehavior: AnimationBehavior.preserve,
+        )
+        ..addListener(() => setState(() {}))
+        ..addStatusListener((s) {
+          if (s == AnimationStatus.completed) widget.onDone();
+        });
+
+  @override
+  void initState() {
+    super.initState();
+    _clock.forward();
+  }
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    super.dispose();
+  }
+
+  String _name(PlayerColor c) =>
+      widget.players.firstWhere((p) => p.color == c).name;
+
+  String _names(List<PlayerColor> colors) {
+    final names = [for (final c in colors) _name(c)];
+    return names.length == 1
+        ? names.single
+        : '${names.sublist(0, names.length - 1).join(', ')} e ${names.last}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final rounds = widget.roll.rounds;
+    final ms = _clock.value * _totalMs;
+    final current = (ms ~/ _round).clamp(0, rounds.length - 1);
+    final finished = ms >= rounds.length * _round;
+    final winner = widget.roll.winner;
+
+    // Última rodada já rolada por cada jogador (null antes da primeira).
+    int? shownRound(PlayerColor color) {
+      int? shown;
+      for (var r = 0; r < rounds.length; r++) {
+        if (ms < r * _round + _delay) break;
+        if (rounds[r].containsKey(color)) shown = r;
+      }
+      return shown;
+    }
+
+    final settled = ms - current * _round > _delay + 650;
+    final tied = widget.roll.tiedIn(current);
+    final String message;
+    if (finished) {
+      final name = _name(winner);
+      message = name == 'Você' ? 'Você começa!' : '$name começa!';
+    } else if (settled && tied.isNotEmpty) {
+      message = 'Empate! ${_names(tied)} rolam de novo.';
+    } else {
+      message = 'Todos rolam o dado: quem tirar mais começa.';
+    }
+
+    Widget die(Player player) {
+      final r = shownRound(player.color);
+      final out =
+          r != null &&
+          (finished
+              ? player.color != winner
+              : !rounds[current].containsKey(player.color));
+      final win = finished && player.color == winner;
+      return AnimatedOpacity(
+        duration: const Duration(milliseconds: 200),
+        opacity: out ? 0.35 : 1,
+        child: Column(
+          children: [
+            AnimatedScale(
+              duration: const Duration(milliseconds: 250),
+              scale: win ? 1.15 : 1,
+              child: DiceView(
+                value: r == null ? null : rounds[r][player.color],
+                color: player.color,
+                rollId: r == null ? 0 : r + 1,
+                size: 54,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              player.name,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: win ? FontWeight.w700 : FontWeight.w500,
+                color: win ? player.color.color : null,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Positioned.fill(
+      child: ColoredBox(
+        color: palette.overlay,
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 440),
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: palette.surface,
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Quem começa?',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [for (final p in widget.players) die(p)],
+                        ),
+                        const SizedBox(height: 18),
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            message,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: finished ? 18 : 14,
+                              fontWeight: finished
+                                  ? FontWeight.w700
+                                  : FontWeight.w400,
+                              color: finished ? winner.color : palette.mutedInk,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Barra na borda de baixo: quanto falta para a partida
+                  // começar. Ganha a cor de quem começa quando o resultado
+                  // sai.
+                  TweenAnimationBuilder<Color?>(
+                    tween: ColorTween(
+                      end: finished ? winner.color : palette.mutedInk,
+                    ),
+                    duration: const Duration(milliseconds: 250),
+                    builder: (context, color, _) => LinearProgressIndicator(
+                      value: _clock.value,
+                      minHeight: 6,
+                      color: color,
+                      backgroundColor: palette.gridLine.withValues(alpha: 0.5),
+                      semanticsLabel: 'Tempo até a partida começar',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

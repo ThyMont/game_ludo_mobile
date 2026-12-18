@@ -26,6 +26,34 @@ class LocalGameSetup {
     PlayerColor.blue: SeatType.bot,
   });
 
+  /// Uma pessoa na cor [you] contra [opponents] máquinas (1 a 3). Com uma
+  /// máquina, ela fica na cor do lado oposto do tabuleiro; com duas, no
+  /// oposto e na cor seguinte à sua.
+  factory LocalGameSetup.solo(PlayerColor you, {int opponents = 3}) {
+    assert(opponents >= 1 && opponents <= 3);
+    final colors = PlayerColor.values;
+    final order = [2, 1, 3].take(opponents);
+    return LocalGameSetup({
+      for (final color in colors) color: SeatType.empty,
+      you: SeatType.human,
+      for (final k in order)
+        colors[(you.index + k) % colors.length]: SeatType.bot,
+    });
+  }
+
+  /// A cor da pessoa, quando há exatamente uma (o tabuleiro gira para ela).
+  PlayerColor? get you {
+    final humans = [
+      for (final c in activeColors)
+        if (seatOf(c) == SeatType.human) c,
+    ];
+    return humans.length == 1 ? humans.single : null;
+  }
+
+  /// Quantas máquinas há na partida.
+  int get botCount =>
+      activeColors.where((c) => seatOf(c) == SeatType.bot).length;
+
   /// Mínimo de lugares ocupados (de qualquer tipo) para começar.
   static const minPlayers = 2;
 

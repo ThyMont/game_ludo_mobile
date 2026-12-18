@@ -77,4 +77,29 @@ class BoardGeometry {
         : track[absoluteSquare(color, progress)!];
     return Offset(c + 0.5, r + 0.5);
   }
+
+  /// Quartos de volta (sentido horário) para a base de [color] ficar no
+  /// canto de baixo à direita. Sem cor, o tabuleiro fica como está.
+  static int quarterTurnsFor(PlayerColor? color) => switch (color) {
+    null || PlayerColor.yellow => 0,
+    PlayerColor.green => 1,
+    PlayerColor.red => 2,
+    PlayerColor.blue => 3,
+  };
+
+  /// Canto onde fica a base de [color] com o tabuleiro girado
+  /// [quarterTurns] vezes: 0 = em cima à esquerda, 1 = em cima à direita,
+  /// 2 = embaixo à direita, 3 = embaixo à esquerda.
+  static int cornerOf(PlayerColor color, int quarterTurns) =>
+      (color.index + quarterTurns) % 4;
+
+  /// Gira um ponto (em casas) [quarterTurns] vezes no sentido horário em
+  /// volta do centro do tabuleiro.
+  static Offset rotate(Offset p, int quarterTurns) {
+    var q = p;
+    for (var i = 0; i < quarterTurns % 4; i++) {
+      q = Offset(gridSize - q.dy, q.dx);
+    }
+    return q;
+  }
 }

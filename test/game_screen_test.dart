@@ -47,73 +47,51 @@ void calmAnimations(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('jogo local abre a seleção e inicia com o padrão', (
+  testWidgets('nova partida: escolhe a cor, a disputa decide quem começa', (
     tester,
   ) async {
     usePhone(tester);
     await tester.pumpWidget(const LudoApp());
     await tester.tap(find.text('Jogo local'));
     await tester.pumpAndSettle();
-    expect(find.text('Escolha quem joga em cada cor.'), findsOneWidget);
-    expect(find.text('4 jogadores'), findsOneWidget);
-
-    await tester.tap(find.text('Iniciar partida'));
-    await tester.pumpAndSettle();
-    for (final name in ['Você', 'Verde', 'Amarelo', 'Azul']) {
-      expect(find.text(name), findsOneWidget);
-    }
-    expect(find.text('Rolar dado'), findsOneWidget);
-    await tester.tap(find.byTooltip('Voltar ao menu'));
-    await tester.pumpAndSettle();
-  });
-
-  testWidgets('a seleção exige 2 jogadores e aceita várias pessoas', (
-    tester,
-  ) async {
-    usePhone(tester);
-    await tester.pumpWidget(const LudoApp());
-    await tester.tap(find.text('Jogo local'));
-    await tester.pumpAndSettle();
-
-    // Máquina → Vazio em verde, amarelo e azul.
-    for (final color in ['Verde', 'Amarelo', 'Azul']) {
-      await tester.tap(find.byTooltip('$color: próxima opção'));
-      await tester.pump();
-    }
-    expect(find.text('Escolha pelo menos 2 jogadores.'), findsOneWidget);
-    final start = find.ancestor(
-      of: find.text('Iniciar partida'),
-      matching: find.byType(FilledButton),
+    expect(find.text('Nova partida'), findsOneWidget);
+    expect(
+      find.text(
+        'Você (Vermelho) contra Verde, Amarelo e Azul.\n'
+        'Todos rolam o dado: quem tirar mais começa.',
+      ),
+      findsOneWidget,
     );
-    expect(tester.widget<FilledButton>(start).onPressed, isNull);
 
-    // Vazio → Pessoa no azul: duas pessoas, cada uma com o nome da cor.
-    await tester.tap(find.byTooltip('Azul: próxima opção'));
+    // Azul contra 1 máquina: ela fica na cor oposta (verde).
+    await tester.tap(find.bySemanticsLabel('Azul'));
+    await tester.tap(find.byTooltip('1 máquina'));
     await tester.pump();
-    expect(find.text('2 jogadores'), findsOneWidget);
-    await tester.tap(find.text('Iniciar partida'));
-    await tester.pumpAndSettle();
-    expect(find.text('Vermelho'), findsOneWidget);
-    expect(find.text('Azul'), findsOneWidget);
-    expect(find.text('Vez do Vermelho: role o dado.'), findsOneWidget);
+    expect(
+      find.text(
+        'Você (Azul) contra Verde.\n'
+        'Todos rolam o dado: quem tirar mais começa.',
+      ),
+      findsOneWidget,
+    );
 
-    // O dado aqui é aleatório: rola até sair algo sem 6 (com 6 o Vermelho
-    // joga de novo) e a vez passa para o Azul, no mesmo aparelho.
-    for (var i = 0; i < 10; i++) {
-      await tester.tap(find.text('Rolar dado'));
-      await tester.pumpAndSettle();
-      if (find.text('Vez do Azul: role o dado.').evaluate().isNotEmpty) break;
-      // Depois de um 6 pode ser preciso escolher a peça.
-      final pieces = find.bySemanticsLabel(RegExp('Mover peça'));
-      if (pieces.evaluate().isNotEmpty) {
-        await tester.tap(pieces.first);
-        await tester.pumpAndSettle();
-        if (find.text('Vez do Azul: role o dado.').evaluate().isNotEmpty) {
-          break;
-        }
-      }
-    }
-    expect(find.text('Vez do Azul: role o dado.'), findsOneWidget);
+    await tester.tap(find.text('Iniciar partida'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Quem começa?'), findsOneWidget);
+
+    await tester.pumpAndSettle();
+    expect(find.text('Quem começa?'), findsNothing);
+    expect(find.text('Você'), findsOneWidget);
+    expect(find.text('Verde'), findsOneWidget);
+    // Quem começou já jogou (a máquina joga sozinha); agora é a sua vez.
+    expect(find.text('Rolar dado'), findsOneWidget);
+
+    // Seu cartão fica embaixo à direita, como a sua base no tabuleiro.
+    final you = tester.getCenter(find.text('Você'));
+    final rival = tester.getCenter(find.text('Verde'));
+    expect(you.dx, greaterThan(rival.dx));
+    expect(you.dy, greaterThan(rival.dy));
     await tester.tap(find.byTooltip('Voltar ao menu'));
     await tester.pumpAndSettle();
   });

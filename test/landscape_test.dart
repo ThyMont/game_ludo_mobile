@@ -43,11 +43,11 @@ void main() {
     expect(find.byTooltip('Configurações'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    // Você (vermelho) fica no canto de cima à esquerda, o dado à direita.
+    // Você fica no canto de baixo à direita, perto do dado.
     final you = tester.getCenter(find.text('Você'));
     final dice = tester.getCenter(find.byType(DiceView));
-    expect(you.dx, lessThan(200));
-    expect(you.dy, lessThan(100));
+    expect(you.dx, greaterThan(700));
+    expect(you.dy, greaterThan(300));
     expect(dice.dx, greaterThan(700));
   });
 
