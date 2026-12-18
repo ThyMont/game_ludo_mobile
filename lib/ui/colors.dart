@@ -16,6 +16,9 @@ extension PlayerColorUi on PlayerColor {
     PlayerColor.blue => const Color(0xFF2F6FD6),
   };
 
+  /// Cor de texto e ícones por cima de [color], com contraste suficiente.
+  Color get onColor => this == PlayerColor.yellow ? inkColor : Colors.white;
+
   Color get tint => switch (this) {
     PlayerColor.red => const Color(0xFFF6D3D3),
     PlayerColor.green => const Color(0xFFCDEBD9),

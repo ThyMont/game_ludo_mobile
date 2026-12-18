@@ -1,12 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../engine.dart';
 import 'colors.dart';
 
 /// Face do dado desenhada com pontos. Sem valor, mostra o dado vazio.
 class DiceView extends StatelessWidget {
-  const DiceView({super.key, required this.value, this.size = 72});
+  const DiceView({super.key, required this.value, this.color, this.size = 72});
 
   final int? value;
+
+  /// Cor de quem rolou; sem cor, o dado fica branco.
+  final PlayerColor? color;
   final double size;
 
   static const _pips = {
@@ -28,12 +32,12 @@ class DiceView extends StatelessWidget {
         transitionBuilder: (child, animation) =>
             ScaleTransition(scale: animation, child: child),
         child: Container(
-          key: ValueKey(value),
+          key: ValueKey((value, color)),
           width: size,
           height: size,
           padding: EdgeInsets.all(size * 0.17),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: color?.color ?? Colors.white,
             borderRadius: BorderRadius.circular(size * 0.22),
             boxShadow: const [
               BoxShadow(
@@ -54,7 +58,9 @@ class DiceView extends StatelessWidget {
                     width: size * 0.15,
                     height: size * 0.15,
                     decoration: BoxDecoration(
-                      color: on.contains(i) ? inkColor : Colors.transparent,
+                      color: on.contains(i)
+                          ? (color?.onColor ?? inkColor)
+                          : Colors.transparent,
                       shape: BoxShape.circle,
                     ),
                   ),

@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../game/game_setup.dart';
 import 'game_screen.dart';
+import 'local_setup_sheet.dart';
 
 /// Tela inicial: escolha do modo de jogo.
 ///
-/// Escolhe de 1 a 3 máquinas e abre a partida; os outros modos ficam visíveis, mas desabilitados, para marcar o espaço
-/// reservado na arquitetura.
+/// "Jogo local" abre a seleção de jogadores; "Online" fica visível, mas
+/// desabilitado, para marcar o espaço reservado na arquitetura.
 ///
 /// O [SafeArea] desconta as barras do sistema (barra de status, barra de
 /// navegação por gestos ou com os 3 botões, notch). O scroll garante que nada
@@ -47,7 +49,17 @@ class _MenuDeModos extends StatefulWidget {
 }
 
 class _MenuDeModosState extends State<_MenuDeModos> {
-  int _botCount = 3;
+  /// Última configuração usada, para abrir a janela já como estava.
+  LocalGameSetup _setup = LocalGameSetup.standard;
+
+  Future<void> _openLocal() async {
+    final setup = await showLocalSetupSheet(context, initial: _setup);
+    if (setup == null || !mounted) return;
+    setState(() => _setup = setup);
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => GameScreen(setup: setup)));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -60,40 +72,22 @@ class _MenuDeModosState extends State<_MenuDeModos> {
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.displayMedium,
         ),
-        const SizedBox(height: 40),
-        Text(
-          'Quantas máquinas?',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleSmall,
-        ),
-        const SizedBox(height: 8),
-        SegmentedButton<int>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: 1, label: Text('1')),
-            ButtonSegment(value: 2, label: Text('2')),
-            ButtonSegment(value: 3, label: Text('3')),
-          ],
-          selected: {_botCount},
-          onSelectionChanged: (value) =>
-              setState(() => _botCount = value.single),
-        ),
-        const SizedBox(height: 16),
-        FilledButton(
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => GameScreen(botCount: _botCount),
-            ),
+        const SizedBox(height: 48),
+        SizedBox(
+          height: 52,
+          child: FilledButton(
+            onPressed: _openLocal,
+            child: const Text('Jogo local'),
           ),
-          child: const Text('Jogar contra a máquina'),
         ),
         const SizedBox(height: 12),
-        const OutlinedButton(
-          onPressed: null,
-          child: Text('Multiplayer local (em breve)'),
+        const SizedBox(
+          height: 52,
+          child: OutlinedButton(
+            onPressed: null,
+            child: Text('Online (em breve)'),
+          ),
         ),
-        const SizedBox(height: 12),
-        const OutlinedButton(onPressed: null, child: Text('Online (em breve)')),
       ],
     );
   }

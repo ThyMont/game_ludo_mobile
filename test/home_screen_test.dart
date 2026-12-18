@@ -7,8 +7,7 @@ void main() {
     await tester.pumpWidget(const LudoApp());
 
     expect(find.text('Ludo'), findsOneWidget);
-    expect(find.text('Jogar contra a máquina'), findsOneWidget);
-    expect(find.text('Multiplayer local (em breve)'), findsOneWidget);
+    expect(find.text('Jogo local'), findsOneWidget);
     expect(find.text('Online (em breve)'), findsOneWidget);
   });
 
@@ -31,11 +30,7 @@ void main() {
   void conferirQueNadaFicaSobAsBarras(WidgetTester tester, Size tamanhoDp) {
     final topoLivre = barraDeStatus / densidade;
     final baseLivre = tamanhoDp.height - barraDe3Botoes / densidade;
-    for (final texto in [
-      'Ludo',
-      'Jogar contra a máquina',
-      'Online (em breve)',
-    ]) {
+    for (final texto in ['Ludo', 'Jogo local', 'Online (em breve)']) {
       final caixa = tester.getRect(find.text(texto));
       expect(caixa.top, greaterThanOrEqualTo(topoLivre), reason: texto);
       expect(caixa.bottom, lessThanOrEqualTo(baseLivre), reason: texto);

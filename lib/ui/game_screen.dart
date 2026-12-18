@@ -3,47 +3,35 @@ import 'package:material_ui/material_ui.dart';
 import '../engine.dart';
 import '../game/game_controller.dart';
 import '../players.dart';
+import '../game/game_setup.dart';
 import 'board_view.dart';
 import 'colors.dart';
 import 'dice_view.dart';
+import 'local_setup_sheet.dart' show seatIcon;
 
-/// Cores das máquinas conforme a quantidade. Com uma só, ela fica na base
-/// oposta à sua; com duas, nas bases seguintes no sentido horário.
-List<PlayerColor> botColors(int botCount) => switch (botCount) {
-  1 => const [PlayerColor.yellow],
-  2 => const [PlayerColor.green, PlayerColor.yellow],
-  3 => const [PlayerColor.green, PlayerColor.yellow, PlayerColor.blue],
-  _ => throw ArgumentError.value(botCount, 'botCount', 'De 1 a 3.'),
-};
-
-/// Monta uma partida: você (vermelho) contra [botCount] máquinas, que levam
-/// o nome da cor ("Verde", "Amarelo", "Azul").
-GameController createVsBotGame({
-  int botCount = 1,
+/// Monta o controlador de uma partida local a partir da configuração.
+GameController createLocalGame(
+  LocalGameSetup setup, {
   Dice? dice,
-  Duration? botThinkTime,
+  Duration botThinkTime = const Duration(milliseconds: 600),
 }) {
   return GameController(
     dice: dice,
-    players: [
-      HumanPlayer(name: 'Você', color: PlayerColor.red),
-      for (final color in botColors(botCount))
-        BotPlayer(
-          name: color.displayName,
-          color: color,
-          thinkTime: botThinkTime ?? const Duration(milliseconds: 600),
-        ),
-    ],
+    players: setup.buildPlayers(botThinkTime: botThinkTime),
   );
 }
 
 /// Tela da partida. Só observa o [GameController]; não conhece as regras.
 class GameScreen extends StatefulWidget {
-  const GameScreen({super.key, this.botCount = 1, this.createController});
+  const GameScreen({
+    super.key,
+    this.setup = LocalGameSetup.standard,
+    this.createController,
+  });
 
-  final int botCount;
+  final LocalGameSetup setup;
 
-  /// Para testes: monta o controlador no lugar de [createVsBotGame].
+  /// Para testes: monta o controlador no lugar de [createLocalGame].
   final GameController Function()? createController;
 
   @override
@@ -54,8 +42,7 @@ class _GameScreenState extends State<GameScreen> {
   late GameController _controller;
 
   GameController _create() =>
-      widget.createController?.call() ??
-      createVsBotGame(botCount: widget.botCount);
+      widget.createController?.call() ?? createLocalGame(widget.setup);
 
   @override
   void initState() {
@@ -89,12 +76,7 @@ class _GameScreenState extends State<GameScreen> {
                 padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
                 child: Column(
                   children: [
-                    _TopBar(
-                      title: _controller.players.length == 2
-                          ? 'Contra a máquina'
-                          : 'Contra ${_controller.players.length - 1} máquinas',
-                      onRestart: _restart,
-                    ),
+                    _TopBar(title: 'Jogo local', onRestart: _restart),
                     const SizedBox(height: 8),
                     _PlayersRow(controller: _controller),
                     const SizedBox(height: 10),
@@ -214,7 +196,7 @@ class _PlayerChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final info = active
-        ? (player.isLocalHuman ? 'Sua vez' : 'Jogando')
+        ? (player.name == 'Você' ? 'Sua vez' : 'Jogando')
         : '$finished no centro';
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
@@ -223,7 +205,7 @@ class _PlayerChip extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: active ? accentColor : Colors.transparent,
+          color: active ? player.color.color : Colors.transparent,
           width: 2,
         ),
       ),
@@ -265,11 +247,22 @@ class _PlayerChip extends StatelessWidget {
               ],
             ),
           ),
+          Icon(
+            seatIcon(player.isLocalHuman ? SeatType.human : SeatType.bot),
+            size: 18,
+            color: mutedInkColor,
+            semanticLabel: player.isLocalHuman ? 'Pessoa' : 'Máquina',
+          ),
         ],
       ),
     );
   }
 }
+
+/// Com uma só pessoa no aparelho os textos falam com "você"; com várias,
+/// usam o nome da cor de quem está jogando.
+bool _singleHuman(GameController c) =>
+    c.players.where((p) => p.isLocalHuman).length == 1;
 
 class _StatusLine extends StatelessWidget {
   const _StatusLine({required this.controller});
@@ -281,10 +274,16 @@ class _StatusLine extends StatelessWidget {
     if (state.isFinished) return 'Fim de jogo';
     final player = controller.currentPlayer;
     if (!player.isLocalHuman) return 'Vez do ${player.name}…';
+    final single = _singleHuman(controller);
     if (controller.selectableMoves.isNotEmpty) {
-      return 'Você tirou ${controller.lastRoll}! Toque em uma peça destacada.';
+      final who = single ? 'Você' : player.name;
+      return '$who tirou ${controller.lastRoll}! Toque em uma peça destacada.';
     }
-    if (controller.canRoll) return 'Sua vez: role o dado.';
+    if (controller.canRoll) {
+      return single
+          ? 'Sua vez: role o dado.'
+          : 'Vez do ${player.name}: role o dado.';
+    }
     return '';
   }
 
@@ -376,6 +375,8 @@ class _DiceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final canRoll = controller.canRoll;
+    final finished = controller.state.isFinished;
+    final turn = controller.state.currentPlayer;
     final String label;
     if (controller.state.isFinished) {
       label = 'Fim de jogo';
@@ -388,16 +389,21 @@ class _DiceRow extends StatelessWidget {
     }
     return Row(
       children: [
-        DiceView(value: controller.lastRoll),
+        DiceView(value: controller.lastRoll, color: controller.lastRollBy),
         const SizedBox(width: 16),
         Expanded(
           child: SizedBox(
             height: 56,
             child: FilledButton(
               onPressed: canRoll ? controller.roll : null,
+              // O botão leva a cor de quem joga; esperando (vez da máquina ou
+              // escolha de peça) fica com o tom claro da mesma cor.
               style: FilledButton.styleFrom(
-                backgroundColor: accentColor,
-                disabledBackgroundColor: const Color(0xFFDADDE4),
+                backgroundColor: turn.color,
+                foregroundColor: turn.onColor,
+                disabledBackgroundColor: finished
+                    ? const Color(0xFFDADDE4)
+                    : turn.tint,
                 disabledForegroundColor: const Color(0xFF4A5063),
                 textStyle: const TextStyle(
                   fontSize: 17,
@@ -426,7 +432,7 @@ class _WinOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final youWon = winner.isLocalHuman;
+    final youWon = winner.isLocalHuman && winner.name == 'Você';
     return Positioned.fill(
       child: ColoredBox(
         color: const Color(0x8C141828),
@@ -444,7 +450,7 @@ class _WinOverlay extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    youWon ? 'Você venceu!' : '${winner.name} venceu',
+                    youWon ? 'Você venceu!' : '${winner.name} venceu!',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 28,
@@ -455,6 +461,8 @@ class _WinOverlay extends StatelessWidget {
                   Text(
                     youWon
                         ? 'Suas 4 peças chegaram ao centro.'
+                        : winner.isLocalHuman
+                        ? 'Parabéns! As 4 peças chegaram ao centro.'
                         : 'Não foi dessa vez. Que tal a revanche?',
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 15, color: mutedInkColor),

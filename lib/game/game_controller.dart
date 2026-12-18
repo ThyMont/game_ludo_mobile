@@ -35,9 +35,13 @@ class GameController extends ChangeNotifier {
   GameState get state => _state;
 
   int? _lastRoll;
+  PlayerColor? _lastRollBy;
 
   /// Último valor do dado (continua visível depois do movimento).
   int? get lastRoll => _lastRoll;
+
+  /// Cor de quem fez a última rolagem (o dado é pintado com ela).
+  PlayerColor? get lastRollBy => _lastRollBy;
 
   final List<HistoryEntry> _history = [];
 
@@ -96,6 +100,7 @@ class GameController extends ChangeNotifier {
 
         final value = _dice.roll();
         _lastRoll = value;
+        _lastRollBy = player.color;
         final rolled = engine.roll(_state, value);
         _state = rolled.state;
         _record(rolled.events);
