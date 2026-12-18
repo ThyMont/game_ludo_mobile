@@ -207,4 +207,23 @@ void main() {
       greaterThanOrEqualTo(24),
     );
   });
+
+  testWidgets('depois de rolar, o botão mostra que o jogo está trabalhando', (
+    tester,
+  ) async {
+    usePhone(tester);
+    // Você tira 3 (sem peça fora, não move); a máquina pensa em seguida.
+    await tester.pumpWidget(gameApp([3, 1], setup: vsOneBot));
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    await tester.tap(find.text('Rolar dado'));
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Aguarde'), findsOneWidget);
+
+    await tester.pumpAndSettle();
+    expect(find.text('Rolar dado'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
 }

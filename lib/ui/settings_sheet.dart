@@ -78,8 +78,8 @@ class SettingsSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
                 _SectionTitle('Som', color: palette.mutedInk),
-                // Ainda não há sons: as chaves ficam visíveis para marcar o
-                // lugar, mas desligadas para não prometer o que não existe.
+                // Ainda não há música: a chave fica visível para marcar o
+                // lugar, mas desabilitada para não prometer o que não existe.
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   secondary: const Icon(Icons.music_note_outlined),
@@ -92,9 +92,9 @@ class SettingsSheet extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   secondary: const Icon(Icons.volume_up_outlined),
                   title: const Text('Efeitos sonoros'),
-                  subtitle: const Text('Em breve'),
+                  subtitle: const Text('Movimento das peças'),
                   value: settings.sounds,
-                  onChanged: null,
+                  onChanged: (on) => settings.sounds = on,
                 ),
                 const SizedBox(height: 12),
                 _SectionTitle('Sobre', color: palette.mutedInk),

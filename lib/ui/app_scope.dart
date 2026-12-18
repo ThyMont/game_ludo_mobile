@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../audio/sound_effects.dart';
 import '../game/saved_game.dart';
 import 'app_settings.dart';
 
@@ -9,11 +10,13 @@ class AppScope extends InheritedWidget {
     super.key,
     required this.settings,
     required this.saves,
+    required this.sounds,
     required super.child,
   });
 
   final AppSettings settings;
   final GameSaves saves;
+  final SoundEffects sounds;
 
   static AppScope of(BuildContext context) => maybeOf(context)!;
 
@@ -22,5 +25,7 @@ class AppScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(AppScope oldWidget) =>
-      settings != oldWidget.settings || saves != oldWidget.saves;
+      settings != oldWidget.settings ||
+      saves != oldWidget.saves ||
+      sounds != oldWidget.sounds;
 }

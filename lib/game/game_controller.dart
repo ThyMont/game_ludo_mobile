@@ -20,6 +20,7 @@ class GameController extends ChangeNotifier {
     this.engine = const GameEngine(),
     Dice? dice,
     this.autoPlaySingleMove = true,
+    this.moveAnimation,
     GameState? initialState,
     List<HistoryEntry> history = const [],
     this._lastRoll,
@@ -36,6 +37,11 @@ class GameController extends ChangeNotifier {
 
   /// Joga sozinho quando só existe uma opção de verdade.
   final bool autoPlaySingleMove;
+
+  /// Quanto tempo a tela leva para animar um movimento. A partida espera
+  /// esse tempo antes de seguir, para a próxima jogada não atropelar a peça
+  /// que ainda está andando. Sem ele (ex.: testes do motor), não espera.
+  final Duration Function(Move move)? moveAnimation;
   final Dice _dice;
 
   GameState _state;
@@ -106,8 +112,11 @@ class GameController extends ChangeNotifier {
           // Partida retomada depois de rolar e antes de mover.
           value = _state.lastRoll!;
         } else {
+          // Pede a rolagem antes de avisar a tela, para o botão já
+          // aparecer liberado nesse mesmo quadro.
+          final rollRequest = player.waitForRoll(_state);
           _notify();
-          await player.waitForRoll(_state);
+          await rollRequest;
           if (_disposed) return;
 
           value = _dice.roll();
@@ -131,8 +140,9 @@ class GameController extends ChangeNotifier {
           move = moves.first;
         } else {
           if (player.isLocalHuman) _pendingMoves = moves;
+          final choice = player.chooseMove(_state, moves);
           _notify();
-          move = await player.chooseMove(_state, moves);
+          move = await choice;
           _pendingMoves = const [];
           if (_disposed) return;
         }
@@ -140,14 +150,38 @@ class GameController extends ChangeNotifier {
         final moved = engine.applyMove(_state, move);
         _state = moved.state;
         _record(moved.events, roll: value);
+
+        final wait = moveAnimation?.call(move) ?? Duration.zero;
+        if (wait > Duration.zero) {
+          await Future<void>.delayed(wait);
+          if (_disposed) return;
+        }
       }
       _notify();
     } on PlayerCancelled {
       // Tela fechada ou partida reiniciada.
+    } on Object catch (error, stack) {
+      // Um erro inesperado não pode deixar a partida parada para sempre:
+      // registra e retoma o laço do ponto onde o estado está (o estado é
+      // imutável e só muda depois de cada passo completo).
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'ludo',
+          context: ErrorDescription('no laço da partida'),
+        ),
+      );
+      if (!_disposed && _recoveries++ < 3) {
+        _running = false;
+        scheduleMicrotask(start);
+      }
     } finally {
       _running = false;
     }
   }
+
+  int _recoveries = 0;
 
   void _record(List<GameEvent> events, {int? roll}) {
     for (final event in events) {

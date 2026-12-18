@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'audio/platform_sound_player.dart';
+import 'audio/sound_effects.dart';
 import 'game/saved_game.dart';
 import 'storage/key_value_store.dart';
 import 'ui/app_scope.dart';
@@ -12,7 +14,10 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Protótipo só em retrato: o tabuleiro precisa da largura toda.
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  runApp(LudoApp(store: await _openStore()));
+  final sounds = createPlatformSoundPlayer();
+  // Sem esperar: os sons carregam enquanto a tela inicial aparece.
+  sounds.preload();
+  runApp(LudoApp(store: await _openStore(), soundPlayer: sounds));
 }
 
 /// Armazenamento do aparelho; se não estiver disponível (ex.: navegador que
@@ -26,10 +31,13 @@ Future<KeyValueStore> _openStore() async {
 }
 
 class LudoApp extends StatefulWidget {
-  const LudoApp({super.key, this.store});
+  const LudoApp({super.key, this.store, this.soundPlayer});
 
   /// Onde ficam o tema e a partida salva. Sem ele, guarda só na memória.
   final KeyValueStore? store;
+
+  /// Quem toca os efeitos sonoros. Sem ele, o app fica em silêncio.
+  final SoundPlayer? soundPlayer;
 
   @override
   State<LudoApp> createState() => _LudoAppState();
@@ -39,6 +47,10 @@ class _LudoAppState extends State<LudoApp> {
   late final KeyValueStore _store = widget.store ?? MemoryStore();
   late final AppSettings _settings = AppSettings(_store);
   late final GameSaves _saves = GameSaves(_store);
+  late final SoundEffects _sounds = SoundEffects(
+    _settings,
+    widget.soundPlayer ?? const SilentSoundPlayer(),
+  );
 
   static ThemeData _theme(LudoPalette palette) => ThemeData(
     brightness: palette.brightness,
@@ -58,6 +70,7 @@ class _LudoAppState extends State<LudoApp> {
     return AppScope(
       settings: _settings,
       saves: _saves,
+      sounds: _sounds,
       child: ListenableBuilder(
         listenable: _settings,
         builder: (context, _) => MaterialApp(

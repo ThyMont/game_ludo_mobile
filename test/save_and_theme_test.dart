@@ -67,6 +67,11 @@ void main() {
     expect(brightness(), Brightness.dark);
     expect(store.read('ludo.themeMode'), 'dark');
 
+    // Efeitos sonoros: ligados por padrão, desligam com um toque.
+    await tester.tap(find.text('Efeitos sonoros'));
+    await tester.pumpAndSettle();
+    expect(store.read('ludo.sounds'), 'false');
+
     // A tela "Sobre" abre a partir das configurações.
     await tester.tap(find.text('Sobre o Ludo'));
     await tester.pumpAndSettle();

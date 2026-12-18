@@ -16,9 +16,11 @@ GameController createLocalGame(
   LocalGameSetup setup, {
   Dice? dice,
   Duration botThinkTime = const Duration(milliseconds: 600),
+  Duration Function(Move move)? moveAnimation,
 }) {
   return GameController(
     dice: dice,
+    moveAnimation: moveAnimation,
     players: setup.buildPlayers(botThinkTime: botThinkTime),
   );
 }
@@ -28,9 +30,11 @@ GameController resumeLocalGame(
   SavedGame saved, {
   Dice? dice,
   Duration botThinkTime = const Duration(milliseconds: 600),
+  Duration Function(Move move)? moveAnimation,
 }) {
   return GameController(
     dice: dice,
+    moveAnimation: moveAnimation,
     players: saved.setup.buildPlayers(botThinkTime: botThinkTime),
     initialState: saved.state,
     history: saved.history,
@@ -73,8 +77,10 @@ class _GameScreenState extends State<GameScreen> {
   GameController _create({bool resume = false}) {
     if (widget.createController != null) return widget.createController!();
     final saved = widget.resume;
-    if (resume && saved != null) return resumeLocalGame(saved);
-    return createLocalGame(_setup);
+    if (resume && saved != null) {
+      return resumeLocalGame(saved, moveAnimation: PieceMotion.of);
+    }
+    return createLocalGame(_setup, moveAnimation: PieceMotion.of);
   }
 
   void _attach(GameController controller) {
@@ -436,6 +442,10 @@ class _DiceRow extends StatelessWidget {
     final finished = controller.state.isFinished;
     final turn = controller.state.currentPlayer;
     final palette = context.palette;
+    // Entre o toque e a próxima ação possível (dado rolando, peça andando,
+    // vez da máquina) o botão mostra um círculo girando, para ficar claro
+    // que o jogo está trabalhando.
+    final busy = !finished && !canRoll && controller.selectableMoves.isEmpty;
     final String label;
     if (controller.state.isFinished) {
       label = 'Fim de jogo';
@@ -469,7 +479,29 @@ class _DiceRow extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              child: Text(label),
+              child: busy
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: palette.disabledText,
+                            semanticsLabel: 'Carregando',
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Flexible(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    )
+                  : Text(label),
             ),
           ),
         ),
