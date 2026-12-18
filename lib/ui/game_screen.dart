@@ -72,8 +72,8 @@ class GameScreen extends StatefulWidget {
 
   final LocalGameSetup setup;
 
-  /// Partida salva para continuar. Reiniciar começa uma nova com o mesmo
-  /// setup.
+  /// Partida salva para continuar. "Jogar de novo" começa uma nova com o
+  /// mesmo setup.
   final SavedGame? resume;
 
   /// Onde salvar a partida a cada jogada. Sem ele, nada é salvo.
@@ -139,6 +139,39 @@ class _GameScreenState extends State<GameScreen> {
     _attach(_create(resume: true));
   }
 
+  /// Desistir: pergunta antes; confirmando, encerra a partida, apaga o
+  /// salvamento e volta ao menu.
+  Future<void> _resign() async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Desistir da partida?'),
+        content: const Text(
+          'A partida será encerrada e não poderá ser continuada. '
+          'Para só pausar, use a seta de voltar.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Continuar jogando'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Desistir'),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    _controller.removeListener(_autosave);
+    await widget.saves?.clear();
+    if (mounted) Navigator.of(context).maybePop();
+  }
+
   void _restart() {
     setState(() {
       _controller
@@ -172,7 +205,7 @@ class _GameScreenState extends State<GameScreen> {
                 if (MediaQuery.orientationOf(context) == Orientation.landscape)
                   _LandscapeLayout(
                     controller: _controller,
-                    onRestart: _restart,
+                    onResign: _resign,
                     quarterTurns: _turns,
                   )
                 else
@@ -180,7 +213,7 @@ class _GameScreenState extends State<GameScreen> {
                     padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
                     child: Column(
                       children: [
-                        _TopBar(title: 'Jogo local', onRestart: _restart),
+                        _TopBar(title: 'Jogo local', onResign: _resign),
                         const SizedBox(height: 8),
                         _PlayersRow(
                           controller: _controller,
@@ -230,10 +263,10 @@ class _GameScreenState extends State<GameScreen> {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.title, required this.onRestart});
+  const _TopBar({required this.title, required this.onResign});
 
   final String title;
-  final VoidCallback onRestart;
+  final VoidCallback onResign;
 
   @override
   Widget build(BuildContext context) {
@@ -256,9 +289,9 @@ class _TopBar extends StatelessWidget {
             ),
             const Spacer(),
             IconButton(
-              tooltip: 'Reiniciar partida',
-              onPressed: onRestart,
-              icon: const Icon(Icons.refresh),
+              tooltip: 'Desistir da partida',
+              onPressed: onResign,
+              icon: const Icon(Icons.flag_outlined),
             ),
             const SettingsButton(),
           ],
@@ -615,12 +648,12 @@ class _WinOverlay extends StatelessWidget {
 class _LandscapeLayout extends StatelessWidget {
   const _LandscapeLayout({
     required this.controller,
-    required this.onRestart,
+    required this.onResign,
     this.quarterTurns = 0,
   });
 
   final GameController controller;
-  final VoidCallback onRestart;
+  final VoidCallback onResign;
   final int quarterTurns;
 
   /// Inclinação do tabuleiro (38°).
@@ -692,9 +725,9 @@ class _LandscapeLayout extends StatelessWidget {
                 const SizedBox(width: 8),
                 _RoundButton(
                   child: IconButton(
-                    tooltip: 'Reiniciar partida',
-                    onPressed: onRestart,
-                    icon: const Icon(Icons.refresh),
+                    tooltip: 'Desistir da partida',
+                    onPressed: onResign,
+                    icon: const Icon(Icons.flag_outlined),
                   ),
                 ),
                 const SizedBox(width: 8),

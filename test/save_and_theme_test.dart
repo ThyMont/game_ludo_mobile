@@ -9,6 +9,36 @@ import 'game/saved_game_test.dart' show midMove;
 import 'game_screen_test.dart' show usePhone;
 
 void main() {
+  testWidgets('desistir pergunta antes e, confirmando, encerra a partida', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final store = MemoryStore({
+      'ludo.savedGame': jsonEncode(midMove().toJson()),
+    });
+    await tester.pumpWidget(LudoApp(store: store));
+    await tester.tap(find.text('Continuar partida'));
+    await tester.pumpAndSettle();
+
+    // Arrependeu: a partida segue.
+    await tester.tap(find.byTooltip('Desistir da partida'));
+    await tester.pumpAndSettle();
+    expect(find.text('Desistir da partida?'), findsOneWidget);
+    await tester.tap(find.text('Continuar jogando'));
+    await tester.pumpAndSettle();
+    expect(find.text('Desistir da partida?'), findsNothing);
+    expect(store.read('ludo.savedGame'), isNotNull);
+
+    // Confirmou: volta ao menu e não há mais o que continuar.
+    await tester.tap(find.byTooltip('Desistir da partida'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Desistir'));
+    await tester.pumpAndSettle();
+    expect(store.read('ludo.savedGame'), isNull);
+    expect(find.text('Jogo local'), findsOneWidget);
+    expect(find.text('Continuar partida'), findsNothing);
+  });
+
   testWidgets('partida em andamento aparece como "Continuar partida"', (
     tester,
   ) async {
