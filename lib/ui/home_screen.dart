@@ -4,7 +4,7 @@ import 'game_screen.dart';
 
 /// Tela inicial: escolha do modo de jogo.
 ///
-/// "Contra a máquina" abre a partida; os outros modos ficam visíveis, mas desabilitados, para marcar o espaço
+/// Escolhe de 1 a 3 máquinas e abre a partida; os outros modos ficam visíveis, mas desabilitados, para marcar o espaço
 /// reservado na arquitetura.
 ///
 /// O [SafeArea] desconta as barras do sistema (barra de status, barra de
@@ -41,7 +41,14 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _MenuDeModos extends StatelessWidget {
+class _MenuDeModos extends StatefulWidget {
+  @override
+  State<_MenuDeModos> createState() => _MenuDeModosState();
+}
+
+class _MenuDeModosState extends State<_MenuDeModos> {
+  int _botCount = 3;
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -53,11 +60,31 @@ class _MenuDeModos extends StatelessWidget {
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.displayMedium,
         ),
-        const SizedBox(height: 48),
+        const SizedBox(height: 40),
+        Text(
+          'Quantas máquinas?',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        const SizedBox(height: 8),
+        SegmentedButton<int>(
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(value: 1, label: Text('1')),
+            ButtonSegment(value: 2, label: Text('2')),
+            ButtonSegment(value: 3, label: Text('3')),
+          ],
+          selected: {_botCount},
+          onSelectionChanged: (value) =>
+              setState(() => _botCount = value.single),
+        ),
+        const SizedBox(height: 16),
         FilledButton(
-          onPressed: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute<void>(builder: (_) => const GameScreen())),
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => GameScreen(botCount: _botCount),
+            ),
+          ),
           child: const Text('Jogar contra a máquina'),
         ),
         const SizedBox(height: 12),

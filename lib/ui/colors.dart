@@ -23,6 +23,9 @@ extension PlayerColorUi on PlayerColor {
     PlayerColor.blue => const Color(0xFFCFDDF6),
   };
 
+  /// Nome com maiúscula, usado para as máquinas ("Verde").
+  String get displayName => label[0].toUpperCase() + label.substring(1);
+
   String get label => switch (this) {
     PlayerColor.red => 'vermelho',
     PlayerColor.green => 'verde',

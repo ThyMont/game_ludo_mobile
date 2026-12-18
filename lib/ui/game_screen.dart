@@ -7,26 +7,44 @@ import 'board_view.dart';
 import 'colors.dart';
 import 'dice_view.dart';
 
-/// Monta uma partida: você (vermelho) contra a máquina (amarelo).
-GameController createVsBotGame({Dice? dice, Duration? botThinkTime}) {
+/// Cores das máquinas conforme a quantidade. Com uma só, ela fica na base
+/// oposta à sua; com duas, nas bases seguintes no sentido horário.
+List<PlayerColor> botColors(int botCount) => switch (botCount) {
+  1 => const [PlayerColor.yellow],
+  2 => const [PlayerColor.green, PlayerColor.yellow],
+  3 => const [PlayerColor.green, PlayerColor.yellow, PlayerColor.blue],
+  _ => throw ArgumentError.value(botCount, 'botCount', 'De 1 a 3.'),
+};
+
+/// Monta uma partida: você (vermelho) contra [botCount] máquinas, que levam
+/// o nome da cor ("Verde", "Amarelo", "Azul").
+GameController createVsBotGame({
+  int botCount = 1,
+  Dice? dice,
+  Duration? botThinkTime,
+}) {
   return GameController(
     dice: dice,
     players: [
       HumanPlayer(name: 'Você', color: PlayerColor.red),
-      BotPlayer(
-        name: 'Máquina',
-        color: PlayerColor.yellow,
-        thinkTime: botThinkTime ?? const Duration(milliseconds: 700),
-      ),
+      for (final color in botColors(botCount))
+        BotPlayer(
+          name: color.displayName,
+          color: color,
+          thinkTime: botThinkTime ?? const Duration(milliseconds: 600),
+        ),
     ],
   );
 }
 
 /// Tela da partida. Só observa o [GameController]; não conhece as regras.
 class GameScreen extends StatefulWidget {
-  const GameScreen({super.key, this.createController = createVsBotGame});
+  const GameScreen({super.key, this.botCount = 1, this.createController});
 
-  final GameController Function() createController;
+  final int botCount;
+
+  /// Para testes: monta o controlador no lugar de [createVsBotGame].
+  final GameController Function()? createController;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -35,16 +53,20 @@ class GameScreen extends StatefulWidget {
 class _GameScreenState extends State<GameScreen> {
   late GameController _controller;
 
+  GameController _create() =>
+      widget.createController?.call() ??
+      createVsBotGame(botCount: widget.botCount);
+
   @override
   void initState() {
     super.initState();
-    _controller = widget.createController()..start();
+    _controller = _create()..start();
   }
 
   void _restart() {
     setState(() {
       _controller.dispose();
-      _controller = widget.createController()..start();
+      _controller = _create()..start();
     });
   }
 
@@ -67,7 +89,12 @@ class _GameScreenState extends State<GameScreen> {
                 padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
                 child: Column(
                   children: [
-                    _TopBar(onRestart: _restart),
+                    _TopBar(
+                      title: _controller.players.length == 2
+                          ? 'Contra a máquina'
+                          : 'Contra ${_controller.players.length - 1} máquinas',
+                      onRestart: _restart,
+                    ),
                     const SizedBox(height: 8),
                     _PlayersRow(controller: _controller),
                     const SizedBox(height: 10),
@@ -104,8 +131,9 @@ class _GameScreenState extends State<GameScreen> {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.onRestart});
+  const _TopBar({required this.title, required this.onRestart});
 
+  final String title;
   final VoidCallback onRestart;
 
   @override
@@ -117,11 +145,11 @@ class _TopBar extends StatelessWidget {
           onPressed: () => Navigator.of(context).maybePop(),
           icon: const Icon(Icons.chevron_left),
         ),
-        const Expanded(
+        Expanded(
           child: Text(
-            'Contra a máquina',
+            title,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
           ),
         ),
         IconButton(
@@ -142,18 +170,29 @@ class _PlayersRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = controller.state;
-    return Row(
+    final chips = [
+      for (final player in controller.players)
+        _PlayerChip(
+          player: player,
+          active: !state.isFinished && state.currentPlayer == player.color,
+          finished: state.pieces[player.color]!
+              .where((p) => p == finishedProgress)
+              .length,
+        ),
+    ];
+    // Até 4 jogadores: duas colunas, uma ou duas linhas.
+    return Column(
       children: [
-        for (final player in controller.players) ...[
-          if (player != controller.players.first) const SizedBox(width: 10),
-          Expanded(
-            child: _PlayerChip(
-              player: player,
-              active: !state.isFinished && state.currentPlayer == player.color,
-              finished: state.pieces[player.color]!
-                  .where((p) => p == finishedProgress)
-                  .length,
-            ),
+        for (var i = 0; i < chips.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(child: chips[i]),
+              const SizedBox(width: 10),
+              Expanded(
+                child: i + 1 < chips.length ? chips[i + 1] : const SizedBox(),
+              ),
+            ],
           ),
         ],
       ],
@@ -209,15 +248,20 @@ class _PlayerChip extends StatelessWidget {
               children: [
                 Text(
                   player.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                Text(
-                  info,
-                  style: const TextStyle(fontSize: 12, color: mutedInkColor),
-                ),
+                if (MediaQuery.sizeOf(context).height >= 760)
+                  Text(
+                    info,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, color: mutedInkColor),
+                  ),
               ],
             ),
           ),
@@ -236,7 +280,7 @@ class _StatusLine extends StatelessWidget {
     final state = controller.state;
     if (state.isFinished) return 'Fim de jogo';
     final player = controller.currentPlayer;
-    if (!player.isLocalHuman) return 'Vez da ${player.name.toLowerCase()}…';
+    if (!player.isLocalHuman) return 'Vez do ${player.name}…';
     if (controller.selectableMoves.isNotEmpty) {
       return 'Você tirou ${controller.lastRoll}! Toque em uma peça destacada.';
     }
@@ -267,7 +311,10 @@ class _History extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final entries = controller.history.take(3).toList();
+    // Em telas baixas mostra só a última jogada, para sobrar espaço ao
+    // tabuleiro.
+    final lines = MediaQuery.sizeOf(context).height < 760 ? 1 : 3;
+    final entries = controller.history.take(lines).toList();
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -288,7 +335,7 @@ class _History extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          for (var i = 0; i < 3; i++)
+          for (var i = 0; i < lines; i++)
             SizedBox(
               height: 20,
               child: i < entries.length
@@ -397,7 +444,7 @@ class _WinOverlay extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    youWon ? 'Você venceu!' : 'A máquina venceu',
+                    youWon ? 'Você venceu!' : '${winner.name} venceu',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 28,

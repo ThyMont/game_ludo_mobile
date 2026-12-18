@@ -34,6 +34,21 @@ void main() {
     controller.dispose();
   });
 
+  test('quatro máquinas também chegam ao fim', () async {
+    final controller = GameController(
+      dice: Dice(seed: 11),
+      players: [
+        for (final color in PlayerColor.values)
+          BotPlayer(name: color.name, color: color, thinkTime: Duration.zero),
+      ],
+    )..start();
+    for (var i = 0; i < 20000 && controller.winner == null; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(controller.winner, isNotNull);
+    controller.dispose();
+  });
+
   test('humano rola, escolhe a peça e a vez passa para a máquina', () async {
     final human = HumanPlayer(name: 'Você', color: PlayerColor.red);
     final controller = GameController(
