@@ -29,16 +29,14 @@ Widget _board(List<Move> moves) => MaterialApp(
 const _move = Move(color: PlayerColor.red, pieceIndex: 0, from: 10, to: 14);
 
 void main() {
-  test('só estilos prontos são aceitos e guardados', () {
+  test('os estilos ficam guardados; valor desconhecido volta ao Clássico', () {
     final store = MemoryStore();
     final settings = AppSettings(store);
     expect(settings.boardStyle, BoardStyleId.classic);
 
     settings.boardStyle = BoardStyleId.candy;
-    expect(settings.boardStyle, BoardStyleId.classic);
-
-    store.write('ludo.boardStyle', 'candy');
-    expect(AppSettings(store).boardStyle, BoardStyleId.classic);
+    expect(settings.boardStyle, BoardStyleId.candy);
+    expect(store.read('ludo.boardStyle'), 'candy');
     store.write('ludo.boardStyle', 'neon');
     expect(AppSettings(store).boardStyle, BoardStyleId.neon);
     store.write('ludo.boardStyle', 'wood');
@@ -47,7 +45,7 @@ void main() {
     expect(AppSettings(store).boardStyle, BoardStyleId.classic);
   });
 
-  testWidgets('configurações mostram os 4 estilos, Doce em breve', (
+  testWidgets('configurações mostram os 4 estilos, todos prontos', (
     tester,
   ) async {
     usePhone(tester);
@@ -61,21 +59,18 @@ void main() {
       expect(find.text(id.label), findsOneWidget);
     }
     expect(find.text('Em uso'), findsOneWidget);
-    expect(find.text('Em breve'), findsNWidgets(2)); // Doce e Música
+    expect(find.text('Em breve'), findsOneWidget); // só a Música
 
-    // Tocar num estilo em breve não muda nada.
-    await tester.tap(find.text('Doce'));
-    await tester.pumpAndSettle();
-    expect(find.text('Em uso'), findsOneWidget);
-    expect(store.read('ludo.boardStyle'), isNull);
-
-    // Madeira e Neon já podem ser escolhidos e ficam guardados.
+    // Cada estilo pode ser escolhido e fica guardado.
     await tester.tap(find.text('Madeira'));
     await tester.pumpAndSettle();
     expect(store.read('ludo.boardStyle'), 'wood');
     await tester.tap(find.text('Neon'));
     await tester.pumpAndSettle();
     expect(store.read('ludo.boardStyle'), 'neon');
+    await tester.tap(find.text('Doce'));
+    await tester.pumpAndSettle();
+    expect(store.read('ludo.boardStyle'), 'candy');
   });
 
   testWidgets('a peça jogável pulsa e para quando não há escolha', (
@@ -121,6 +116,10 @@ void main() {
     expect(dark, isNotNull);
     expect(light, isNotNull);
     expect(dark!.shouldRepaint(light!), isTrue);
+    expect(
+      boardStyleFor(BoardStyleId.candy).background(Brightness.dark),
+      isNotNull,
+    );
     final neon = boardStyleFor(BoardStyleId.neon);
     expect(neon.background(Brightness.light), isNotNull);
     final classic = boardStyleFor(BoardStyleId.classic);

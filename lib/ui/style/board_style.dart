@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../engine.dart';
 import '../colors.dart';
+import 'candy_style.dart';
 import 'classic_style.dart';
 import 'neon_style.dart';
 import 'wood_style.dart';
@@ -11,7 +12,7 @@ enum BoardStyleId {
   classic('Clássico', available: true),
   wood('Madeira', available: true),
   neon('Neon', available: true),
-  candy('Doce');
+  candy('Doce', available: true);
 
   const BoardStyleId(this.label, {this.available = false});
 
@@ -52,12 +53,12 @@ enum BoardStyleId {
     ),
     candy => (
       const [
-        Color(0xFFFF8A8A),
-        Color(0xFF7FD8A6),
-        Color(0xFFFFD36E),
-        Color(0xFF7DB7FF),
+        Color(0xFFFF6F91),
+        Color(0xFF4CC98A),
+        Color(0xFFFFC44D),
+        Color(0xFF5AA8FF),
       ],
-      const Color(0xFFFFF6EC),
+      const Color(0xFFFFF4EA),
     ),
   };
 }
@@ -132,5 +133,6 @@ abstract class BoardStyle {
 BoardStyle boardStyleFor(BoardStyleId id) => switch (id) {
   BoardStyleId.wood => const WoodStyle(),
   BoardStyleId.neon => const NeonStyle(),
+  BoardStyleId.candy => const CandyStyle(),
   _ => const ClassicStyle(),
 };
