@@ -47,27 +47,66 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('o botão de tema alterna e lembra a escolha', (tester) async {
+  testWidgets('configurações trocam o tema e lembram a escolha', (
+    tester,
+  ) async {
     final store = MemoryStore();
     await tester.pumpWidget(LudoApp(store: store));
     Brightness brightness() =>
         Theme.of(tester.element(find.text('Ludo'))).brightness;
     expect(brightness(), Brightness.light); // sistema claro no teste
 
-    await tester.tap(find.byTooltip('Tema: Automático'));
+    await tester.tap(find.byTooltip('Configurações'));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Tema: Claro'), findsOneWidget);
+    expect(find.text('Configurações'), findsOneWidget);
+    expect(find.text('Música'), findsOneWidget);
+    expect(find.text('Efeitos sonoros'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Tema: Claro'));
+    await tester.tap(find.text('Escuro'));
     await tester.pumpAndSettle();
     expect(brightness(), Brightness.dark);
     expect(store.read('ludo.themeMode'), 'dark');
+
+    // A tela "Sobre" abre a partir das configurações.
+    await tester.tap(find.text('Sobre o Ludo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Como jogar'.toUpperCase()), findsOneWidget);
+    expect(find.text('Versão 0.1.0 (protótipo)'), findsOneWidget);
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Jogo local'), findsOneWidget);
 
     // Abrindo o app de novo, continua escuro.
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(LudoApp(store: store));
     await tester.pumpAndSettle();
     expect(brightness(), Brightness.dark);
-    expect(find.byTooltip('Tema: Escuro'), findsOneWidget);
+  });
+
+  testWidgets('as configurações também abrem durante a partida', (
+    tester,
+  ) async {
+    usePhone(tester);
+    await tester.pumpWidget(LudoApp(store: MemoryStore()));
+    await tester.tap(find.text('Jogo local'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Iniciar partida'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Configurações'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Escuro'));
+    await tester.pumpAndSettle();
+    expect(
+      Theme.of(tester.element(find.text('Jogo local'))).brightness,
+      Brightness.dark,
+    );
+
+    // Fecha a janela e a partida continua ali.
+    await tester.tapAt(const Offset(200, 40));
+    await tester.pumpAndSettle();
+    expect(find.text('Rolar dado'), findsOneWidget);
+    await tester.tap(find.byTooltip('Voltar ao menu'));
+    await tester.pumpAndSettle();
   });
 }

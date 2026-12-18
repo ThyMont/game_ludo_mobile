@@ -2,15 +2,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../game/game_setup.dart';
 import 'app_scope.dart';
-import 'app_settings.dart';
 import 'game_screen.dart';
 import 'local_setup_sheet.dart';
+import 'settings_sheet.dart';
 
 /// Tela inicial: escolha do modo de jogo.
 ///
 /// "Continuar partida" aparece quando há uma partida salva. "Jogo local" abre
 /// a seleção de jogadores; "Online" fica visível, mas desabilitado, para
-/// marcar o espaço reservado na arquitetura. No canto, o botão de tema.
+/// marcar o espaço reservado na arquitetura. No canto, as configurações.
 ///
 /// O [SafeArea] desconta as barras do sistema (barra de status, barra de
 /// navegação por gestos ou com os 3 botões, notch). O scroll garante que nada
@@ -43,7 +43,7 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
             ),
-            const Positioned(top: 4, right: 4, child: _ThemeButton()),
+            const Positioned(top: 4, right: 4, child: SettingsButton()),
           ],
         ),
       ),
@@ -122,27 +122,6 @@ class _MenuDeModosState extends State<_MenuDeModos> {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Alterna o tema: automático (segue o sistema), claro ou escuro.
-class _ThemeButton extends StatelessWidget {
-  const _ThemeButton();
-
-  @override
-  Widget build(BuildContext context) {
-    final settings = AppScope.of(context).settings;
-    return ListenableBuilder(
-      listenable: settings,
-      builder: (context, _) {
-        final mode = settings.themeMode;
-        return IconButton(
-          tooltip: 'Tema: ${mode.label}',
-          onPressed: settings.cycleTheme,
-          icon: Icon(mode.icon),
-        );
-      },
     );
   }
 }

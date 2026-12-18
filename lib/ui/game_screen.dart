@@ -9,6 +9,7 @@ import 'board_view.dart';
 import 'colors.dart';
 import 'dice_view.dart';
 import 'local_setup_sheet.dart' show seatIcon;
+import 'settings_sheet.dart';
 
 /// Monta o controlador de uma partida local a partir da configuração.
 GameController createLocalGame(
@@ -170,24 +171,31 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    // Título centralizado na tela, independente de quantos botões há de
+    // cada lado.
+    return Stack(
+      alignment: Alignment.center,
       children: [
-        IconButton(
-          tooltip: 'Voltar ao menu',
-          onPressed: () => Navigator.of(context).maybePop(),
-          icon: const Icon(Icons.chevron_left),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
         ),
-        Expanded(
-          child: Text(
-            title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-          ),
-        ),
-        IconButton(
-          tooltip: 'Reiniciar partida',
-          onPressed: onRestart,
-          icon: const Icon(Icons.refresh),
+        Row(
+          children: [
+            IconButton(
+              tooltip: 'Voltar ao menu',
+              onPressed: () => Navigator.of(context).maybePop(),
+              icon: const Icon(Icons.chevron_left),
+            ),
+            const Spacer(),
+            IconButton(
+              tooltip: 'Reiniciar partida',
+              onPressed: onRestart,
+              icon: const Icon(Icons.refresh),
+            ),
+            const SettingsButton(),
+          ],
         ),
       ],
     );

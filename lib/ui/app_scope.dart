@@ -15,8 +15,10 @@ class AppScope extends InheritedWidget {
   final AppSettings settings;
   final GameSaves saves;
 
-  static AppScope of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<AppScope>()!;
+  static AppScope of(BuildContext context) => maybeOf(context)!;
+
+  static AppScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppScope>();
 
   @override
   bool updateShouldNotify(AppScope oldWidget) =>

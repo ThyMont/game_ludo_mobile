@@ -2,14 +2,20 @@ import 'package:material_ui/material_ui.dart';
 
 import '../storage/key_value_store.dart';
 
-/// Preferências do app (por enquanto, só o tema), salvas no aparelho.
+/// Preferências do app, salvas no aparelho.
+///
+/// Música e efeitos sonoros já ficam guardados, para quando o jogo tiver sons.
 class AppSettings extends ChangeNotifier {
   AppSettings(this._store)
     : _themeMode =
           ThemeMode.values.asNameMap()[_store.read(_themeKey)] ??
-          ThemeMode.system;
+          ThemeMode.system,
+      _music = _store.read(_musicKey) != 'false',
+      _sounds = _store.read(_soundsKey) != 'false';
 
   static const _themeKey = 'ludo.themeMode';
+  static const _musicKey = 'ludo.music';
+  static const _soundsKey = 'ludo.sounds';
   final KeyValueStore _store;
 
   ThemeMode _themeMode;
@@ -22,14 +28,28 @@ class AppSettings extends ChangeNotifier {
     _store.write(_themeKey, mode.name);
   }
 
-  /// Sistema → Claro → Escuro → Sistema.
-  void cycleTheme() => themeMode =
-      ThemeMode.values[(themeMode.index + 1) % ThemeMode.values.length];
+  bool _music;
+  bool get music => _music;
+  set music(bool on) {
+    if (on == _music) return;
+    _music = on;
+    notifyListeners();
+    _store.write(_musicKey, '$on');
+  }
+
+  bool _sounds;
+  bool get sounds => _sounds;
+  set sounds(bool on) {
+    if (on == _sounds) return;
+    _sounds = on;
+    notifyListeners();
+    _store.write(_soundsKey, '$on');
+  }
 }
 
 extension ThemeModeLabel on ThemeMode {
   String get label => switch (this) {
-    ThemeMode.system => 'Automático',
+    ThemeMode.system => 'Sistema',
     ThemeMode.light => 'Claro',
     ThemeMode.dark => 'Escuro',
   };

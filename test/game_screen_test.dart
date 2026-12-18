@@ -88,9 +88,22 @@ void main() {
     expect(find.text('Azul'), findsOneWidget);
     expect(find.text('Vez do Vermelho: role o dado.'), findsOneWidget);
 
-    // Vermelho tira algo sem 6 e a vez vai para o Azul, no mesmo aparelho.
-    await tester.tap(find.text('Rolar dado'));
-    await tester.pumpAndSettle();
+    // O dado aqui é aleatório: rola até sair algo sem 6 (com 6 o Vermelho
+    // joga de novo) e a vez passa para o Azul, no mesmo aparelho.
+    for (var i = 0; i < 10; i++) {
+      await tester.tap(find.text('Rolar dado'));
+      await tester.pumpAndSettle();
+      if (find.text('Vez do Azul: role o dado.').evaluate().isNotEmpty) break;
+      // Depois de um 6 pode ser preciso escolher a peça.
+      final pieces = find.bySemanticsLabel(RegExp('Mover peça'));
+      if (pieces.evaluate().isNotEmpty) {
+        await tester.tap(pieces.first);
+        await tester.pumpAndSettle();
+        if (find.text('Vez do Azul: role o dado.').evaluate().isNotEmpty) {
+          break;
+        }
+      }
+    }
     expect(find.text('Vez do Azul: role o dado.'), findsOneWidget);
     await tester.tap(find.byTooltip('Voltar ao menu'));
     await tester.pumpAndSettle();
