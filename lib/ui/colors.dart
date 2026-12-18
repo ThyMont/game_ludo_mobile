@@ -17,6 +17,7 @@ class LudoPalette extends ThemeExtension<LudoPalette> {
     required this.boardBase,
     required this.baseSlot,
     required this.star,
+    required this.starFill,
     required this.pieceBorder,
     required this.emptySeat,
     required this.emptyDot,
@@ -38,6 +39,7 @@ class LudoPalette extends ThemeExtension<LudoPalette> {
     boardBase: Colors.white,
     baseSlot: Color(0xFFEEF0F3),
     star: Color(0xFF7A8094),
+    starFill: Color(0xFFE6E8EE),
     pieceBorder: Colors.white,
     emptySeat: Color(0xFFF1F2F4),
     emptyDot: Color(0xFFBFC3CC),
@@ -59,6 +61,7 @@ class LudoPalette extends ThemeExtension<LudoPalette> {
     boardBase: Color(0xFF262A34),
     baseSlot: Color(0xFF333845),
     star: Color(0xFF8D93A6),
+    starFill: Color(0xFF353A47),
     pieceBorder: Color(0xFFF4F5F7),
     emptySeat: Color(0xFF242832),
     emptyDot: Color(0xFF4A505F),
@@ -83,6 +86,7 @@ class LudoPalette extends ThemeExtension<LudoPalette> {
   final Color boardBase;
   final Color baseSlot;
   final Color star;
+  final Color starFill;
   final Color pieceBorder;
   final Color emptySeat;
   final Color emptyDot;

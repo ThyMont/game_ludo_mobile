@@ -35,6 +35,15 @@ void usePhone(WidgetTester tester) {
   tester.view.devicePixelRatio = 2.625;
   tester.view.physicalSize = const Size(412, 900) * 2.625;
   addTearDown(tester.view.reset);
+  calmAnimations(tester);
+}
+
+/// Desliga as animações repetidas (o pulso das peças jogáveis), como o
+/// "remover animações" do sistema, para o pumpAndSettle terminar.
+void calmAnimations(WidgetTester tester) {
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
 }
 
 void main() {

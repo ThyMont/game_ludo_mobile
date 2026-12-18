@@ -73,6 +73,8 @@ void main() {
     expect(store.read('ludo.sounds'), 'false');
 
     // A tela "Sobre" abre a partir das configurações.
+    await tester.ensureVisible(find.text('Sobre o Ludo'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Sobre o Ludo'));
     await tester.pumpAndSettle();
     expect(find.text('Como jogar'.toUpperCase()), findsOneWidget);

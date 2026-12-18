@@ -9,6 +9,8 @@ import 'app_scope.dart';
 import 'board_geometry.dart';
 import 'board_painter.dart';
 import 'colors.dart';
+import 'style/board_style.dart';
+import 'style/classic_style.dart';
 
 /// Tempos da animação das peças.
 abstract final class PieceMotion {
@@ -29,10 +31,24 @@ abstract final class PieceMotion {
   /// Tempo do trecho entre path[i] e path[i + 1].
   static Duration segment(Move move) => move.leavesBase ? leaveBase : step;
 
-  /// Tempo total da animação do movimento (com a volta das capturadas).
-  static Duration of(Move move) =>
-      segment(move) * (path(move).length - 1) +
-      (move.isCapture ? capturedReturn : Duration.zero);
+  /// Depois de pousar: a peça afunda e volta.
+  static const settle = Duration(milliseconds: 140);
+
+  /// Brilho no triângulo do centro quando a peça chega.
+  static const finishGlow = Duration(milliseconds: 460);
+
+  /// Tempo andando, casa por casa.
+  static Duration walk(Move move) => segment(move) * (path(move).length - 1);
+
+  /// Tempo depois de chegar: pouso, volta das capturadas ou brilho final.
+  static Duration after(Move move) => [
+    settle,
+    if (move.isCapture) capturedReturn,
+    if (move.finishes) finishGlow,
+  ].reduce((a, b) => a > b ? a : b);
+
+  /// Tempo total da animação do movimento.
+  static Duration of(Move move) => walk(move) + after(move);
 }
 
 /// Tabuleiro com as peças. Peças com movimento possível ficam destacadas
@@ -69,12 +85,45 @@ class _Motion {
   late final List<int> path = PieceMotion.path(move);
   late final Duration total = PieceMotion.of(move);
   late final double walkEnd =
-      (PieceMotion.segment(move) * (path.length - 1)).inMicroseconds /
-      total.inMicroseconds;
+      PieceMotion.walk(move).inMicroseconds / total.inMicroseconds;
+
+  /// Fim do "afundar e voltar" depois do pouso.
+  late final double settleEnd =
+      walkEnd + PieceMotion.settle.inMicroseconds / total.inMicroseconds;
 }
 
-class _BoardViewState extends State<BoardView>
-    with SingleTickerProviderStateMixin {
+class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
+  /// Pulso do anel das peças que podem andar (só roda enquanto há escolha).
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1300),
+  );
+
+  /// Movimento mostrado enquanto a pessoa segura o dedo numa peça.
+  Move? _preview;
+
+  /// Movimento que está sendo mostrado ao segurar a peça (para testes).
+  @visibleForTesting
+  Move? get previewMove => _preview;
+
+  bool get _reduceMotion =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+  void _syncPulse() {
+    final pulsing = widget.selectableMoves.isNotEmpty && !_reduceMotion;
+    if (pulsing && !_pulse.isAnimating) {
+      _pulse.repeat();
+    } else if (!pulsing && _pulse.isAnimating) {
+      _pulse.stop();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncPulse();
+  }
+
   late final AnimationController _anim = AnimationController(vsync: this)
     ..addListener(() {
       _playSounds();
@@ -120,6 +169,8 @@ class _BoardViewState extends State<BoardView>
   @override
   void didUpdateWidget(BoardView old) {
     super.didUpdateWidget(old);
+    if (widget.selectableMoves.isEmpty) _preview = null;
+    _syncPulse();
     final motion = _detectMove(old.state, widget.state);
     if (motion != null) {
       _motion = motion;
@@ -133,6 +184,7 @@ class _BoardViewState extends State<BoardView>
 
   @override
   void dispose() {
+    _pulse.dispose();
     _anim.dispose();
     super.dispose();
   }
@@ -172,26 +224,114 @@ class _BoardViewState extends State<BoardView>
 
   @override
   Widget build(BuildContext context) {
+    final settings = AppScope.maybeOf(context)?.settings;
+    if (settings == null) return _board(context, const ClassicStyle());
+    return ListenableBuilder(
+      listenable: settings,
+      builder: (context, _) =>
+          _board(context, boardStyleFor(settings.boardStyle)),
+    );
+  }
+
+  Widget _board(BuildContext context, BoardStyle style) {
+    final palette = context.palette;
+    final state = widget.state;
     return AspectRatio(
       aspectRatio: 1,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final cell = constraints.maxWidth / BoardGeometry.gridSize;
           final pieces = _layoutPieces();
-          return ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: CustomPaint(painter: BoardPainter(context.palette)),
-                ),
-                for (final piece in pieces) _positioned(piece, cell),
-              ],
+          final radius = BorderRadius.circular(style.boardRadius);
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              boxShadow: style.boardShadow(palette),
+            ),
+            child: ClipRRect(
+              borderRadius: radius,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: BoardPainter(
+                        style,
+                        palette,
+                        turn: state.isFinished ? null : state.currentPlayer,
+                      ),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _EffectsPainter(
+                          pulse: _reduceMotion ? null : _pulse,
+                          rings: [
+                            for (final p in pieces)
+                              if (p.move != null && !p.animating)
+                                (
+                                  p.center + p.shift,
+                                  style.effectColor(p.color, palette),
+                                  0.41 * p.scale,
+                                ),
+                          ],
+                          preview: _previewMark(style, palette),
+                          burst: _burst(style, palette),
+                          glow: _glow(style, palette),
+                        ),
+                      ),
+                    ),
+                  ),
+                  for (final piece in pieces) _positioned(piece, cell, style),
+                ],
+              ),
             ),
           );
         },
       ),
     );
+  }
+
+  /// Casa de destino da peça que a pessoa está segurando.
+  (Offset, Color)? _previewMark(BoardStyle style, LudoPalette palette) {
+    final move = _preview;
+    if (move == null) return null;
+    return (
+      BoardGeometry.pieceCenter(move.color, move.pieceIndex, move.to),
+      style.effectColor(move.color, palette),
+    );
+  }
+
+  /// Progresso (0 a 1) da fase depois do pouso, ou null fora dela.
+  double? get _afterProgress {
+    final motion = _motion;
+    if (motion == null || motion.walkEnd >= 1) return null;
+    final t = _anim.value;
+    if (t < motion.walkEnd) return null;
+    return (t - motion.walkEnd) / (1 - motion.walkEnd);
+  }
+
+  /// Estouro de partículas na casa da captura.
+  (Offset, Color, double)? _burst(BoardStyle style, LudoPalette palette) {
+    final motion = _motion;
+    final p = _afterProgress;
+    if (motion == null || p == null || !motion.move.isCapture) return null;
+    final move = motion.move;
+    return (
+      BoardGeometry.pieceCenter(move.color, move.pieceIndex, move.to),
+      style.effectColor(move.color, palette),
+      p,
+    );
+  }
+
+  /// Brilho no triângulo do centro quando a peça chega.
+  (Offset, Color, double)? _glow(BoardStyle style, LudoPalette palette) {
+    final motion = _motion;
+    final p = _afterProgress;
+    if (motion == null || p == null || !motion.move.finishes) return null;
+    final (a, b) = centerTriangle(motion.move.color);
+    const c = Offset(7.5, 7.5);
+    return ((a + b + c) / 3, style.effectColor(motion.move.color, palette), p);
   }
 
   /// Aplica a animação em andamento à peça, se ela fizer parte dela.
@@ -220,6 +360,11 @@ class _BoardViewState extends State<BoardView>
       piece.shift = Offset(0, -0.28 * hop);
       piece.scale = 1 + 0.14 * hop;
       piece.lifted = walk < 1;
+      // Pousou: afunda um pouco e volta.
+      if (walk >= 1 && t < motion.settleEnd) {
+        final k = (t - motion.walkEnd) / (motion.settleEnd - motion.walkEnd);
+        piece.scale = 1 - 0.14 * math.sin(math.pi * k.clamp(0.0, 1.0));
+      }
       return;
     }
 
@@ -238,7 +383,7 @@ class _BoardViewState extends State<BoardView>
     }
   }
 
-  Widget _positioned(_PieceLayout piece, double cell) {
+  Widget _positioned(_PieceLayout piece, double cell, BoardStyle style) {
     // Peça selecionável ganha uma área de toque de pelo menos 44 px.
     final box = piece.move != null ? math.max(44.0, cell) : cell;
     final center = (piece.center + piece.shift) * cell;
@@ -255,12 +400,14 @@ class _BoardViewState extends State<BoardView>
       width: box,
       height: box,
       child: _PieceWidget(
+        style: style,
         color: piece.color,
         index: piece.index,
         diameter: cell * 0.82 * piece.scale,
         lifted: piece.lifted,
         move: piece.move,
         onPick: widget.onPick,
+        onPreview: (move) => setState(() => _preview = move),
       ),
     );
   }
@@ -334,52 +481,39 @@ class _PieceLayout {
 
 class _PieceWidget extends StatelessWidget {
   const _PieceWidget({
+    required this.style,
     required this.color,
     required this.index,
     required this.diameter,
     required this.move,
     required this.onPick,
+    required this.onPreview,
     this.lifted = false,
   });
 
+  final BoardStyle style;
   final bool lifted;
-
   final PlayerColor color;
   final int index;
   final double diameter;
   final Move? move;
   final ValueChanged<Move> onPick;
 
+  /// Mostra (ou esconde, com null) a casa de destino ao segurar a peça.
+  final ValueChanged<Move?> onPreview;
+
   @override
   Widget build(BuildContext context) {
     final selectable = move != null;
-    final palette = context.palette;
     final disc = Center(
       child: SizedBox.square(
         dimension: diameter,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: color.color,
-            shape: BoxShape.circle,
-            border: Border.all(color: palette.pieceBorder, width: 2.5),
-            boxShadow: selectable
-                ? [
-                    BoxShadow(color: palette.ink, spreadRadius: 2.5),
-                    BoxShadow(
-                      color: palette.ink.withValues(alpha: 0.18),
-                      spreadRadius: 5,
-                    ),
-                  ]
-                : [
-                    BoxShadow(color: palette.shadow, spreadRadius: 1),
-                    if (lifted)
-                      BoxShadow(
-                        color: palette.shadow,
-                        blurRadius: 8,
-                        offset: const Offset(0, 4),
-                      ),
-                  ],
-          ),
+        child: style.piece(
+          color: color,
+          diameter: diameter,
+          palette: context.palette,
+          lifted: lifted,
+          selectable: selectable,
         ),
       ),
     );
@@ -390,8 +524,122 @@ class _PieceWidget extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => onPick(move!),
+        onLongPressStart: (_) => onPreview(move),
+        onLongPressEnd: (_) => onPreview(null),
+        onLongPressCancel: () => onPreview(null),
         child: disc,
       ),
     );
   }
+}
+
+/// Efeitos desenhados entre o tabuleiro e as peças: anel pulsando nas
+/// peças que podem andar, casa de destino, estouro da captura e brilho da
+/// chegada ao centro. Posições em casas.
+class _EffectsPainter extends CustomPainter {
+  _EffectsPainter({
+    required this.pulse,
+    required this.rings,
+    this.preview,
+    this.burst,
+    this.glow,
+  }) : super(repaint: pulse);
+
+  /// Animação do pulso; null com "reduzir movimento" (anel parado).
+  final Animation<double>? pulse;
+  final List<(Offset, Color, double)> rings;
+  final (Offset, Color)? preview;
+  final (Offset, Color, double)? burst;
+  final (Offset, Color, double)? glow;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cell = size.width / BoardGeometry.gridSize;
+
+    final g = glow;
+    if (g != null) {
+      final (at, color, p) = g;
+      final center = at * cell;
+      final radius = cell * (1.2 + 1.2 * p);
+      canvas.drawCircle(
+        center,
+        radius,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              color.withValues(alpha: 0.9 * (1 - p)),
+              Colors.white.withValues(alpha: 0.5 * (1 - p)),
+              color.withValues(alpha: 0),
+            ],
+            stops: const [0, 0.35, 1],
+          ).createShader(Rect.fromCircle(center: center, radius: radius)),
+      );
+    }
+
+    final t = pulse?.value;
+    for (final (at, color, r) in rings) {
+      final center = at * cell;
+      if (t == null) {
+        canvas.drawCircle(
+          center,
+          cell * r * 1.32,
+          Paint()
+            ..color = color.withValues(alpha: 0.55)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = cell * 0.08,
+        );
+        continue;
+      }
+      // Dois anéis defasados, crescendo e sumindo.
+      for (final phase in [t, (t + 0.5) % 1]) {
+        canvas.drawCircle(
+          center,
+          cell * r * (1.05 + 0.75 * phase),
+          Paint()
+            ..color = color.withValues(alpha: 0.6 * (1 - phase))
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = cell * (0.12 - 0.07 * phase),
+        );
+      }
+    }
+
+    final pv = preview;
+    if (pv != null) {
+      final (at, color) = pv;
+      final center = at * cell;
+      canvas.drawCircle(
+        center,
+        cell * 0.42,
+        Paint()..color = color.withValues(alpha: 0.35),
+      );
+      canvas.drawCircle(
+        center,
+        cell * 0.42,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = cell * 0.09,
+      );
+    }
+
+    final b = burst;
+    if (b != null) {
+      final (at, color, p) = b;
+      final center = at * cell;
+      final eased = Curves.easeOutCubic.transform(p);
+      final paint = Paint()..color = color.withValues(alpha: 1 - p);
+      for (var i = 0; i < 12; i++) {
+        final angle = i * math.pi / 6 + (i.isEven ? 0 : 0.2);
+        final dist = cell * (0.25 + (i.isEven ? 1.1 : 0.8) * eased);
+        canvas.drawCircle(
+          center + Offset(math.cos(angle), math.sin(angle)) * dist,
+          cell * 0.11 * (1 - p),
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_EffectsPainter old) => true;
 }

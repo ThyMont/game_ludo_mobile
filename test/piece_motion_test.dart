@@ -79,11 +79,11 @@ void main() {
   test('o caminho passa por todas as casas', () {
     const walk = Move(color: PlayerColor.red, pieceIndex: 0, from: 48, to: 53);
     expect(PieceMotion.path(walk), [48, 49, 50, 51, 52, 53]);
-    expect(PieceMotion.of(walk), PieceMotion.step * 5);
+    expect(PieceMotion.of(walk), PieceMotion.step * 5 + PieceMotion.settle);
 
     const leave = Move(color: PlayerColor.red, pieceIndex: 0, from: -1, to: 0);
     expect(PieceMotion.path(leave), [-1, 0]);
-    expect(PieceMotion.of(leave), PieceMotion.leaveBase);
+    expect(PieceMotion.of(leave), PieceMotion.leaveBase + PieceMotion.settle);
 
     const capture = Move(
       color: PlayerColor.red,
@@ -95,6 +95,18 @@ void main() {
     expect(
       PieceMotion.of(capture),
       PieceMotion.step * 2 + PieceMotion.capturedReturn,
+    );
+
+    const finish = Move(
+      color: PlayerColor.red,
+      pieceIndex: 0,
+      from: 54,
+      to: 56,
+    );
+    expect(finish.finishes, isTrue);
+    expect(
+      PieceMotion.of(finish),
+      PieceMotion.step * 2 + PieceMotion.finishGlow,
     );
   });
 

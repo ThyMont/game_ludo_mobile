@@ -1,0 +1,103 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../engine.dart';
+import '../colors.dart';
+import 'classic_style.dart';
+
+/// Estilos de tabuleiro que a pessoa pode escolher nas configurações.
+enum BoardStyleId {
+  classic('Clássico', available: true),
+  wood('Madeira'),
+  neon('Neon'),
+  candy('Doce');
+
+  const BoardStyleId(this.label, {this.available = false});
+
+  final String label;
+
+  /// Já pode ser escolhido (os outros aparecem como "em breve").
+  final bool available;
+
+  /// Quatro cores (vermelho, verde, amarelo, azul) para a miniatura do
+  /// seletor e o fundo dela.
+  (List<Color>, Color) get preview => switch (this) {
+    classic => (
+      const [
+        Color(0xFFD64545),
+        Color(0xFF2E9E5B),
+        Color(0xFFE8B931),
+        Color(0xFF2F6FD6),
+      ],
+      const Color(0xFFFFFFFF),
+    ),
+    wood => (
+      const [
+        Color(0xFF8E2C2C),
+        Color(0xFF4F6B3A),
+        Color(0xFFC9962E),
+        Color(0xFF2D5D6E),
+      ],
+      const Color(0xFFE8C99B),
+    ),
+    neon => (
+      const [
+        Color(0xFFFF3D8B),
+        Color(0xFF39FF88),
+        Color(0xFFFFE14D),
+        Color(0xFF29D3FF),
+      ],
+      const Color(0xFF0B0D17),
+    ),
+    candy => (
+      const [
+        Color(0xFFFF8A8A),
+        Color(0xFF7FD8A6),
+        Color(0xFFFFD36E),
+        Color(0xFF7DB7FF),
+      ],
+      const Color(0xFFFFF6EC),
+    ),
+  };
+}
+
+/// O visual do tabuleiro: casas, peças e efeitos. As regras e as animações
+/// de movimento são as mesmas em todos os estilos; cada um só decide como
+/// as coisas são desenhadas.
+abstract class BoardStyle {
+  const BoardStyle();
+
+  BoardStyleId get id;
+
+  /// Raio dos cantos do tabuleiro.
+  double get boardRadius;
+
+  /// Sombra em volta do tabuleiro.
+  List<BoxShadow> boardShadow(LudoPalette palette);
+
+  /// Desenha o tabuleiro vazio. [turn] é a cor da vez (a base dela brilha).
+  void paintBoard(
+    Canvas canvas,
+    Size size,
+    LudoPalette palette, {
+    PlayerColor? turn,
+  });
+
+  /// Uma peça de diâmetro [diameter]. [lifted]: no ar, durante o pulo.
+  /// [selectable]: pode andar agora (ganha um contorno na cor dela).
+  Widget piece({
+    required PlayerColor color,
+    required double diameter,
+    required LudoPalette palette,
+    required bool lifted,
+    required bool selectable,
+  });
+
+  /// Cor dos efeitos de uma cor de jogador (anel pulsando, estouro da
+  /// captura, brilho no centro).
+  Color effectColor(PlayerColor color, LudoPalette palette);
+}
+
+/// O estilo com esse nome. Os ainda não feitos usam o Clássico.
+BoardStyle boardStyleFor(BoardStyleId id) => switch (id) {
+  _ => const ClassicStyle(),
+};

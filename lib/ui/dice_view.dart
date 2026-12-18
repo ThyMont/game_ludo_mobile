@@ -72,6 +72,14 @@ class _DiceViewState extends State<DiceView>
     return face >= value ? face + 1 : face;
   }
 
+  /// Clareia (positivo) ou escurece (negativo) a cor.
+  static Color _shade(Color c, double amount) {
+    final hsl = HSLColor.fromColor(c);
+    return hsl
+        .withLightness((hsl.lightness + amount).clamp(0.0, 1.0))
+        .toColor();
+  }
+
   static const _pips = {
     1: [4],
     2: [0, 8],
@@ -91,6 +99,11 @@ class _DiceViewState extends State<DiceView>
     // Giro de uma volta e meia que freia no fim, com um quique no meio.
     final angle = (1 - Curves.easeOutCubic.transform(t)) * math.pi * 3;
     final bounce = math.sin(math.pi * t) * (1 - t);
+    final face = color?.color ?? palette.surface;
+    final pip = color?.onColor ?? palette.ink;
+    // Direção da luz (topo à esquerda) no sistema do dado girado.
+    final lightAngle = -3 * math.pi / 4 - angle;
+    final light = Alignment(math.cos(lightAngle), math.sin(lightAngle));
     return Semantics(
       label: widget.value == null ? 'Dado' : 'Dado mostrando ${widget.value}',
       excludeSemantics: true,
@@ -103,13 +116,24 @@ class _DiceViewState extends State<DiceView>
             height: size,
             padding: EdgeInsets.all(size * 0.17),
             decoration: BoxDecoration(
-              color: color?.color ?? palette.surface,
+              color: face,
+              // Relevo: a luz vem sempre de cima à esquerda, mesmo girando.
+              gradient: LinearGradient(
+                begin: light,
+                end: Alignment(-light.x, -light.y),
+                colors: [_shade(face, 0.11), face, _shade(face, -0.08)],
+                stops: const [0, 0.5, 1],
+              ),
               borderRadius: BorderRadius.circular(size * 0.22),
+              border: Border.all(
+                color: _shade(face, -0.18).withValues(alpha: 0.6),
+                width: 1,
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: palette.shadow.withValues(alpha: 0.2),
+                  color: palette.shadow.withValues(alpha: 0.25),
                   blurRadius: 6 + 10 * bounce,
-                  offset: Offset(0, 2 + 10 * bounce),
+                  offset: Offset(0, 3 + 10 * bounce),
                 ),
               ],
             ),
@@ -123,12 +147,36 @@ class _DiceViewState extends State<DiceView>
                     child: Container(
                       width: size * 0.15,
                       height: size * 0.15,
-                      decoration: BoxDecoration(
-                        color: on.contains(i)
-                            ? (color?.onColor ?? palette.ink)
-                            : Colors.transparent,
-                        shape: BoxShape.circle,
-                      ),
+                      decoration: on.contains(i)
+                          ? BoxDecoration(
+                              shape: BoxShape.circle,
+                              // Furinho: mais escuro do lado da luz, como
+                              // se estivesse afundado na face.
+                              gradient: RadialGradient(
+                                center: Alignment(
+                                  -light.x * 0.5,
+                                  -light.y * 0.5,
+                                ),
+                                colors: [
+                                  pip,
+                                  _shade(
+                                    pip,
+                                    pip.computeLuminance() > 0.5 ? -0.12 : 0.12,
+                                  ),
+                                ],
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: _shade(
+                                    face,
+                                    0.3,
+                                  ).withValues(alpha: 0.7),
+                                  offset:
+                                      Offset(-light.x, -light.y) * size * 0.012,
+                                ),
+                              ],
+                            )
+                          : null,
                     ),
                   ),
               ],

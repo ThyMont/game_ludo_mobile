@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../storage/key_value_store.dart';
+import 'style/board_style.dart';
 
 /// Preferências do app, salvas no aparelho.
 ///
@@ -11,11 +12,18 @@ class AppSettings extends ChangeNotifier {
           ThemeMode.values.asNameMap()[_store.read(_themeKey)] ??
           ThemeMode.system,
       _music = _store.read(_musicKey) != 'false',
-      _sounds = _store.read(_soundsKey) != 'false';
+      _sounds = _store.read(_soundsKey) != 'false',
+      _boardStyle = _availableStyle(_store.read(_styleKey));
+
+  static BoardStyleId _availableStyle(String? name) {
+    final id = BoardStyleId.values.asNameMap()[name];
+    return id != null && id.available ? id : BoardStyleId.classic;
+  }
 
   static const _themeKey = 'ludo.themeMode';
   static const _musicKey = 'ludo.music';
   static const _soundsKey = 'ludo.sounds';
+  static const _styleKey = 'ludo.boardStyle';
   final KeyValueStore _store;
 
   ThemeMode _themeMode;
@@ -35,6 +43,17 @@ class AppSettings extends ChangeNotifier {
     _music = on;
     notifyListeners();
     _store.write(_musicKey, '$on');
+  }
+
+  BoardStyleId _boardStyle;
+
+  /// Estilo do tabuleiro. Só aceita os que já estão prontos.
+  BoardStyleId get boardStyle => _boardStyle;
+  set boardStyle(BoardStyleId id) {
+    if (id == _boardStyle || !id.available) return;
+    _boardStyle = id;
+    notifyListeners();
+    _store.write(_styleKey, id.name);
   }
 
   bool _sounds;
