@@ -9,6 +9,7 @@ import 'package:ludo/ui/app_scope.dart';
 import 'package:ludo/ui/app_settings.dart';
 import 'package:ludo/ui/board_geometry.dart';
 import 'package:ludo/ui/board_view.dart';
+import 'package:ludo/ui/style/board_style.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'game/game_controller_test.dart' show ScriptedDice;
@@ -23,10 +24,10 @@ GameState stateWith(Map<PlayerColor, List<int>> pieces) => GameState(
 class RecordingPlayer implements SoundPlayer {
   final played = <SoundEffect>[];
   @override
-  void play(SoundEffect effect) => played.add(effect);
+  void play(SoundEffect effect, BoardStyleId style) => played.add(effect);
 
   @override
-  Future<void> preload() async {}
+  Future<void> preload(BoardStyleId style) async {}
 }
 
 class _Host extends StatefulWidget {

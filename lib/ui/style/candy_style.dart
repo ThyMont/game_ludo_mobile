@@ -50,6 +50,9 @@ class CandyStyle extends BoardStyle {
   Color edgeColor(LudoPalette palette) => const Color(0xFFF0BFCD);
 
   @override
+  TrailKind get trail => TrailKind.sprinkles;
+
+  @override
   Color effectColor(PlayerColor color, LudoPalette palette) =>
       _shade(pieceColor(color), -0.05);
 

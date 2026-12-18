@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:material_ui/material_ui.dart';
 
 import '../engine.dart';
@@ -11,6 +12,7 @@ import 'board_painter.dart';
 import 'colors.dart';
 import 'style/board_style.dart';
 import 'style/classic_style.dart';
+import 'style/trail.dart';
 
 /// Tempos da animação das peças.
 abstract final class PieceMotion {
@@ -85,6 +87,12 @@ class BoardView extends StatefulWidget {
   State<BoardView> createState() => _BoardViewState();
 }
 
+/// Ajustes para prévias e testes.
+abstract final class BoardViewDebug {
+  /// Troca o rastro do estilo (para comparar opções).
+  static TrailKind? trail;
+}
+
 /// Movimento em andamento na tela.
 class _Motion {
   _Motion(this.move, this.captured);
@@ -139,6 +147,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
   late final AnimationController _anim = AnimationController(vsync: this)
     ..addListener(() {
       _playSounds();
+      _recordTrail();
       setState(() {});
     })
     ..addStatusListener((status) {
@@ -146,6 +155,113 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
     });
 
   _Motion? _motion;
+
+  /// Rastro do estilo atual, guardado a cada construção.
+  TrailKind _trailKind = TrailKind.none;
+
+  /// Marcas do rastro ainda na tela e o relógio delas.
+  final List<TrailMark> _trail = [];
+  Duration _trailNow = Duration.zero;
+  late final Ticker _trailTicker = createTicker((elapsed) {
+    _trailNow = elapsed;
+    _tickTrail();
+  });
+  int _markedSteps = 0;
+  int _trailChain = 0;
+
+  /// Marcas atuais do rastro (para testes).
+  @visibleForTesting
+  List<TrailMark> get trailMarks => List.unmodifiable(_trail);
+
+  void _tickTrail() {
+    final now = _trailNow;
+    _trail.removeWhere((m) => now - m.born >= _trailKind.lifetime);
+    if (_trail.isEmpty && _motion == null) _trailTicker.stop();
+    setState(() {});
+  }
+
+  void _addMark(TrailMark mark) => _trail.add(mark);
+
+  /// Liga o relógio do rastro (que recomeça do zero quando estava parado).
+  Duration _trailTime() {
+    if (!_trailTicker.isActive) {
+      _trail.clear();
+      _trailNow = Duration.zero;
+      _trailTicker.start();
+    }
+    return _trailNow;
+  }
+
+  /// Deixa o rastro do estilo: a cada quadro (luz) ou a cada casa em que a
+  /// peça pousa (pegadas, folhas, confeitos).
+  void _recordTrail() {
+    final motion = _motion;
+    final kind = _trailKind;
+    if (motion == null || kind == TrailKind.none || _reduceMotion) return;
+    final move = motion.move;
+    final color = boardStyleFor(
+      AppScope.maybeOf(context)?.settings.boardStyle ?? BoardStyleId.classic,
+    ).effectColor(move.color, context.palette);
+    final now = _trailTime();
+    final segments = motion.path.length - 1;
+    final walk = (_anim.value / motion.walkEnd).clamp(0.0, 1.0);
+    Offset cellAt(int step) => BoardGeometry.pieceCenter(
+      move.color,
+      move.pieceIndex,
+      motion.path[step],
+    );
+    if (kind.continuous) {
+      // 0: nada ainda; 1: andando; 2: já chegou.
+      if (_markedSteps == 2) return;
+      if (_markedSteps == 0) {
+        _addMark(
+          TrailMark(at: cellAt(0), color: color, born: now, chain: _trailChain),
+        );
+        _markedSteps = 1;
+      }
+      final piece = _PieceLayout(
+        color: move.color,
+        index: move.pieceIndex,
+        center: cellAt(segments),
+      );
+      _animate(piece);
+      _addMark(
+        TrailMark(
+          at: piece.center,
+          color: color,
+          born: now,
+          chain: _trailChain,
+        ),
+      );
+      if (walk >= 1) _markedSteps = 2;
+      return;
+    }
+    // Uma marca por casa, a começar pela casa de onde a peça sai.
+    final landed = (walk * segments + 1e-6).floor().clamp(0, segments);
+    while (_markedSteps <= landed) {
+      final step = _markedSteps++;
+      final at = cellAt(step);
+      final d = step == 0 ? cellAt(1) - at : at - cellAt(step - 1);
+      _addMark(
+        TrailMark(
+          at: at,
+          color: color,
+          born: now,
+          heading: d.distance == 0 ? Offset.zero : d / d.distance,
+          seed: step,
+        ),
+      );
+    }
+  }
+
+  /// "Para baixo" da tela no plano do tabuleiro girado.
+  Offset get _screenDown {
+    var d = const Offset(0, 1);
+    for (var i = 0; i < widget.quarterTurns % 4; i++) {
+      d = Offset(d.dy, -d.dx);
+    }
+    return d;
+  }
 
   /// Quantos passos da animação atual já tocaram som.
   int _soundedSteps = 0;
@@ -188,6 +304,8 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
       _motion = motion;
       _soundedSteps = 0;
       _soundedCapture = false;
+      _markedSteps = 0;
+      _trailChain++;
       _anim
         ..duration = motion.total
         ..forward(from: 0);
@@ -198,6 +316,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
   void dispose() {
     _pulse.dispose();
     _anim.dispose();
+    _trailTicker.dispose();
     super.dispose();
   }
 
@@ -246,6 +365,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
   }
 
   Widget _board(BuildContext context, BoardStyle style) {
+    _trailKind = BoardViewDebug.trail ?? style.trail;
     final tilt = widget.tilt;
     if (tilt == 0) {
       return AspectRatio(
@@ -377,6 +497,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
                   preview: _previewMark(style, palette),
                   burst: _burst(style, palette),
                   glow: _glow(style, palette),
+                  trail: (_trailKind, List.of(_trail), _trailNow, _screenDown),
                 ),
               ),
             ),
@@ -694,7 +815,11 @@ class _EffectsPainter extends CustomPainter {
     this.preview,
     this.burst,
     this.glow,
+    this.trail,
   }) : super(repaint: pulse);
+
+  /// Rastro do estilo: tipo, marcas, relógio e "para baixo" da tela.
+  final (TrailKind, List<TrailMark>, Duration, Offset)? trail;
 
   /// Animação do pulso; null com "reduzir movimento" (anel parado).
   final Animation<double>? pulse;
@@ -706,6 +831,11 @@ class _EffectsPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final cell = size.width / BoardGeometry.gridSize;
+
+    final tr = trail;
+    if (tr != null && tr.$2.isNotEmpty) {
+      paintTrail(canvas, cell, tr.$1, tr.$2, tr.$3, down: tr.$4);
+    }
 
     final g = glow;
     if (g != null) {

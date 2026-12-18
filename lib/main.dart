@@ -25,9 +25,8 @@ Future<void> main() async {
     DeviceOrientation.landscapeLeft,
     DeviceOrientation.landscapeRight,
   ]);
+  // Os sons do estilo escolhido carregam enquanto a abertura aparece.
   final sounds = createPlatformSoundPlayer();
-  // Sem esperar: os sons carregam enquanto a tela inicial aparece.
-  sounds.preload();
   runApp(
     LudoApp(store: await _openStore(), soundPlayer: sounds, showSplash: true),
   );
@@ -82,6 +81,7 @@ class _LudoAppState extends State<LudoApp> {
 
   @override
   void dispose() {
+    _sounds.dispose();
     _settings.dispose();
     super.dispose();
   }

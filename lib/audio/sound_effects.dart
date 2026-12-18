@@ -1,6 +1,8 @@
 import '../ui/app_settings.dart';
+import '../ui/style/board_style.dart';
 
-/// Sons curtos do jogo. Os arquivos ficam em `assets/sounds/<nome>.wav`.
+/// Sons curtos do jogo. Cada estilo tem os seus: o Clássico em
+/// `assets/sounds/<nome>.wav` e os outros em `assets/sounds/<estilo>/<nome>.wav`.
 enum SoundEffect {
   /// A peça pousa numa casa.
   step,
@@ -20,31 +22,51 @@ enum SoundEffect {
 
 /// Quem toca os sons. Separado para os testes usarem um que não toca nada.
 abstract interface class SoundPlayer {
-  void play(SoundEffect effect);
+  void play(SoundEffect effect, BoardStyleId style);
 
-  /// Carrega os arquivos antes da primeira jogada.
-  Future<void> preload();
+  /// Carrega os sons de [style] antes da primeira jogada.
+  Future<void> preload(BoardStyleId style);
 }
+
+/// Caminho do arquivo de [effect] no estilo [style], dentro de `assets/`.
+String soundAsset(SoundEffect effect, BoardStyleId style) =>
+    style == BoardStyleId.classic
+    ? 'sounds/${effect.name}.wav'
+    : 'sounds/${style.name}/${effect.name}.wav';
 
 /// Não toca nada (testes e plataformas sem áudio).
 class SilentSoundPlayer implements SoundPlayer {
   const SilentSoundPlayer();
 
   @override
-  void play(SoundEffect effect) {}
+  void play(SoundEffect effect, BoardStyleId style) {}
 
   @override
-  Future<void> preload() async {}
+  Future<void> preload(BoardStyleId style) async {}
 }
 
-/// Toca efeitos respeitando a chave "Efeitos sonoros" das configurações.
+/// Toca os efeitos do estilo escolhido, respeitando a chave "Efeitos
+/// sonoros" das configurações. Ao trocar de estilo, já carrega os sons dele.
 class SoundEffects {
-  SoundEffects(this._settings, [this._player = const SilentSoundPlayer()]);
+  SoundEffects(this._settings, [this._player = const SilentSoundPlayer()])
+    : _loaded = _settings.boardStyle {
+    _player.preload(_loaded);
+    _settings.addListener(_preloadStyle);
+  }
 
   final AppSettings _settings;
   final SoundPlayer _player;
+  BoardStyleId _loaded;
+
+  void _preloadStyle() {
+    if (_settings.boardStyle == _loaded) return;
+    _loaded = _settings.boardStyle;
+    _player.preload(_loaded);
+  }
 
   void play(SoundEffect effect) {
-    if (_settings.sounds) _player.play(effect);
+    if (_settings.sounds) _player.play(effect, _settings.boardStyle);
   }
+
+  void dispose() => _settings.removeListener(_preloadStyle);
 }

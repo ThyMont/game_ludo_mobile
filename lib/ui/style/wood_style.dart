@@ -63,6 +63,9 @@ class WoodStyle extends BoardStyle {
   };
 
   @override
+  TrailKind get trail => TrailKind.footprints;
+
+  @override
   Color effectColor(PlayerColor color, LudoPalette palette) =>
       _shade(pieceColor(color), 0.12);
 

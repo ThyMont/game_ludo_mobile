@@ -3,9 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../engine.dart';
 import '../colors.dart';
 import 'candy_style.dart';
+import 'trail.dart';
 import 'classic_style.dart';
 import 'neon_style.dart';
 import 'wood_style.dart';
+
+export 'trail.dart' show TrailKind;
 
 /// Estilos de tabuleiro que a pessoa pode escolher nas configurações.
 enum BoardStyleId {
@@ -123,6 +126,9 @@ abstract class BoardStyle {
   /// Cor dos efeitos de uma cor de jogador (anel pulsando, estouro da
   /// captura, brilho no centro).
   Color effectColor(PlayerColor color, LudoPalette palette);
+
+  /// O rastro que a peça deixa ao andar.
+  TrailKind get trail => TrailKind.none;
 
   /// Fundo da tela para este estilo (claro ou escuro), ou null para usar
   /// só a cor do tema.

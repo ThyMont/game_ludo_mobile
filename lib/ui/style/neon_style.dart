@@ -70,6 +70,9 @@ class NeonStyle extends BoardStyle {
   Color edgeColor(LudoPalette palette) => const Color(0xFF2C2470);
 
   @override
+  TrailKind get trail => TrailKind.light;
+
+  @override
   Color effectColor(PlayerColor color, LudoPalette palette) =>
       pieceColor(color);
 
