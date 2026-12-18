@@ -28,6 +28,17 @@ lib/
 
 ## Etapas
 
-1. Projeto Flutter e tela inicial (esta etapa)
-2. Regras do jogo com testes
+1. Projeto Flutter e tela inicial (feito)
+2. Regras do jogo com testes (feito): `lib/engine`
 3. Bot e tela do tabuleiro
+
+## Regras implementadas (`lib/engine`)
+
+Configuráveis em `RuleSet` (`lib/engine/rules.dart`). O padrão é:
+
+- Só sai da base com 6.
+- Tirar 6 dá outra jogada; três 6 seguidos fazem perder a vez sem mover.
+- Cair na casa de um adversário manda as peças dele de volta para a base e dá outra jogada.
+- Casas de saída e casas estrela são seguras (sem captura).
+- A reta final de cada cor é exclusiva dela; para chegar ao centro precisa do valor exato, e chegar dá outra jogada.
+- Vence quem levar as 4 peças ao centro.
