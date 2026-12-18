@@ -14,7 +14,14 @@ Protótipo de jogo de ludo em Flutter. Android primeiro; o iOS sai do mesmo cód
    ```
    Com um celular conectado por USB (depuração USB ativada) ou um emulador aberto.
 
-Para rodar os testes: `flutter test`.
+Para rodar os testes: `flutter test`. Se o Windows bloquear o `flutter_tester.exe`
+(Smart App Control), rode os testes que não dependem da tela com
+`dart test test/engine test/players`.
+
+Para gerar um APK e instalar direto no celular: `flutter build apk --release`
+(o arquivo sai em `build/app/outputs/flutter-apk/app-release.apk`).
+
+Versão para navegador: `flutter build web --no-web-resources-cdn`.
 
 ## Estrutura planejada
 
@@ -30,7 +37,7 @@ lib/
 
 1. Projeto Flutter e tela inicial (feito)
 2. Regras do jogo com testes (feito): `lib/engine`
-3. Bot e tela do tabuleiro
+3. Bot e tela do tabuleiro (feito): `lib/players`, `lib/game`, `lib/ui`
 
 ## Regras implementadas (`lib/engine`)
 

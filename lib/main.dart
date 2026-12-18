@@ -1,8 +1,12 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'ui/home_screen.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Protótipo só em retrato: o tabuleiro precisa da largura toda.
+  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   runApp(const LudoApp());
 }
 

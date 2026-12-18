@@ -1,0 +1,176 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../engine.dart';
+import '../players.dart';
+
+/// Uma linha do histórico de jogadas mostrado na tela.
+class HistoryEntry {
+  const HistoryEntry(this.color, this.text);
+  final PlayerColor color;
+  final String text;
+}
+
+/// Conduz a partida: pede ao jogador da vez para rolar e escolher, aplica no
+/// motor e avisa a tela. Não sabe se o jogador é humano, bot ou remoto.
+class GameController extends ChangeNotifier {
+  GameController({
+    required List<Player> players,
+    this.engine = const GameEngine(),
+    Dice? dice,
+    this.autoPlaySingleMove = true,
+  }) : players = List.unmodifiable(players),
+       _dice = dice ?? Dice(),
+       _state = engine.newGame([for (final p in players) p.color]);
+
+  final List<Player> players;
+  final GameEngine engine;
+
+  /// Joga sozinho quando só existe uma opção de verdade.
+  final bool autoPlaySingleMove;
+  final Dice _dice;
+
+  GameState _state;
+  GameState get state => _state;
+
+  int? _lastRoll;
+
+  /// Último valor do dado (continua visível depois do movimento).
+  int? get lastRoll => _lastRoll;
+
+  final List<HistoryEntry> _history = [];
+
+  /// Jogadas mais recentes primeiro.
+  List<HistoryEntry> get history => List.unmodifiable(_history.reversed);
+
+  List<Move> _pendingMoves = const [];
+
+  /// Movimentos que o humano local pode escolher agora (peças destacadas).
+  List<Move> get selectableMoves => _pendingMoves;
+
+  bool _running = false;
+  bool _disposed = false;
+
+  Player get currentPlayer =>
+      players.firstWhere((p) => p.color == _state.currentPlayer);
+
+  Player playerOf(PlayerColor color) =>
+      players.firstWhere((p) => p.color == color);
+
+  Player? get winner => _state.winner == null ? null : playerOf(_state.winner!);
+
+  /// O botão "Rolar dado" está liberado?
+  bool get canRoll {
+    final player = currentPlayer;
+    return player is HumanPlayer && player.isWaitingForRoll;
+  }
+
+  /// Começa (ou recomeça) o laço de turnos.
+  void start() {
+    if (_running) return;
+    _running = true;
+    unawaited(_loop());
+  }
+
+  void roll() {
+    final player = currentPlayer;
+    if (player is HumanPlayer) player.roll();
+  }
+
+  void pick(Move move) {
+    final player = currentPlayer;
+    if (player is HumanPlayer && _pendingMoves.contains(move)) {
+      _pendingMoves = const [];
+      player.pick(move);
+    }
+  }
+
+  Future<void> _loop() async {
+    try {
+      while (!_state.isFinished && !_disposed) {
+        final player = currentPlayer;
+        _notify();
+        await player.waitForRoll(_state);
+        if (_disposed) return;
+
+        final value = _dice.roll();
+        _lastRoll = value;
+        final rolled = engine.roll(_state, value);
+        _state = rolled.state;
+        _record(rolled.events);
+
+        if (_state.phase != TurnPhase.awaitingMove) continue;
+
+        final moves = engine.legalMoves(_state);
+        final Move move;
+        // Se todas as opções dão no mesmo (ex.: 6 com todas na base), não
+        // há o que escolher.
+        final allEquivalent = moves.every(
+          (m) => m.from == moves.first.from && m.to == moves.first.to,
+        );
+        if (allEquivalent && autoPlaySingleMove) {
+          move = moves.first;
+        } else {
+          if (player.isLocalHuman) _pendingMoves = moves;
+          _notify();
+          move = await player.chooseMove(_state, moves);
+          _pendingMoves = const [];
+          if (_disposed) return;
+        }
+
+        final moved = engine.applyMove(_state, move);
+        _state = moved.state;
+        _record(moved.events, roll: value);
+      }
+      _notify();
+    } on PlayerCancelled {
+      // Tela fechada ou partida reiniciada.
+    } finally {
+      _running = false;
+    }
+  }
+
+  void _record(List<GameEvent> events, {int? roll}) {
+    for (final event in events) {
+      final text = switch (event) {
+        PieceMoved(:final move) when move.leavesBase =>
+          'tirou $roll e saiu da base.',
+        PieceMoved(:final move) when move.finishes =>
+          'tirou $roll e chegou ao centro.',
+        PieceMoved() => 'tirou $roll e andou $roll casas.',
+        PieceCaptured(:final capture) =>
+          'capturou uma peça de ${playerOf(capture.color).name}.',
+        NoLegalMoves(:final value) => 'tirou $value e não pôde mover.',
+        TooManySixes() => 'tirou três 6 seguidos e perdeu a vez.',
+        GameWon() => 'venceu a partida!',
+        _ => null,
+      };
+      if (text == null) continue;
+      final color = switch (event) {
+        PieceMoved(:final move) => move.color,
+        PieceCaptured(:final by) => by,
+        NoLegalMoves(:final color) => color,
+        TooManySixes(:final color) => color,
+        GameWon(:final color) => color,
+        _ => _state.currentPlayer,
+      };
+      _history.add(HistoryEntry(color, '${playerOf(color).name} $text'));
+    }
+    if (_history.length > 30) _history.removeRange(0, _history.length - 30);
+    _notify();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    for (final p in players) {
+      p.cancel();
+    }
+    super.dispose();
+  }
+}

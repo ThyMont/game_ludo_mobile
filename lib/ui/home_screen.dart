@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'game_screen.dart';
+
 /// Tela inicial: escolha do modo de jogo.
 ///
-/// O modo "contra a máquina" será ligado à tela do tabuleiro na etapa 3;
-/// os outros modos ficam visíveis, mas desabilitados, para marcar o espaço
+/// "Contra a máquina" abre a partida; os outros modos ficam visíveis, mas desabilitados, para marcar o espaço
 /// reservado na arquitetura.
 ///
 /// O [SafeArea] desconta as barras do sistema (barra de status, barra de
@@ -54,11 +55,9 @@ class _MenuDeModos extends StatelessWidget {
         ),
         const SizedBox(height: 48),
         FilledButton(
-          onPressed: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Tabuleiro em construção')),
-            );
-          },
+          onPressed: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => const GameScreen())),
           child: const Text('Jogar contra a máquina'),
         ),
         const SizedBox(height: 12),
