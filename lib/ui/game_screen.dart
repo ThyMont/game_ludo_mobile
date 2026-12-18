@@ -13,6 +13,7 @@ import 'board_geometry.dart';
 import 'board_view.dart';
 import 'colors.dart';
 import 'dice_view.dart';
+import 'end_screen.dart';
 import 'local_setup_sheet.dart' show seatIcon;
 import 'settings_sheet.dart';
 import 'style/style_backdrop.dart';
@@ -248,7 +249,9 @@ class _GameScreenState extends State<GameScreen> {
                     }),
                   ),
                 if (_controller.winner != null)
-                  _WinOverlay(
+                  EndOverlay(
+                    players: _controller.players,
+                    state: _controller.state,
                     winner: _controller.winner!,
                     onPlayAgain: _restart,
                     onMenu: () => Navigator.of(context).maybePop(),
@@ -559,86 +562,6 @@ class _DiceRow extends StatelessWidget {
         const SizedBox(width: 16),
         Expanded(child: button),
       ],
-    );
-  }
-}
-
-class _WinOverlay extends StatelessWidget {
-  const _WinOverlay({
-    required this.winner,
-    required this.onPlayAgain,
-    required this.onMenu,
-  });
-
-  final Player winner;
-  final VoidCallback onPlayAgain;
-  final VoidCallback onMenu;
-
-  @override
-  Widget build(BuildContext context) {
-    final youWon = winner.isLocalHuman && winner.name == 'Você';
-    final palette = context.palette;
-    return Positioned.fill(
-      child: ColoredBox(
-        color: palette.overlay,
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 420),
-              padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
-              decoration: BoxDecoration(
-                color: palette.surface,
-                borderRadius: BorderRadius.circular(22),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    youWon ? 'Você venceu!' : '${winner.name} venceu!',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    youWon
-                        ? 'Suas 4 peças chegaram ao centro.'
-                        : winner.isLocalHuman
-                        ? 'Parabéns! As 4 peças chegaram ao centro.'
-                        : 'Não foi dessa vez. Que tal a revanche?',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 15, color: palette.mutedInk),
-                  ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    height: 52,
-                    child: FilledButton(
-                      onPressed: onPlayAgain,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: palette.accent,
-                        foregroundColor: Colors.white,
-                      ),
-                      child: const Text('Jogar de novo'),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    height: 52,
-                    child: OutlinedButton(
-                      onPressed: onMenu,
-                      child: const Text('Voltar ao menu'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

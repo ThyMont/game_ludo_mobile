@@ -1,0 +1,574 @@
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../engine.dart';
+import '../players.dart';
+import 'colors.dart';
+import 'style/board_style.dart';
+import 'style/style_colors.dart';
+
+/// Fim de partida: vitória ou derrota, no visual do estilo escolhido, com
+/// um efeito que lembra o estilo (confete, lascas de madeira, fogos de
+/// neon, chuva de doces) e a classificação de todos.
+class EndOverlay extends StatefulWidget {
+  const EndOverlay({
+    super.key,
+    required this.winner,
+    required this.players,
+    required this.state,
+    required this.onPlayAgain,
+    required this.onMenu,
+  });
+
+  final Player winner;
+  final List<Player> players;
+  final GameState state;
+  final VoidCallback onPlayAgain;
+  final VoidCallback onMenu;
+
+  @override
+  State<EndOverlay> createState() => _EndOverlayState();
+}
+
+class _EndOverlayState extends State<EndOverlay>
+    with SingleTickerProviderStateMixin {
+  /// Relógio do efeito: 12 s que se repetem (as partículas dão a volta).
+  late final AnimationController _clock = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 12),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final calm = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (calm) {
+      _clock
+        ..stop()
+        ..value = 0.25; // um quadro parado, com o efeito já espalhado
+    } else if (!_clock.isAnimating) {
+      _clock.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final style = context.boardStyle;
+    final you = widget.players.where((p) => p.isLocalHuman).firstOrNull;
+    final won = you == null || you.color == widget.winner.color;
+    final look = _EndLook.of(style.id, palette, context);
+    final winnerColor = context.playerColor(widget.winner.color);
+    final buttonColor = context.playerColor(you?.color ?? widget.winner.color);
+
+    return Positioned.fill(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ColoredBox(color: look.overlay),
+          IgnorePointer(
+            child: AnimatedBuilder(
+              animation: _clock,
+              builder: (context, _) => CustomPaint(
+                painter: EndEffectPainter(
+                  style: style.id,
+                  won: won,
+                  time: _clock.value * 12,
+                  colors: [
+                    for (final c in PlayerColor.values) style.pieceColor(c),
+                  ],
+                  winnerColor: winnerColor,
+                ),
+              ),
+            ),
+          ),
+          Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 420),
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 22),
+                decoration: look.card(winnerColor),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Icon(
+                      won ? Icons.emoji_events : Icons.flag,
+                      size: 56,
+                      color: won ? winnerColor : look.muted,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      won ? 'Você venceu!' : '${widget.winner.name} venceu',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        color: won ? winnerColor : look.ink,
+                        shadows: look.titleGlow(winnerColor),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      won
+                          ? 'Suas 4 peças chegaram ao centro.'
+                          : 'Não foi dessa vez. Que tal a revanche?',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 15, color: look.muted),
+                    ),
+                    const SizedBox(height: 18),
+                    _Standings(
+                      players: widget.players,
+                      state: widget.state,
+                      look: look,
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      height: 52,
+                      child: FilledButton(
+                        onPressed: widget.onPlayAgain,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: buttonColor,
+                          foregroundColor: context.onPlayerColor(
+                            you?.color ?? widget.winner.color,
+                          ),
+                        ),
+                        child: Text(won ? 'Jogar de novo' : 'Revanche'),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 52,
+                      child: OutlinedButton(
+                        onPressed: widget.onMenu,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: look.ink,
+                          side: BorderSide(color: look.line),
+                        ),
+                        child: const Text('Voltar ao menu'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Classificação: quem tem mais peças no centro (e, no empate, quem andou
+/// mais) fica na frente.
+class _Standings extends StatelessWidget {
+  const _Standings({
+    required this.players,
+    required this.state,
+    required this.look,
+  });
+
+  final List<Player> players;
+  final GameState state;
+  final _EndLook look;
+
+  @override
+  Widget build(BuildContext context) {
+    int home(Player p) =>
+        state.pieces[p.color]!.where((x) => x == finishedProgress).length;
+    int walked(Player p) =>
+        state.pieces[p.color]!.fold(0, (sum, x) => sum + math.max(0, x));
+    final ranked = [...players]
+      ..sort((a, b) {
+        final byHome = home(b).compareTo(home(a));
+        return byHome != 0 ? byHome : walked(b).compareTo(walked(a));
+      });
+    return Column(
+      children: [
+        for (var i = 0; i < ranked.length; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 28,
+                  child: Text(
+                    '${i + 1}º',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: look.muted,
+                    ),
+                  ),
+                ),
+                Container(
+                  width: 14,
+                  height: 14,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: context.playerColor(ranked[i].color),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    ranked[i].name,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: i == 0 ? FontWeight.w700 : FontWeight.w500,
+                      color: look.ink,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${home(ranked[i])}/4 no centro',
+                  style: TextStyle(fontSize: 13, color: look.muted),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Cores e moldura do cartão em cada estilo.
+class _EndLook {
+  const _EndLook({
+    required this.ink,
+    required this.muted,
+    required this.line,
+    required this.card,
+    required this.overlay,
+    this.titleGlow = _noGlow,
+  });
+
+  /// Véu sobre o jogo, atrás do cartão e do efeito.
+  final Color overlay;
+
+  final Color ink;
+  final Color muted;
+  final Color line;
+  final BoxDecoration Function(Color winner) card;
+  final List<Shadow>? Function(Color winner) titleGlow;
+
+  static List<Shadow>? _noGlow(Color _) => null;
+
+  static _EndLook of(BoardStyleId id, LudoPalette palette, BuildContext c) =>
+      switch (id) {
+        BoardStyleId.wood => _EndLook(
+          overlay: const Color(0xFF2A1A0E).withValues(alpha: 0.72),
+          ink: const Color(0xFF3B2414),
+          muted: const Color(0xFF7A5634),
+          line: const Color(0xFF9C7448),
+          card: (_) => BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFF6E6C6), Color(0xFFE9C997)],
+            ),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFF9C7448), width: 3),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF3C230F).withValues(alpha: 0.4),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+        ),
+        BoardStyleId.neon => _EndLook(
+          overlay: const Color(0xFF050414).withValues(alpha: 0.86),
+          ink: const Color(0xFFF2F0FF),
+          muted: const Color(0xFFA9A4E0),
+          line: const Color(0xFF6C63D9),
+          card: (winner) => BoxDecoration(
+            color: const Color(0xFF0C0B20),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: winner, width: 2),
+            boxShadow: [
+              BoxShadow(color: winner.withValues(alpha: 0.6), blurRadius: 26),
+            ],
+          ),
+          titleGlow: (winner) => [Shadow(color: winner, blurRadius: 16)],
+        ),
+        BoardStyleId.candy => _EndLook(
+          overlay:
+              (palette.isDark
+                      ? const Color(0xFF2B1D24)
+                      : const Color(0xFFFFE3EC))
+                  .withValues(alpha: 0.82),
+          ink: const Color(0xFF6B3F2A),
+          muted: const Color(0xFFA07A68),
+          line: const Color(0xFFF0BFCD),
+          card: (_) => BoxDecoration(
+            color: const Color(0xFFFFF4EA),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: Colors.white, width: 4),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFFE77FA0).withValues(alpha: 0.45),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+        ),
+        BoardStyleId.classic => _EndLook(
+          overlay: palette.overlay,
+          ink: palette.ink,
+          muted: palette.mutedInk,
+          line: palette.gridLine,
+          card: (_) => BoxDecoration(
+            color: palette.surface,
+            borderRadius: BorderRadius.circular(22),
+          ),
+        ),
+      };
+}
+
+/// O efeito de cada estilo. [time] em segundos, num ciclo de 12 s.
+/// Vitória: festa. Derrota: algo calmo e mais apagado.
+class EndEffectPainter extends CustomPainter {
+  EndEffectPainter({
+    required this.style,
+    required this.won,
+    required this.time,
+    required this.colors,
+    required this.winnerColor,
+  });
+
+  final BoardStyleId style;
+  final bool won;
+  final double time;
+  final List<Color> colors;
+  final Color winnerColor;
+
+  static const _cycle = 12.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    switch (style) {
+      case BoardStyleId.classic:
+        _fall(canvas, size, count: won ? 130 : 30, draw: _confetti);
+      case BoardStyleId.wood:
+        _fall(canvas, size, count: won ? 80 : 50, draw: _woodChip, slow: !won);
+        if (won) _sparkles(canvas, size);
+      case BoardStyleId.neon:
+        won ? _fireworks(canvas, size) : _scanlines(canvas, size);
+      case BoardStyleId.candy:
+        _fall(canvas, size, count: won ? 110 : 24, draw: _candy, slow: !won);
+        if (!won) _drips(canvas, size);
+    }
+  }
+
+  /// Partículas caindo do topo, cada uma com sua velocidade, balanço e
+  /// giro. Ao sair embaixo, voltam ao topo no ciclo seguinte.
+  void _fall(
+    Canvas canvas,
+    Size size, {
+    required int count,
+    required void Function(Canvas, math.Random, double) draw,
+    bool slow = false,
+  }) {
+    for (var i = 0; i < count; i++) {
+      final rng = math.Random(i * 7919 + 17);
+      final speed = (slow ? 0.25 : 0.6) + rng.nextDouble() * 0.5;
+      final span = size.height + 80;
+      // Trajeto: dá voltas inteiras no ciclo para não pular na emenda.
+      final laps = math.max(1, (speed * _cycle * 60 / span).round());
+      final y = ((rng.nextDouble() + laps * time / _cycle) % 1) * span - 40;
+      final sway = math.sin(time * (1 + rng.nextDouble()) + i) * 14;
+      final x = rng.nextDouble() * size.width + sway;
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(time * (rng.nextDouble() * 4 - 2) + i);
+      draw(canvas, rng, won ? 1 : 0.6);
+      canvas.restore();
+    }
+  }
+
+  void _confetti(Canvas canvas, math.Random rng, double alpha) {
+    final color = won
+        ? colors[rng.nextInt(colors.length)]
+        : Color.lerp(colors[rng.nextInt(colors.length)], Colors.grey, 0.7)!;
+    final w = 9 + rng.nextDouble() * 8;
+    canvas.drawRect(
+      Rect.fromCenter(center: Offset.zero, width: w, height: w * 0.45),
+      Paint()..color = color.withValues(alpha: alpha),
+    );
+  }
+
+  void _woodChip(Canvas canvas, math.Random rng, double alpha) {
+    const tones = [
+      Color(0xFFD8AA6C),
+      Color(0xFFB8854F),
+      Color(0xFFEBCB98),
+      Color(0xFF9C7448),
+    ];
+    final color = tones[rng.nextInt(tones.length)];
+    final w = won ? 12 + rng.nextDouble() * 12 : 5 + rng.nextDouble() * 4;
+    final chip = Path()
+      ..moveTo(-w / 2, 0)
+      ..quadraticBezierTo(0, -w * 0.32, w / 2, 0)
+      ..quadraticBezierTo(0, w * 0.18, -w / 2, 0)
+      ..close();
+    canvas.drawPath(chip, Paint()..color = color.withValues(alpha: alpha));
+  }
+
+  void _candy(Canvas canvas, math.Random rng, double alpha) {
+    final color = colors[rng.nextInt(colors.length)];
+    if (rng.nextDouble() < 0.35) {
+      // Jujuba redonda com brilho.
+      final r = 6 + rng.nextDouble() * 5;
+      canvas.drawCircle(
+        Offset.zero,
+        r,
+        Paint()..color = color.withValues(alpha: alpha),
+      );
+      canvas.drawCircle(
+        Offset(-r * 0.3, -r * 0.35),
+        r * 0.3,
+        Paint()..color = Colors.white.withValues(alpha: 0.7 * alpha),
+      );
+    } else {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset.zero, width: 14, height: 5),
+          const Radius.circular(2.5),
+        ),
+        Paint()..color = color.withValues(alpha: alpha),
+      );
+    }
+  }
+
+  /// Brilhos dourados piscando (verniz pegando luz).
+  void _sparkles(Canvas canvas, Size size) {
+    for (var i = 0; i < 26; i++) {
+      final rng = math.Random(i * 104729 + 3);
+      final p = Offset(
+        rng.nextDouble() * size.width,
+        rng.nextDouble() * size.height,
+      );
+      final phase = rng.nextDouble() * math.pi * 2;
+      final glow = math.max(0.0, math.sin(time * 2.2 + phase));
+      final r = 3 + 6 * glow;
+      final paint = Paint()
+        ..color = const Color(0xFFFFE6A3).withValues(alpha: 0.9 * glow)
+        ..strokeWidth = 1.6
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(p - Offset(r, 0), p + Offset(r, 0), paint);
+      canvas.drawLine(p - Offset(0, r), p + Offset(0, r), paint);
+    }
+  }
+
+  /// Fogos de neon: explosões que se abrem em raios de luz e somem.
+  void _fireworks(Canvas canvas, Size size) {
+    const every = 0.55;
+    final now = time / every;
+    for (var k = now.floor() - 3; k <= now.floor(); k++) {
+      final age = (now - k) * every; // segundos desde a explosão
+      if (age < 0 || age > 1.8) continue;
+      final rng = math.Random(((k % 1000) + 1000) * 31);
+      final center = Offset(
+        size.width * (0.15 + rng.nextDouble() * 0.7),
+        size.height * (0.12 + rng.nextDouble() * 0.45),
+      );
+      final color = colors[rng.nextInt(colors.length)];
+      final fade = (1 - age / 1.8).clamp(0.0, 1.0);
+      final reach = 40 + 90 * Curves.easeOutCubic.transform(math.min(1, age));
+      const rays = 18;
+      for (var j = 0; j < rays; j++) {
+        final a = j * math.pi * 2 / rays + rng.nextDouble() * 0.2;
+        final dir = Offset(math.cos(a), math.sin(a));
+        final tip = center + dir * reach + Offset(0, age * age * 18);
+        final tail = center + dir * reach * 0.55;
+        canvas.drawLine(
+          tail,
+          tip,
+          Paint()
+            ..strokeWidth = 5
+            ..strokeCap = StrokeCap.round
+            ..color = color.withValues(alpha: 0.35 * fade)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+        );
+        canvas.drawLine(
+          tail,
+          tip,
+          Paint()
+            ..strokeWidth = 1.8
+            ..strokeCap = StrokeCap.round
+            ..color = Color.lerp(
+              color,
+              Colors.white,
+              0.3,
+            )!.withValues(alpha: fade),
+        );
+      }
+    }
+  }
+
+  /// Derrota no neon: linhas de varredura descendo e um leve tremor de luz,
+  /// como uma tela de fim de jogo.
+  void _scanlines(Canvas canvas, Size size) {
+    final flicker = 0.75 + 0.25 * math.sin(time * 23) * math.sin(time * 7);
+    final paint = Paint()
+      ..strokeWidth = 1
+      ..color = winnerColor.withValues(alpha: 0.18 * flicker);
+    final offset = (time * 24) % 6;
+    for (var y = offset; y < size.height; y += 6) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+    // Uma faixa mais clara passando de cima para baixo.
+    final band = (time / 4 % 1) * (size.height + 120) - 60;
+    final rect = Rect.fromLTWH(0, band - 60, size.width, 120);
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            winnerColor.withValues(alpha: 0),
+            winnerColor.withValues(alpha: 0.12 * flicker),
+            winnerColor.withValues(alpha: 0),
+          ],
+        ).createShader(rect),
+    );
+  }
+
+  /// Derrota no doce: cobertura escorrendo devagar do topo.
+  void _drips(Canvas canvas, Size size) {
+    final grow = Curves.easeOut.transform(math.min(1, time / 6));
+    final color = const Color(0xFFFF9EB8).withValues(alpha: 0.55);
+    final path = Path()..moveTo(0, 0);
+    const n = 9;
+    final w = size.width / n;
+    path.lineTo(0, 26);
+    for (var i = 0; i < n; i++) {
+      final rng = math.Random(i * 13 + 5);
+      final depth = 26 + (30 + rng.nextDouble() * 90) * grow;
+      final x0 = i * w;
+      path
+        ..quadraticBezierTo(x0 + w * 0.1, 26, x0 + w * 0.3, depth - 10)
+        ..quadraticBezierTo(x0 + w * 0.5, depth + 14, x0 + w * 0.7, depth - 10)
+        ..quadraticBezierTo(x0 + w * 0.9, 26, x0 + w, 26);
+    }
+    path
+      ..lineTo(size.width, 0)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(EndEffectPainter old) =>
+      old.time != time || old.won != won || old.style != style;
+}
