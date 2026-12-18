@@ -9,7 +9,9 @@ import 'colors.dart';
 /// Desenha o tabuleiro vazio (casas, bases, estrelas e centro).
 /// As peças são widgets por cima, para poderem receber toques e animar.
 class BoardPainter extends CustomPainter {
-  const BoardPainter();
+  const BoardPainter(this.palette);
+
+  final LudoPalette palette;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -17,11 +19,11 @@ class BoardPainter extends CustomPainter {
     Rect cellRect(int r, int c) =>
         Rect.fromLTWH(c * cell, r * cell, cell, cell);
 
-    canvas.drawRect(Offset.zero & size, Paint()..color = Colors.white);
+    canvas.drawRect(Offset.zero & size, Paint()..color = palette.boardBase);
 
     final fill = Paint();
     final line = Paint()
-      ..color = gridLineColor
+      ..color = palette.gridLine
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.8;
 
@@ -31,7 +33,7 @@ class BoardPainter extends CustomPainter {
     }
     // Retas finais e casas de saída.
     for (final color in PlayerColor.values) {
-      fill.color = color.tint;
+      fill.color = palette.tintOf(color);
       for (var i = 0; i < 5; i++) {
         final (r, c) = BoardGeometry.homeColumnCell(color, i);
         canvas.drawRect(cellRect(r, c), fill);
@@ -52,7 +54,7 @@ class BoardPainter extends CustomPainter {
       final outer = Rect.fromLTWH(c0 * cell, r0 * cell, cell * 6, cell * 6);
       fill.color = color.color;
       canvas.drawRect(outer, fill);
-      fill.color = Colors.white;
+      fill.color = palette.boardBase;
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           outer.deflate(cell),
@@ -60,7 +62,7 @@ class BoardPainter extends CustomPainter {
         ),
         fill,
       );
-      fill.color = const Color(0xFFEEF0F3);
+      fill.color = palette.baseSlot;
       for (var i = 0; i < piecesPerPlayer; i++) {
         final center = BoardGeometry.pieceCenter(color, i, inBase) * cell;
         canvas.drawCircle(center, cell * 0.55, fill);
@@ -102,7 +104,7 @@ class BoardPainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = const Color(0xFF7A8094)
+        ..color = palette.star
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.4
         ..strokeJoin = StrokeJoin.round,
@@ -110,5 +112,6 @@ class BoardPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(BoardPainter oldDelegate) => false;
+  bool shouldRepaint(BoardPainter oldDelegate) =>
+      palette != oldDelegate.palette;
 }

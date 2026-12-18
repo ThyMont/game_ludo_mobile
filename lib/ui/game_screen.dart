@@ -4,6 +4,7 @@ import '../engine.dart';
 import '../game/game_controller.dart';
 import '../players.dart';
 import '../game/game_setup.dart';
+import '../game/saved_game.dart';
 import 'board_view.dart';
 import 'colors.dart';
 import 'dice_view.dart';
@@ -21,15 +22,40 @@ GameController createLocalGame(
   );
 }
 
+/// Monta o controlador que continua uma partida salva.
+GameController resumeLocalGame(
+  SavedGame saved, {
+  Dice? dice,
+  Duration botThinkTime = const Duration(milliseconds: 600),
+}) {
+  return GameController(
+    dice: dice,
+    players: saved.setup.buildPlayers(botThinkTime: botThinkTime),
+    initialState: saved.state,
+    history: saved.history,
+    lastRoll: saved.lastRoll,
+    lastRollBy: saved.lastRollBy,
+  );
+}
+
 /// Tela da partida. Só observa o [GameController]; não conhece as regras.
 class GameScreen extends StatefulWidget {
   const GameScreen({
     super.key,
     this.setup = LocalGameSetup.standard,
+    this.resume,
+    this.saves,
     this.createController,
   });
 
   final LocalGameSetup setup;
+
+  /// Partida salva para continuar. Reiniciar começa uma nova com o mesmo
+  /// setup.
+  final SavedGame? resume;
+
+  /// Onde salvar a partida a cada jogada. Sem ele, nada é salvo.
+  final GameSaves? saves;
 
   /// Para testes: monta o controlador no lugar de [createLocalGame].
   final GameController Function()? createController;
@@ -40,33 +66,57 @@ class GameScreen extends StatefulWidget {
 
 class _GameScreenState extends State<GameScreen> {
   late GameController _controller;
+  late final LocalGameSetup _setup = widget.resume?.setup ?? widget.setup;
+  GameState? _savedState;
 
-  GameController _create() =>
-      widget.createController?.call() ?? createLocalGame(widget.setup);
+  GameController _create({bool resume = false}) {
+    if (widget.createController != null) return widget.createController!();
+    final saved = widget.resume;
+    if (resume && saved != null) return resumeLocalGame(saved);
+    return createLocalGame(_setup);
+  }
+
+  void _attach(GameController controller) {
+    _controller = controller..addListener(_autosave);
+    _autosave();
+    controller.start();
+  }
+
+  /// Salva sempre que o estado da partida muda (o estado é imutável, então
+  /// basta comparar a referência). Partida terminada apaga o salvamento.
+  void _autosave() {
+    final saves = widget.saves;
+    if (saves == null || identical(_controller.state, _savedState)) return;
+    _savedState = _controller.state;
+    saves.save(SavedGame.of(_setup, _controller));
+  }
 
   @override
   void initState() {
     super.initState();
-    _controller = _create()..start();
+    _attach(_create(resume: true));
   }
 
   void _restart() {
     setState(() {
-      _controller.dispose();
-      _controller = _create()..start();
+      _controller
+        ..removeListener(_autosave)
+        ..dispose();
+      _attach(_create());
     });
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller
+      ..removeListener(_autosave)
+      ..dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: screenBackground,
       body: SafeArea(
         child: ListenableBuilder(
           listenable: _controller,
@@ -195,6 +245,7 @@ class _PlayerChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final info = active
         ? (player.name == 'Você' ? 'Sua vez' : 'Jogando')
         : '$finished no centro';
@@ -202,7 +253,7 @@ class _PlayerChip extends StatelessWidget {
       duration: const Duration(milliseconds: 200),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: active ? player.color.color : Colors.transparent,
@@ -217,10 +268,8 @@ class _PlayerChip extends StatelessWidget {
             decoration: BoxDecoration(
               color: player.color.color,
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 3),
-              boxShadow: const [
-                BoxShadow(color: Color(0x4D000000), spreadRadius: 1),
-              ],
+              border: Border.all(color: palette.pieceBorder, width: 3),
+              boxShadow: [BoxShadow(color: palette.shadow, spreadRadius: 1)],
             ),
           ),
           const SizedBox(width: 10),
@@ -242,7 +291,7 @@ class _PlayerChip extends StatelessWidget {
                     info,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: mutedInkColor),
+                    style: TextStyle(fontSize: 12, color: palette.mutedInk),
                   ),
               ],
             ),
@@ -250,7 +299,7 @@ class _PlayerChip extends StatelessWidget {
           Icon(
             seatIcon(player.isLocalHuman ? SeatType.human : SeatType.bot),
             size: 18,
-            color: mutedInkColor,
+            color: palette.mutedInk,
             semanticLabel: player.isLocalHuman ? 'Pessoa' : 'Máquina',
           ),
         ],
@@ -314,22 +363,23 @@ class _History extends StatelessWidget {
     // tabuleiro.
     final lines = MediaQuery.sizeOf(context).height < 760 ? 1 : 3;
     final entries = controller.history.take(lines).toList();
+    final palette = context.palette;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'ÚLTIMAS JOGADAS',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: mutedInkColor,
+              color: palette.mutedInk,
               letterSpacing: 0.5,
             ),
           ),
@@ -377,6 +427,7 @@ class _DiceRow extends StatelessWidget {
     final canRoll = controller.canRoll;
     final finished = controller.state.isFinished;
     final turn = controller.state.currentPlayer;
+    final palette = context.palette;
     final String label;
     if (controller.state.isFinished) {
       label = 'Fim de jogo';
@@ -402,9 +453,9 @@ class _DiceRow extends StatelessWidget {
                 backgroundColor: turn.color,
                 foregroundColor: turn.onColor,
                 disabledBackgroundColor: finished
-                    ? const Color(0xFFDADDE4)
-                    : turn.tint,
-                disabledForegroundColor: const Color(0xFF4A5063),
+                    ? palette.disabledButton
+                    : palette.tintOf(turn),
+                disabledForegroundColor: palette.disabledText,
                 textStyle: const TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w600,
@@ -433,16 +484,17 @@ class _WinOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final youWon = winner.isLocalHuman && winner.name == 'Você';
+    final palette = context.palette;
     return Positioned.fill(
       child: ColoredBox(
-        color: const Color(0x8C141828),
+        color: palette.overlay,
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Container(
               padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: palette.surface,
                 borderRadius: BorderRadius.circular(22),
               ),
               child: Column(
@@ -465,7 +517,7 @@ class _WinOverlay extends StatelessWidget {
                         ? 'Parabéns! As 4 peças chegaram ao centro.'
                         : 'Não foi dessa vez. Que tal a revanche?',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 15, color: mutedInkColor),
+                    style: TextStyle(fontSize: 15, color: palette.mutedInk),
                   ),
                   const SizedBox(height: 20),
                   SizedBox(
@@ -473,7 +525,8 @@ class _WinOverlay extends StatelessWidget {
                     child: FilledButton(
                       onPressed: onPlayAgain,
                       style: FilledButton.styleFrom(
-                        backgroundColor: accentColor,
+                        backgroundColor: palette.accent,
+                        foregroundColor: Colors.white,
                       ),
                       child: const Text('Jogar de novo'),
                     ),

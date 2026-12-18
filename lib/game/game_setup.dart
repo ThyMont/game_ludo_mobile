@@ -31,6 +31,17 @@ class LocalGameSetup {
 
   final Map<PlayerColor, SeatType> seats;
 
+  Map<String, Object?> toJson() => {
+    for (final e in seats.entries) e.key.name: e.value.name,
+  };
+
+  factory LocalGameSetup.fromJson(Map<String, Object?> json) => LocalGameSetup({
+    for (final e in json.entries)
+      PlayerColor.values.byName(e.key): SeatType.values.byName(
+        e.value as String,
+      ),
+  });
+
   SeatType seatOf(PlayerColor color) => seats[color] ?? SeatType.empty;
 
   LocalGameSetup withSeat(PlayerColor color, SeatType type) =>

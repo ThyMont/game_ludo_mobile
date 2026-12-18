@@ -20,9 +20,16 @@ class GameController extends ChangeNotifier {
     this.engine = const GameEngine(),
     Dice? dice,
     this.autoPlaySingleMove = true,
+    GameState? initialState,
+    List<HistoryEntry> history = const [],
+    this._lastRoll,
+    this._lastRollBy,
   }) : players = List.unmodifiable(players),
        _dice = dice ?? Dice(),
-       _state = engine.newGame([for (final p in players) p.color]);
+       _state =
+           initialState ?? engine.newGame([for (final p in players) p.color]) {
+    _history.addAll(history);
+  }
 
   final List<Player> players;
   final GameEngine engine;
@@ -94,18 +101,24 @@ class GameController extends ChangeNotifier {
     try {
       while (!_state.isFinished && !_disposed) {
         final player = currentPlayer;
-        _notify();
-        await player.waitForRoll(_state);
-        if (_disposed) return;
+        final int value;
+        if (_state.phase == TurnPhase.awaitingMove) {
+          // Partida retomada depois de rolar e antes de mover.
+          value = _state.lastRoll!;
+        } else {
+          _notify();
+          await player.waitForRoll(_state);
+          if (_disposed) return;
 
-        final value = _dice.roll();
-        _lastRoll = value;
-        _lastRollBy = player.color;
-        final rolled = engine.roll(_state, value);
-        _state = rolled.state;
-        _record(rolled.events);
+          value = _dice.roll();
+          _lastRoll = value;
+          _lastRollBy = player.color;
+          final rolled = engine.roll(_state, value);
+          _state = rolled.state;
+          _record(rolled.events);
 
-        if (_state.phase != TurnPhase.awaitingMove) continue;
+          if (_state.phase != TurnPhase.awaitingMove) continue;
+        }
 
         final moves = engine.legalMoves(_state);
         final Move move;

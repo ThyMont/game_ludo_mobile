@@ -1,13 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../game/game_setup.dart';
+import 'app_scope.dart';
+import 'app_settings.dart';
 import 'game_screen.dart';
 import 'local_setup_sheet.dart';
 
 /// Tela inicial: escolha do modo de jogo.
 ///
-/// "Jogo local" abre a seleção de jogadores; "Online" fica visível, mas
-/// desabilitado, para marcar o espaço reservado na arquitetura.
+/// "Continuar partida" aparece quando há uma partida salva. "Jogo local" abre
+/// a seleção de jogadores; "Online" fica visível, mas desabilitado, para
+/// marcar o espaço reservado na arquitetura. No canto, o botão de tema.
 ///
 /// O [SafeArea] desconta as barras do sistema (barra de status, barra de
 /// navegação por gestos ou com os 3 botões, notch). O scroll garante que nada
@@ -19,24 +22,29 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: (constraints.maxHeight - 48).clamp(
-                  0,
-                  double.infinity,
-                ),
-              ),
-              child: Center(
+        child: Stack(
+          children: [
+            LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: _MenuDeModos(),
+                  constraints: BoxConstraints(
+                    minHeight: (constraints.maxHeight - 48).clamp(
+                      0,
+                      double.infinity,
+                    ),
+                  ),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      child: _MenuDeModos(),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
+            const Positioned(top: 4, right: 4, child: _ThemeButton()),
+          ],
         ),
       ),
     );
@@ -50,19 +58,28 @@ class _MenuDeModos extends StatefulWidget {
 
 class _MenuDeModosState extends State<_MenuDeModos> {
   /// Última configuração usada, para abrir a janela já como estava.
-  LocalGameSetup _setup = LocalGameSetup.standard;
+  LocalGameSetup? _setup;
 
-  Future<void> _openLocal() async {
-    final setup = await showLocalSetupSheet(context, initial: _setup);
+  Future<void> _play(GameScreen screen) async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => screen));
+    // Ao voltar, a partida salva pode ter mudado (ou acabado).
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openLocal(LocalGameSetup initial) async {
+    final setup = await showLocalSetupSheet(context, initial: initial);
     if (setup == null || !mounted) return;
     setState(() => _setup = setup);
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => GameScreen(setup: setup)));
+    final saves = AppScope.of(context).saves;
+    await _play(GameScreen(setup: setup, saves: saves));
   }
 
   @override
   Widget build(BuildContext context) {
+    final saves = AppScope.of(context).saves;
+    final saved = saves.load();
+    final initial = _setup ?? saved?.setup ?? LocalGameSetup.standard;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -73,12 +90,28 @@ class _MenuDeModosState extends State<_MenuDeModos> {
           style: Theme.of(context).textTheme.displayMedium,
         ),
         const SizedBox(height: 48),
+        if (saved != null) ...[
+          SizedBox(
+            height: 52,
+            child: FilledButton.icon(
+              onPressed: () => _play(GameScreen(resume: saved, saves: saves)),
+              icon: const Icon(Icons.play_arrow),
+              label: const Text('Continuar partida'),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         SizedBox(
           height: 52,
-          child: FilledButton(
-            onPressed: _openLocal,
-            child: const Text('Jogo local'),
-          ),
+          child: saved == null
+              ? FilledButton(
+                  onPressed: () => _openLocal(initial),
+                  child: const Text('Jogo local'),
+                )
+              : FilledButton.tonal(
+                  onPressed: () => _openLocal(initial),
+                  child: const Text('Jogo local'),
+                ),
         ),
         const SizedBox(height: 12),
         const SizedBox(
@@ -89,6 +122,27 @@ class _MenuDeModosState extends State<_MenuDeModos> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Alterna o tema: automático (segue o sistema), claro ou escuro.
+class _ThemeButton extends StatelessWidget {
+  const _ThemeButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = AppScope.of(context).settings;
+    return ListenableBuilder(
+      listenable: settings,
+      builder: (context, _) {
+        final mode = settings.themeMode;
+        return IconButton(
+          tooltip: 'Tema: ${mode.label}',
+          onPressed: settings.cycleTheme,
+          icon: Icon(mode.icon),
+        );
+      },
     );
   }
 }

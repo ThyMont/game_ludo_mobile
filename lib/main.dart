@@ -1,25 +1,89 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'game/saved_game.dart';
+import 'storage/key_value_store.dart';
+import 'ui/app_scope.dart';
+import 'ui/app_settings.dart';
+import 'ui/colors.dart';
 import 'ui/home_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Protótipo só em retrato: o tabuleiro precisa da largura toda.
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  runApp(const LudoApp());
+  runApp(LudoApp(store: await _openStore()));
 }
 
-class LudoApp extends StatelessWidget {
-  const LudoApp({super.key});
+/// Armazenamento do aparelho; se não estiver disponível (ex.: navegador que
+/// bloqueia o localStorage), o app funciona sem salvar.
+Future<KeyValueStore> _openStore() async {
+  try {
+    return await SharedPrefsStore.open();
+  } on Object {
+    return MemoryStore();
+  }
+}
+
+class LudoApp extends StatefulWidget {
+  const LudoApp({super.key, this.store});
+
+  /// Onde ficam o tema e a partida salva. Sem ele, guarda só na memória.
+  final KeyValueStore? store;
+
+  @override
+  State<LudoApp> createState() => _LudoAppState();
+}
+
+class _LudoAppState extends State<LudoApp> {
+  late final KeyValueStore _store = widget.store ?? MemoryStore();
+  late final AppSettings _settings = AppSettings(_store);
+  late final GameSaves _saves = GameSaves(_store);
+
+  static ThemeData _theme(LudoPalette palette) => ThemeData(
+    brightness: palette.brightness,
+    colorSchemeSeed: Colors.indigo,
+    scaffoldBackgroundColor: palette.background,
+    extensions: [palette],
+  );
+
+  @override
+  void dispose() {
+    _settings.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Ludo',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorSchemeSeed: Colors.indigo),
-      home: const HomeScreen(),
+    return AppScope(
+      settings: _settings,
+      saves: _saves,
+      child: ListenableBuilder(
+        listenable: _settings,
+        builder: (context, _) => MaterialApp(
+          title: 'Ludo',
+          debugShowCheckedModeBanner: false,
+          theme: _theme(LudoPalette.light),
+          darkTheme: _theme(LudoPalette.dark),
+          themeMode: _settings.themeMode,
+          // Ícones das barras do sistema acompanham o tema.
+          builder: (context, child) {
+            final palette = context.palette;
+            return AnnotatedRegion<SystemUiOverlayStyle>(
+              value:
+                  (palette.isDark
+                          ? SystemUiOverlayStyle.light
+                          : SystemUiOverlayStyle.dark)
+                      .copyWith(
+                        statusBarColor: Colors.transparent,
+                        systemNavigationBarColor: palette.background,
+                      ),
+              child: child!,
+            );
+          },
+          home: const HomeScreen(),
+        ),
+      ),
     );
   }
 }

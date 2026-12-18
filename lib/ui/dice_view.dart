@@ -25,6 +25,7 @@ class DiceView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final on = _pips[value] ?? const <int>[];
+    final palette = context.palette;
     return Semantics(
       label: value == null ? 'Dado' : 'Dado mostrando $value',
       child: AnimatedSwitcher(
@@ -32,16 +33,16 @@ class DiceView extends StatelessWidget {
         transitionBuilder: (child, animation) =>
             ScaleTransition(scale: animation, child: child),
         child: Container(
-          key: ValueKey((value, color)),
+          key: ValueKey((value, color, palette.isDark)),
           width: size,
           height: size,
           padding: EdgeInsets.all(size * 0.17),
           decoration: BoxDecoration(
-            color: color?.color ?? Colors.white,
+            color: color?.color ?? palette.surface,
             borderRadius: BorderRadius.circular(size * 0.22),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
-                color: Color(0x291B1F2A),
+                color: palette.shadow.withValues(alpha: 0.2),
                 blurRadius: 6,
                 offset: Offset(0, 2),
               ),
@@ -59,7 +60,7 @@ class DiceView extends StatelessWidget {
                     height: size * 0.15,
                     decoration: BoxDecoration(
                       color: on.contains(i)
-                          ? (color?.onColor ?? inkColor)
+                          ? (color?.onColor ?? palette.ink)
                           : Colors.transparent,
                       shape: BoxShape.circle,
                     ),

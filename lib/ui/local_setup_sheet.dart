@@ -38,6 +38,7 @@ class _LocalSetupSheetState extends State<LocalSetupSheet> {
   @override
   Widget build(BuildContext context) {
     final valid = _setup.isValid;
+    final palette = context.palette;
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -51,10 +52,10 @@ class _LocalSetupSheetState extends State<LocalSetupSheet> {
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Escolha quem joga em cada cor.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, color: mutedInkColor),
+              style: TextStyle(fontSize: 14, color: palette.mutedInk),
             ),
             const SizedBox(height: 16),
             for (final color in PlayerColor.values) ...[
@@ -73,7 +74,7 @@ class _LocalSetupSheetState extends State<LocalSetupSheet> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: valid ? mutedInkColor : const Color(0xFFB3261E),
+                color: valid ? palette.mutedInk : palette.error,
               ),
             ),
             const SizedBox(height: 12),
@@ -84,7 +85,8 @@ class _LocalSetupSheetState extends State<LocalSetupSheet> {
                     ? () => Navigator.of(context).pop(_setup)
                     : null,
                 style: FilledButton.styleFrom(
-                  backgroundColor: accentColor,
+                  backgroundColor: palette.accent,
+                  foregroundColor: Colors.white,
                   textStyle: const TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
@@ -114,16 +116,17 @@ class _SeatSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final empty = type == SeatType.empty;
+    final palette = context.palette;
     final name = colorName(color);
     return AnimatedContainer(
       duration: const Duration(milliseconds: 160),
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
-        color: empty ? const Color(0xFFF1F2F4) : color.tint,
+        color: empty ? palette.emptySeat : palette.tintOf(color),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: empty ? gridLineColor : color.color,
+          color: empty ? palette.gridLine : color.color,
           width: 2,
         ),
       ),
@@ -134,9 +137,9 @@ class _SeatSelector extends StatelessWidget {
             width: 24,
             height: 24,
             decoration: BoxDecoration(
-              color: empty ? const Color(0xFFBFC3CC) : color.color,
+              color: empty ? palette.emptyDot : color.color,
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 3),
+              border: Border.all(color: palette.pieceBorder, width: 3),
             ),
           ),
           const SizedBox(width: 10),
@@ -144,7 +147,11 @@ class _SeatSelector extends StatelessWidget {
             width: 78,
             child: Text(
               name,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: palette.ink,
+              ),
             ),
           ),
           IconButton(
@@ -163,7 +170,7 @@ class _SeatSelector extends StatelessWidget {
                   Icon(
                     seatIcon(type),
                     size: 20,
-                    color: empty ? mutedInkColor : inkColor,
+                    color: empty ? palette.mutedInk : palette.ink,
                   ),
                   const SizedBox(width: 6),
                   Flexible(
@@ -174,7 +181,7 @@ class _SeatSelector extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: empty ? mutedInkColor : inkColor,
+                        color: empty ? palette.mutedInk : palette.ink,
                       ),
                     ),
                   ),

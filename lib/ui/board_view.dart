@@ -33,8 +33,8 @@ class BoardView extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
             child: Stack(
               children: [
-                const Positioned.fill(
-                  child: CustomPaint(painter: BoardPainter()),
+                Positioned.fill(
+                  child: CustomPaint(painter: BoardPainter(context.palette)),
                 ),
                 for (final piece in pieces) _positioned(piece, cell),
               ],
@@ -142,6 +142,7 @@ class _PieceWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final selectable = move != null;
+    final palette = context.palette;
     final disc = Center(
       child: SizedBox.square(
         dimension: diameter,
@@ -149,13 +150,16 @@ class _PieceWidget extends StatelessWidget {
           decoration: BoxDecoration(
             color: color.color,
             shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 2.5),
+            border: Border.all(color: palette.pieceBorder, width: 2.5),
             boxShadow: selectable
-                ? const [
-                    BoxShadow(color: inkColor, spreadRadius: 2.5),
-                    BoxShadow(color: Color(0x2E1B1F2A), spreadRadius: 5),
+                ? [
+                    BoxShadow(color: palette.ink, spreadRadius: 2.5),
+                    BoxShadow(
+                      color: palette.ink.withValues(alpha: 0.18),
+                      spreadRadius: 5,
+                    ),
                   ]
-                : const [BoxShadow(color: Color(0x4D000000), spreadRadius: 1)],
+                : [BoxShadow(color: palette.shadow, spreadRadius: 1)],
           ),
         ),
       ),
