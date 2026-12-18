@@ -13,6 +13,9 @@ enum SoundEffect {
 
   /// A peça chega ao centro.
   finish,
+
+  /// O dado rolando.
+  dice,
 }
 
 /// Quem toca os sons. Separado para os testes usarem um que não toca nada.

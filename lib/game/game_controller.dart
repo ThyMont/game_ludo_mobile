@@ -21,6 +21,7 @@ class GameController extends ChangeNotifier {
     Dice? dice,
     this.autoPlaySingleMove = true,
     this.moveAnimation,
+    this.rollAnimation = Duration.zero,
     GameState? initialState,
     List<HistoryEntry> history = const [],
     this._lastRoll,
@@ -42,6 +43,10 @@ class GameController extends ChangeNotifier {
   /// esse tempo antes de seguir, para a próxima jogada não atropelar a peça
   /// que ainda está andando. Sem ele (ex.: testes do motor), não espera.
   final Duration Function(Move move)? moveAnimation;
+
+  /// Quanto tempo o dado gira na tela. O resultado só é aplicado (e
+  /// anunciado no histórico) depois disso.
+  final Duration rollAnimation;
   final Dice _dice;
 
   GameState _state;
@@ -55,6 +60,12 @@ class GameController extends ChangeNotifier {
 
   /// Cor de quem fez a última rolagem (o dado é pintado com ela).
   PlayerColor? get lastRollBy => _lastRollBy;
+
+  int _rollCount = 0;
+
+  /// Conta as rolagens; muda a cada uma, mesmo que o valor se repita (a
+  /// tela usa para saber quando girar o dado).
+  int get rollCount => _rollCount;
 
   final List<HistoryEntry> _history = [];
 
@@ -122,6 +133,12 @@ class GameController extends ChangeNotifier {
           value = _dice.roll();
           _lastRoll = value;
           _lastRollBy = player.color;
+          _rollCount++;
+          if (rollAnimation > Duration.zero) {
+            _notify();
+            await Future<void>.delayed(rollAnimation);
+            if (_disposed) return;
+          }
           final rolled = engine.roll(_state, value);
           _state = rolled.state;
           _record(rolled.events);

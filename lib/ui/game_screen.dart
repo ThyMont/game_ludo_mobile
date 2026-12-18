@@ -17,10 +17,12 @@ GameController createLocalGame(
   Dice? dice,
   Duration botThinkTime = const Duration(milliseconds: 600),
   Duration Function(Move move)? moveAnimation,
+  Duration rollAnimation = Duration.zero,
 }) {
   return GameController(
     dice: dice,
     moveAnimation: moveAnimation,
+    rollAnimation: rollAnimation,
     players: setup.buildPlayers(botThinkTime: botThinkTime),
   );
 }
@@ -31,10 +33,12 @@ GameController resumeLocalGame(
   Dice? dice,
   Duration botThinkTime = const Duration(milliseconds: 600),
   Duration Function(Move move)? moveAnimation,
+  Duration rollAnimation = Duration.zero,
 }) {
   return GameController(
     dice: dice,
     moveAnimation: moveAnimation,
+    rollAnimation: rollAnimation,
     players: saved.setup.buildPlayers(botThinkTime: botThinkTime),
     initialState: saved.state,
     history: saved.history,
@@ -78,9 +82,17 @@ class _GameScreenState extends State<GameScreen> {
     if (widget.createController != null) return widget.createController!();
     final saved = widget.resume;
     if (resume && saved != null) {
-      return resumeLocalGame(saved, moveAnimation: PieceMotion.of);
+      return resumeLocalGame(
+        saved,
+        moveAnimation: PieceMotion.of,
+        rollAnimation: DiceView.rollDuration,
+      );
     }
-    return createLocalGame(_setup, moveAnimation: PieceMotion.of);
+    return createLocalGame(
+      _setup,
+      moveAnimation: PieceMotion.of,
+      rollAnimation: DiceView.rollDuration,
+    );
   }
 
   void _attach(GameController controller) {
@@ -458,7 +470,11 @@ class _DiceRow extends StatelessWidget {
     }
     return Row(
       children: [
-        DiceView(value: controller.lastRoll, color: controller.lastRollBy),
+        DiceView(
+          value: controller.lastRoll,
+          color: controller.lastRollBy,
+          rollId: controller.rollCount,
+        ),
         const SizedBox(width: 16),
         Expanded(
           child: SizedBox(
