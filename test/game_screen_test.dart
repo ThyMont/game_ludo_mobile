@@ -116,8 +116,11 @@ void main() {
     // Vez da máquina (tira 1, não pode sair da base) e volta para você.
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pumpAndSettle();
-    expect(find.text('Amarelo tirou 1 e não pôde mover.'), findsOneWidget);
-    expect(find.text('Você tirou 2 e andou 2 casas.'), findsOneWidget);
+    final state = tester.widget<BoardView>(find.byType(BoardView)).state;
+    // Saiu com 6, andou 6 e depois 2.
+    expect(state.pieces[PlayerColor.red], [8, inBase, inBase, inBase]);
+    expect(state.pieces[PlayerColor.yellow]!.every((p) => p == inBase), isTrue);
+    expect(state.currentPlayer, PlayerColor.red);
     expect(find.text('Rolar dado'), findsOneWidget);
   });
 
@@ -130,9 +133,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pumpAndSettle();
-    expect(find.text('Azul tirou 1 e não pôde mover.'), findsOneWidget);
-    expect(find.text('Amarelo tirou 1 e não pôde mover.'), findsOneWidget);
-    expect(find.text('Verde tirou 1 e não pôde mover.'), findsOneWidget);
+    // Depois das 3 máquinas, a vez volta para você.
+    final state = tester.widget<BoardView>(find.byType(BoardView)).state;
+    expect(state.currentPlayer, PlayerColor.red);
+    expect(state.lastRoll, isNull);
     expect(find.text('Rolar dado'), findsOneWidget);
   });
 

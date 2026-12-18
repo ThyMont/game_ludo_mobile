@@ -69,6 +69,6 @@ void main() {
     calmAnimations(tester);
     await startGame(tester);
     expect(tester.widget<BoardView>(find.byType(BoardView)).tilt, 0);
-    expect(find.text('ÚLTIMAS JOGADAS'), findsOneWidget);
+    expect(find.text('ÚLTIMAS JOGADAS'), findsNothing);
   });
 }

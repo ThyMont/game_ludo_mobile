@@ -199,9 +199,7 @@ class _GameScreenState extends State<GameScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 12),
-                        _History(controller: _controller),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 16),
                         _DiceRow(controller: _controller),
                       ],
                     ),
@@ -436,71 +434,6 @@ class _StatusLine extends StatelessWidget {
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 15),
         ),
-      ),
-    );
-  }
-}
-
-class _History extends StatelessWidget {
-  const _History({required this.controller});
-
-  final GameController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    // Em telas baixas mostra só a última jogada, para sobrar espaço ao
-    // tabuleiro.
-    final lines = MediaQuery.sizeOf(context).height < 760 ? 1 : 3;
-    final entries = controller.history.take(lines).toList();
-    final palette = context.palette;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'ÚLTIMAS JOGADAS',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: palette.mutedInk,
-              letterSpacing: 0.5,
-            ),
-          ),
-          const SizedBox(height: 4),
-          for (var i = 0; i < lines; i++)
-            SizedBox(
-              height: 20,
-              child: i < entries.length
-                  ? Row(
-                      children: [
-                        Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: context.playerColor(entries[i].color),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            entries[i].text,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13),
-                          ),
-                        ),
-                      ],
-                    )
-                  : null,
-            ),
-        ],
       ),
     );
   }

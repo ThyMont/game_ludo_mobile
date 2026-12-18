@@ -41,7 +41,6 @@ void main() {
       find.text('Você tirou 3! Toque em uma peça destacada.'),
       findsOneWidget,
     );
-    expect(find.text('Amarelo tirou 5 e andou 5 casas.'), findsOneWidget);
     expect(find.bySemanticsLabel('Mover peça 2 (vermelho)'), findsOneWidget);
     await tester.tap(find.byTooltip('Voltar ao menu'));
     await tester.pumpAndSettle();
