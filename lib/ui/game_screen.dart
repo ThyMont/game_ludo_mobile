@@ -14,6 +14,7 @@ import 'colors.dart';
 import 'dice_view.dart';
 import 'local_setup_sheet.dart' show seatIcon;
 import 'settings_sheet.dart';
+import 'style/style_backdrop.dart';
 
 /// Monta o controlador de uma partida local a partir da configuração.
 GameController createLocalGame(
@@ -156,65 +157,67 @@ class _GameScreenState extends State<GameScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: ListenableBuilder(
-          listenable: _controller,
-          builder: (context, _) => Stack(
-            children: [
-              if (MediaQuery.orientationOf(context) == Orientation.landscape)
-                _LandscapeLayout(
-                  controller: _controller,
-                  onRestart: _restart,
-                  quarterTurns: _turns,
-                )
-              else
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
-                  child: Column(
-                    children: [
-                      _TopBar(title: 'Jogo local', onRestart: _restart),
-                      const SizedBox(height: 8),
-                      _PlayersRow(
-                        controller: _controller,
-                        quarterTurns: _turns,
-                      ),
-                      const SizedBox(height: 10),
-                      _StatusLine(controller: _controller),
-                      const SizedBox(height: 10),
-                      Expanded(
-                        child: Center(
-                          child: BoardView(
-                            state: _controller.state,
-                            selectableMoves: _controller.selectableMoves,
-                            onPick: _controller.pick,
-                            quarterTurns: _turns,
+      body: StyleBackdrop(
+        child: SafeArea(
+          child: ListenableBuilder(
+            listenable: _controller,
+            builder: (context, _) => Stack(
+              children: [
+                if (MediaQuery.orientationOf(context) == Orientation.landscape)
+                  _LandscapeLayout(
+                    controller: _controller,
+                    onRestart: _restart,
+                    quarterTurns: _turns,
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
+                    child: Column(
+                      children: [
+                        _TopBar(title: 'Jogo local', onRestart: _restart),
+                        const SizedBox(height: 8),
+                        _PlayersRow(
+                          controller: _controller,
+                          quarterTurns: _turns,
+                        ),
+                        const SizedBox(height: 10),
+                        _StatusLine(controller: _controller),
+                        const SizedBox(height: 10),
+                        Expanded(
+                          child: Center(
+                            child: BoardView(
+                              state: _controller.state,
+                              selectableMoves: _controller.selectableMoves,
+                              onPick: _controller.pick,
+                              quarterTurns: _turns,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      _History(controller: _controller),
-                      const SizedBox(height: 12),
-                      _DiceRow(controller: _controller),
-                    ],
+                        const SizedBox(height: 12),
+                        _History(controller: _controller),
+                        const SizedBox(height: 12),
+                        _DiceRow(controller: _controller),
+                      ],
+                    ),
                   ),
-                ),
-              if (_startRoll != null)
-                _StartRollOverlay(
-                  key: ObjectKey(_startRoll),
-                  roll: _startRoll!,
-                  players: _controller.players,
-                  onDone: () => setState(() {
-                    _startRoll = null;
-                    _controller.start();
-                  }),
-                ),
-              if (_controller.winner != null)
-                _WinOverlay(
-                  winner: _controller.winner!,
-                  onPlayAgain: _restart,
-                  onMenu: () => Navigator.of(context).maybePop(),
-                ),
-            ],
+                if (_startRoll != null)
+                  _StartRollOverlay(
+                    key: ObjectKey(_startRoll),
+                    roll: _startRoll!,
+                    players: _controller.players,
+                    onDone: () => setState(() {
+                      _startRoll = null;
+                      _controller.start();
+                    }),
+                  ),
+                if (_controller.winner != null)
+                  _WinOverlay(
+                    winner: _controller.winner!,
+                    onPlayAgain: _restart,
+                    onMenu: () => Navigator.of(context).maybePop(),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

@@ -6,6 +6,7 @@ import '../audio/sound_effects.dart';
 import '../engine.dart';
 import 'app_scope.dart';
 import 'colors.dart';
+import 'style/board_style.dart';
 
 /// Face do dado desenhada com pontos. Sem valor, mostra o dado vazio.
 ///
@@ -103,8 +104,10 @@ class _DiceViewState extends State<DiceView>
     // Giro de uma volta e meia que freia no fim, com um quique no meio.
     final angle = (1 - Curves.easeOutCubic.transform(t)) * math.pi * 3;
     final bounce = math.sin(math.pi * t) * (1 - t);
-    final face = color?.color ?? palette.surface;
-    final pip = color?.onColor ?? palette.ink;
+    final settings = AppScope.maybeOf(context)?.settings;
+    final style = boardStyleFor(settings?.boardStyle ?? BoardStyleId.classic);
+    final face = color == null ? palette.surface : style.pieceColor(color);
+    final pip = color == null ? palette.ink : style.pipColor(color);
     // Direção da luz (topo à esquerda) no sistema do dado girado.
     final lightAngle = -3 * math.pi / 4 - angle;
     final light = Alignment(math.cos(lightAngle), math.sin(lightAngle));

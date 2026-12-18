@@ -37,15 +37,18 @@ void main() {
     settings.boardStyle = BoardStyleId.neon;
     expect(settings.boardStyle, BoardStyleId.classic);
 
-    store.write('ludo.boardStyle', 'wood');
+    store.write('ludo.boardStyle', 'neon');
     expect(AppSettings(store).boardStyle, BoardStyleId.classic);
+    store.write('ludo.boardStyle', 'wood');
+    expect(AppSettings(store).boardStyle, BoardStyleId.wood);
     store.write('ludo.boardStyle', 'lixo');
     expect(AppSettings(store).boardStyle, BoardStyleId.classic);
   });
 
-  testWidgets('configurações mostram os 4 estilos, 3 em breve', (tester) async {
+  testWidgets('configurações mostram os 4 estilos, 2 em breve', (tester) async {
     usePhone(tester);
-    await tester.pumpWidget(LudoApp(store: MemoryStore()));
+    final store = MemoryStore();
+    await tester.pumpWidget(LudoApp(store: store));
     await tester.tap(find.byTooltip('Configurações'));
     await tester.pumpAndSettle();
 
@@ -54,12 +57,17 @@ void main() {
       expect(find.text(id.label), findsOneWidget);
     }
     expect(find.text('Em uso'), findsOneWidget);
-    expect(find.text('Em breve'), findsNWidgets(4)); // 3 estilos + Música
+    expect(find.text('Em breve'), findsNWidgets(3)); // Neon, Doce e Música
 
     // Tocar num estilo em breve não muda nada.
     await tester.tap(find.text('Neon'));
     await tester.pumpAndSettle();
     expect(find.text('Em uso'), findsOneWidget);
+
+    // Madeira já pode ser escolhida e fica guardada.
+    await tester.tap(find.text('Madeira'));
+    await tester.pumpAndSettle();
+    expect(store.read('ludo.boardStyle'), 'wood');
   });
 
   testWidgets('a peça jogável pulsa e para quando não há escolha', (
@@ -96,5 +104,21 @@ void main() {
     await gesture.up();
     await tester.pump();
     expect(state.previewMove, isNull);
+  });
+
+  test('cada estilo tem fundo próprio para o tema claro e o escuro', () {
+    final wood = boardStyleFor(BoardStyleId.wood);
+    final dark = wood.background(Brightness.dark);
+    final light = wood.background(Brightness.light);
+    expect(dark, isNotNull);
+    expect(light, isNotNull);
+    expect(dark!.shouldRepaint(light!), isTrue);
+    final classic = boardStyleFor(BoardStyleId.classic);
+    final classicDark = classic.background(Brightness.dark);
+    expect(classicDark, isNotNull);
+    expect(
+      classicDark!.shouldRepaint(classic.background(Brightness.light)!),
+      isTrue,
+    );
   });
 }

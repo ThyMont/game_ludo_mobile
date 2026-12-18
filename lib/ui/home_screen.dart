@@ -5,6 +5,7 @@ import 'app_scope.dart';
 import 'game_screen.dart';
 import 'local_setup_sheet.dart';
 import 'settings_sheet.dart';
+import 'style/style_backdrop.dart';
 
 /// Tela inicial: escolha do modo de jogo.
 ///
@@ -21,30 +22,32 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: Stack(
-          children: [
-            LayoutBuilder(
-              builder: (context, constraints) => SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: (constraints.maxHeight - 48).clamp(
-                      0,
-                      double.infinity,
+      body: StyleBackdrop(
+        child: SafeArea(
+          child: Stack(
+            children: [
+              LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: (constraints.maxHeight - 48).clamp(
+                        0,
+                        double.infinity,
+                      ),
                     ),
-                  ),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 420),
-                      child: _MenuDeModos(),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 420),
+                        child: _MenuDeModos(),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            const Positioned(top: 4, right: 4, child: SettingsButton()),
-          ],
+              const Positioned(top: 4, right: 4, child: SettingsButton()),
+            ],
+          ),
         ),
       ),
     );

@@ -6,12 +6,17 @@ import '../../engine.dart';
 import '../board_geometry.dart';
 import '../colors.dart';
 import 'board_style.dart';
+import 'pawn_painter.dart';
 
 /// Clássico: cores vivas e limpas, casas em bloquinhos com relevo, bases
 /// com plataforma elevada e peças com brilho (fichas no tabuleiro reto,
 /// peões em pé no inclinado).
 class ClassicStyle extends BoardStyle {
   const ClassicStyle();
+
+  @override
+  CustomPainter? background(Brightness brightness) =>
+      ClassicBackgroundPainter(dark: brightness == Brightness.dark);
 
   @override
   BoardStyleId get id => BoardStyleId.classic;
@@ -99,15 +104,24 @@ class ClassicStyle extends BoardStyle {
         r0 * cell,
         cell * 6,
         cell * 6,
-      ).deflate(cell * 0.06);
-      final outerRadius = Radius.circular(cell * 0.6);
-      final dark = _shade(color.color, -0.16);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(outer.shift(Offset(0, bevel)), outerRadius),
-        Paint()..color = dark,
+      ).deflate(cell * 0.1);
+      // Margem igual em volta, e o canto que encosta no canto do tabuleiro
+      // segue a curva dele.
+      final radius = Radius.circular(cell * 0.6);
+      final corner = Radius.circular(
+        math.max(cell * 0.3, boardRadius - cell * 0.1),
       );
+      final shape = RRect.fromRectAndCorners(
+        outer,
+        topLeft: color == PlayerColor.red ? corner : radius,
+        topRight: color == PlayerColor.green ? corner : radius,
+        bottomRight: color == PlayerColor.yellow ? corner : radius,
+        bottomLeft: color == PlayerColor.blue ? corner : radius,
+      );
+      final dark = _shade(color.color, -0.16);
+      canvas.drawRRect(shape.shift(Offset(0, bevel)), Paint()..color = dark);
       canvas.drawRRect(
-        RRect.fromRectAndRadius(outer, outerRadius),
+        shape,
         Paint()
           ..shader = LinearGradient(
             begin: Alignment.topLeft,
@@ -234,7 +248,7 @@ class ClassicStyle extends BoardStyle {
     required bool selectable,
   }) => CustomPaint(
     size: Size(width, width * BoardStyle.pawnAspect),
-    painter: _PawnPainter(color.color, lifted: lifted),
+    painter: PawnPainter(color.color, lifted: lifted),
   );
 
   @override
@@ -277,77 +291,6 @@ class ClassicStyle extends BoardStyle {
   }
 }
 
-/// Peão desenhado numa caixa de 26×40: base, corpo afunilando e cabeça
-/// redonda com brilho, a luz vindo de cima à esquerda.
-class _PawnPainter extends CustomPainter {
-  _PawnPainter(this.color, {required this.lifted});
-
-  final Color color;
-  final bool lifted;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 26, size.height / 40);
-    final hsl = HSLColor.fromColor(color);
-    Color shade(double a) =>
-        hsl.withLightness((hsl.lightness + a).clamp(0.0, 1.0)).toColor();
-    final light = shade(0.16);
-    final dark = shade(-0.18);
-
-    // Sombra no chão: some um pouco quando a peça está no ar.
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(13, 36.5), width: 22, height: 7),
-      Paint()
-        ..color = Colors.black.withValues(alpha: lifted ? 0.12 : 0.28)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.2),
-    );
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(13, 34), width: 21, height: 7.6),
-      Paint()..color = dark,
-    );
-    final body = Path()
-      ..moveTo(2.5, 33)
-      ..quadraticBezierTo(2.5, 29, 7, 28)
-      ..lineTo(9.5, 18)
-      ..lineTo(16.5, 18)
-      ..lineTo(19, 28)
-      ..quadraticBezierTo(23.5, 29, 23.5, 33)
-      ..quadraticBezierTo(13, 37.5, 2.5, 33)
-      ..close();
-    canvas.drawPath(
-      body,
-      Paint()
-        ..shader = LinearGradient(
-          colors: [light, color, dark],
-          stops: const [0, 0.45, 1],
-        ).createShader(const Rect.fromLTWH(2.5, 18, 21, 19)),
-    );
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(13, 18.5), width: 11, height: 4),
-      Paint()..color = dark,
-    );
-    const head = Rect.fromLTWH(5.8, 4.3, 14.4, 14.4);
-    canvas.drawOval(
-      head,
-      Paint()
-        ..shader = RadialGradient(
-          center: const Alignment(-0.3, -0.4),
-          radius: 0.75,
-          colors: [Colors.white.withValues(alpha: 0.95), light, dark],
-          stops: const [0, 0.25, 1],
-        ).createShader(head),
-    );
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(10.4, 8.6), width: 4.4, height: 2.8),
-      Paint()..color = Colors.white.withValues(alpha: 0.8),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_PawnPainter old) =>
-      old.color != color || old.lifted != lifted;
-}
-
 /// Os dois cantos externos (em casas) do triângulo de cada cor no centro.
 (Offset, Offset) centerTriangle(PlayerColor color) => switch (color) {
   PlayerColor.red => (const Offset(6, 9), const Offset(6, 6)),
@@ -355,3 +298,51 @@ class _PawnPainter extends CustomPainter {
   PlayerColor.yellow => (const Offset(9, 6), const Offset(9, 9)),
   PlayerColor.blue => (const Offset(9, 9), const Offset(6, 9)),
 };
+
+/// Fundo leve do Clássico: quadradinhos soltos e girados, só o contorno,
+/// nas cores dos jogadores bem apagadas, sobre a cor do tema.
+class ClassicBackgroundPainter extends CustomPainter {
+  const ClassicBackgroundPainter({required this.dark});
+
+  final bool dark;
+
+  static const _cell = 84.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final alpha = dark ? 0.22 : 0.18;
+    final colors = [for (final c in PlayerColor.values) c.color];
+    final cols = (size.width / _cell).ceil() + 1;
+    final rows = (size.height / _cell).ceil() + 1;
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5;
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        // Posição sorteada dentro de cada célula, sempre igual entre telas.
+        final rng = math.Random(r * 997 + c * 131 + 5);
+        final center = Offset(
+          (c + 0.15 + rng.nextDouble() * 0.7) * _cell,
+          (r + 0.15 + rng.nextDouble() * 0.7) * _cell,
+        );
+        final color = colors[(r + c * 3 + rng.nextInt(2)) % 4];
+        final side = 12 + rng.nextDouble() * 18;
+        canvas.save();
+        canvas.translate(center.dx, center.dy);
+        canvas.rotate(rng.nextDouble() * math.pi / 2);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: Offset.zero, width: side, height: side),
+            Radius.circular(side * 0.22),
+          ),
+          stroke..color = color.withValues(alpha: alpha),
+        );
+        canvas.restore();
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(ClassicBackgroundPainter oldDelegate) =>
+      oldDelegate.dark != dark;
+}

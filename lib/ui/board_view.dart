@@ -330,8 +330,8 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    palette.gridLine,
-                    Color.lerp(palette.gridLine, palette.mutedInk, 0.45)!,
+                    style.edgeColor(palette),
+                    Color.lerp(style.edgeColor(palette), Colors.black, 0.3)!,
                   ],
                 ),
               ),

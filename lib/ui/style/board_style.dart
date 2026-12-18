@@ -3,11 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../engine.dart';
 import '../colors.dart';
 import 'classic_style.dart';
+import 'wood_style.dart';
 
 /// Estilos de tabuleiro que a pessoa pode escolher nas configurações.
 enum BoardStyleId {
   classic('Clássico', available: true),
-  wood('Madeira'),
+  wood('Madeira', available: true),
   neon('Neon'),
   candy('Doce');
 
@@ -108,12 +109,26 @@ abstract class BoardStyle {
   /// Onde fica o pé do peão, em fração da altura (a partir do topo).
   static const pawnFoot = 37 / 40;
 
+  /// Cor da lateral do tabuleiro (a espessura, quando inclinado).
+  Color edgeColor(LudoPalette palette) => palette.gridLine;
+
+  /// A cor de cada jogador neste estilo (peças, bases e dado).
+  Color pieceColor(PlayerColor color) => color.color;
+
+  /// Cor dos pontos do dado de cada jogador neste estilo.
+  Color pipColor(PlayerColor color) => color.onColor;
+
   /// Cor dos efeitos de uma cor de jogador (anel pulsando, estouro da
   /// captura, brilho no centro).
   Color effectColor(PlayerColor color, LudoPalette palette);
+
+  /// Fundo da tela para este estilo (claro ou escuro), ou null para usar
+  /// só a cor do tema.
+  CustomPainter? background(Brightness brightness) => null;
 }
 
 /// O estilo com esse nome. Os ainda não feitos usam o Clássico.
 BoardStyle boardStyleFor(BoardStyleId id) => switch (id) {
+  BoardStyleId.wood => const WoodStyle(),
   _ => const ClassicStyle(),
 };
