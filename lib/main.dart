@@ -13,7 +13,11 @@ import 'ui/home_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Protótipo só em retrato: o tabuleiro precisa da largura toda.
-  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ]);
   final sounds = createPlatformSoundPlayer();
   // Sem esperar: os sons carregam enquanto a tela inicial aparece.
   sounds.preload();

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../engine.dart';
@@ -141,32 +143,35 @@ class _GameScreenState extends State<GameScreen> {
           listenable: _controller,
           builder: (context, _) => Stack(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
-                child: Column(
-                  children: [
-                    _TopBar(title: 'Jogo local', onRestart: _restart),
-                    const SizedBox(height: 8),
-                    _PlayersRow(controller: _controller),
-                    const SizedBox(height: 10),
-                    _StatusLine(controller: _controller),
-                    const SizedBox(height: 10),
-                    Expanded(
-                      child: Center(
-                        child: BoardView(
-                          state: _controller.state,
-                          selectableMoves: _controller.selectableMoves,
-                          onPick: _controller.pick,
+              if (MediaQuery.orientationOf(context) == Orientation.landscape)
+                _LandscapeLayout(controller: _controller, onRestart: _restart)
+              else
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
+                  child: Column(
+                    children: [
+                      _TopBar(title: 'Jogo local', onRestart: _restart),
+                      const SizedBox(height: 8),
+                      _PlayersRow(controller: _controller),
+                      const SizedBox(height: 10),
+                      _StatusLine(controller: _controller),
+                      const SizedBox(height: 10),
+                      Expanded(
+                        child: Center(
+                          child: BoardView(
+                            state: _controller.state,
+                            selectableMoves: _controller.selectableMoves,
+                            onPick: _controller.pick,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    _History(controller: _controller),
-                    const SizedBox(height: 12),
-                    _DiceRow(controller: _controller),
-                  ],
+                      const SizedBox(height: 12),
+                      _History(controller: _controller),
+                      const SizedBox(height: 12),
+                      _DiceRow(controller: _controller),
+                    ],
+                  ),
                 ),
-              ),
               if (_controller.winner != null)
                 _WinOverlay(
                   winner: _controller.winner!,
@@ -339,28 +344,32 @@ class _PlayerChip extends StatelessWidget {
 bool _singleHuman(GameController c) =>
     c.players.where((p) => p.isLocalHuman).length == 1;
 
+/// O que dizer agora: de quem é a vez e o que fazer.
+String statusText(GameController controller) {
+  final state = controller.state;
+
+  if (state.isFinished) return 'Fim de jogo';
+  final player = controller.currentPlayer;
+  if (!player.isLocalHuman) return 'Vez do ${player.name}…';
+  final single = _singleHuman(controller);
+  if (controller.selectableMoves.isNotEmpty) {
+    final who = single ? 'Você' : player.name;
+    return '$who tirou ${controller.lastRoll}! Toque em uma peça destacada.';
+  }
+  if (controller.canRoll) {
+    return single
+        ? 'Sua vez: role o dado.'
+        : 'Vez do ${player.name}: role o dado.';
+  }
+  return '';
+}
+
 class _StatusLine extends StatelessWidget {
   const _StatusLine({required this.controller});
 
   final GameController controller;
 
-  String get _text {
-    final state = controller.state;
-    if (state.isFinished) return 'Fim de jogo';
-    final player = controller.currentPlayer;
-    if (!player.isLocalHuman) return 'Vez do ${player.name}…';
-    final single = _singleHuman(controller);
-    if (controller.selectableMoves.isNotEmpty) {
-      final who = single ? 'Você' : player.name;
-      return '$who tirou ${controller.lastRoll}! Toque em uma peça destacada.';
-    }
-    if (controller.canRoll) {
-      return single
-          ? 'Sua vez: role o dado.'
-          : 'Vez do ${player.name}: role o dado.';
-    }
-    return '';
-  }
+  String get _text => statusText(controller);
 
   @override
   Widget build(BuildContext context) {
@@ -444,9 +453,12 @@ class _History extends StatelessWidget {
 }
 
 class _DiceRow extends StatelessWidget {
-  const _DiceRow({required this.controller});
+  const _DiceRow({required this.controller, this.vertical = false});
 
   final GameController controller;
+
+  /// Dado em cima do botão (paisagem), em vez de lado a lado.
+  final bool vertical;
 
   @override
   Widget build(BuildContext context) {
@@ -468,59 +480,64 @@ class _DiceRow extends StatelessWidget {
     } else {
       label = 'Aguarde';
     }
+    final dice = DiceView(
+      value: controller.lastRoll,
+      color: controller.lastRollBy,
+      rollId: controller.rollCount,
+      size: vertical ? 66 : 72,
+      onTap: canRoll ? controller.roll : null,
+    );
+    final button = SizedBox(
+      height: vertical ? 48 : 56,
+      child: FilledButton(
+        onPressed: canRoll ? controller.roll : null,
+        // O botão leva a cor de quem joga; esperando (vez da máquina ou
+        // escolha de peça) fica com o tom claro da mesma cor.
+        style: FilledButton.styleFrom(
+          backgroundColor: turn.color,
+          foregroundColor: turn.onColor,
+          disabledBackgroundColor: finished
+              ? palette.disabledButton
+              : palette.tintOf(turn),
+          disabledForegroundColor: palette.disabledText,
+          textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+        ),
+        child: busy
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: palette.disabledText,
+                      semanticsLabel: 'Carregando',
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              )
+            : Text(label),
+      ),
+    );
+    if (vertical) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [dice, const SizedBox(height: 14), button],
+      );
+    }
     return Row(
       children: [
-        DiceView(
-          value: controller.lastRoll,
-          color: controller.lastRollBy,
-          rollId: controller.rollCount,
-        ),
+        dice,
         const SizedBox(width: 16),
-        Expanded(
-          child: SizedBox(
-            height: 56,
-            child: FilledButton(
-              onPressed: canRoll ? controller.roll : null,
-              // O botão leva a cor de quem joga; esperando (vez da máquina ou
-              // escolha de peça) fica com o tom claro da mesma cor.
-              style: FilledButton.styleFrom(
-                backgroundColor: turn.color,
-                foregroundColor: turn.onColor,
-                disabledBackgroundColor: finished
-                    ? palette.disabledButton
-                    : palette.tintOf(turn),
-                disabledForegroundColor: palette.disabledText,
-                textStyle: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              child: busy
-                  ? Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: palette.disabledText,
-                            semanticsLabel: 'Carregando',
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Flexible(
-                          child: Text(
-                            label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    )
-                  : Text(label),
-            ),
-          ),
-        ),
+        Expanded(child: button),
       ],
     );
   }
@@ -545,9 +562,10 @@ class _WinOverlay extends StatelessWidget {
       child: ColoredBox(
         color: palette.overlay,
         child: Center(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: Container(
+              constraints: const BoxConstraints(maxWidth: 420),
               padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
               decoration: BoxDecoration(
                 color: palette.surface,
@@ -600,6 +618,237 @@ class _WinOverlay extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Paisagem: tabuleiro inclinado no centro, cada jogador no canto da sua
+/// base, o aviso da vez à esquerda e o dado com o botão à direita.
+class _LandscapeLayout extends StatelessWidget {
+  const _LandscapeLayout({required this.controller, required this.onRestart});
+
+  final GameController controller;
+  final VoidCallback onRestart;
+
+  /// Inclinação do tabuleiro (38°).
+  static const tilt = 38 * math.pi / 180;
+
+  static const _side = 172.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = controller.state;
+    final palette = context.palette;
+    Widget? corner(PlayerColor color, Alignment alignment) {
+      final player = controller.players
+          .where((p) => p.color == color)
+          .firstOrNull;
+      if (player == null) return null;
+      return Align(
+        alignment: alignment,
+        child: _CornerChip(
+          player: player,
+          active: !state.isFinished && state.currentPlayer == color,
+          finished: state.pieces[color]!
+              .where((p) => p == finishedProgress)
+              .length,
+          right: alignment.x > 0,
+        ),
+      );
+    }
+
+    final corners = [
+      corner(PlayerColor.red, Alignment.topLeft),
+      corner(PlayerColor.green, Alignment.topRight),
+      corner(PlayerColor.yellow, Alignment.bottomRight),
+      corner(PlayerColor.blue, Alignment.bottomLeft),
+    ].nonNulls;
+
+    final text = statusText(controller);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            left: _side,
+            right: _side,
+            top: 44,
+            child: BoardView(
+              state: state,
+              selectableMoves: controller.selectableMoves,
+              onPick: controller.pick,
+              tilt: tilt,
+            ),
+          ),
+          ...corners,
+          Align(
+            alignment: Alignment.topCenter,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _RoundButton(
+                  child: IconButton(
+                    tooltip: 'Voltar ao menu',
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: const Icon(Icons.chevron_left),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _RoundButton(
+                  child: IconButton(
+                    tooltip: 'Reiniciar partida',
+                    onPressed: onRestart,
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const _RoundButton(child: SettingsButton()),
+              ],
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SizedBox(
+              width: _side - 16,
+              child: Semantics(
+                liveRegion: true,
+                child: AnimatedOpacity(
+                  opacity: text.isEmpty ? 0 : 1,
+                  duration: const Duration(milliseconds: 150),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: palette.surface.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      text.isEmpty ? ' ' : text,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 13, height: 1.35),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: SizedBox(
+              width: _side - 16,
+              child: _DiceRow(controller: controller, vertical: true),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Fundo redondo e claro para os botões pequenos do topo, em paisagem.
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: palette.surface.withValues(alpha: 0.85),
+        shape: BoxShape.circle,
+        boxShadow: [BoxShadow(color: palette.shadow, blurRadius: 6)],
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Jogador no canto da tela, ao lado da sua base: ícone num círculo com a
+/// cor dele (brilhando na vez), nome e situação.
+class _CornerChip extends StatelessWidget {
+  const _CornerChip({
+    required this.player,
+    required this.active,
+    required this.finished,
+    required this.right,
+  });
+
+  final Player player;
+  final bool active;
+  final int finished;
+
+  /// No canto direito: o círculo fica à direita do texto.
+  final bool right;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final color = player.color.color;
+    final human = player.isLocalHuman;
+    final info = active
+        ? (player.name == 'Você' ? 'Sua vez' : 'Jogando')
+        : '$finished no centro';
+    final avatar = AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      width: 42,
+      height: 42,
+      decoration: BoxDecoration(
+        color: palette.surface,
+        shape: BoxShape.circle,
+        border: Border.all(color: color, width: 3),
+        boxShadow: [
+          if (active)
+            BoxShadow(
+              color: color.withValues(alpha: 0.6),
+              blurRadius: 14,
+              spreadRadius: 2,
+            ),
+        ],
+      ),
+      child: Icon(
+        seatIcon(human ? SeatType.human : SeatType.bot),
+        size: 20,
+        color: palette.ink,
+        semanticLabel: human ? 'Pessoa' : 'Máquina',
+      ),
+    );
+    final texts = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: right
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
+      children: [
+        Text(
+          player.name,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        ),
+        Text(
+          info,
+          style: TextStyle(
+            fontSize: 12,
+            color: active ? color : palette.mutedInk,
+            fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+          ),
+        ),
+      ],
+    );
+    return Container(
+      padding: EdgeInsets.fromLTRB(right ? 14 : 5, 5, right ? 5 : 14, 5),
+      decoration: BoxDecoration(
+        color: palette.surface.withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: [BoxShadow(color: palette.shadow, blurRadius: 8)],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: right
+            ? [texts, const SizedBox(width: 10), avatar]
+            : [avatar, const SizedBox(width: 10), texts],
       ),
     );
   }

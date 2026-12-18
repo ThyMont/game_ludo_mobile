@@ -18,7 +18,11 @@ class DiceView extends StatefulWidget {
     this.color,
     this.rollId = 0,
     this.size = 72,
+    this.onTap,
   });
+
+  /// Tocar no dado rola, como o botão. Null quando não é hora de rolar.
+  final VoidCallback? onTap;
 
   /// Quanto dura o giro. A partida espera esse tempo antes de seguir.
   static const rollDuration = Duration(milliseconds: 520);
@@ -104,82 +108,93 @@ class _DiceViewState extends State<DiceView>
     // Direção da luz (topo à esquerda) no sistema do dado girado.
     final lightAngle = -3 * math.pi / 4 - angle;
     final light = Alignment(math.cos(lightAngle), math.sin(lightAngle));
+    final onTap = widget.onTap;
     return Semantics(
       label: widget.value == null ? 'Dado' : 'Dado mostrando ${widget.value}',
+      button: onTap != null,
+      onTap: onTap,
       excludeSemantics: true,
-      child: Transform.translate(
-        offset: Offset(0, -size * 0.35 * bounce),
-        child: Transform.rotate(
-          angle: angle,
-          child: Container(
-            width: size,
-            height: size,
-            padding: EdgeInsets.all(size * 0.17),
-            decoration: BoxDecoration(
-              color: face,
-              // Relevo: a luz vem sempre de cima à esquerda, mesmo girando.
-              gradient: LinearGradient(
-                begin: light,
-                end: Alignment(-light.x, -light.y),
-                colors: [_shade(face, 0.11), face, _shade(face, -0.08)],
-                stops: const [0, 0.5, 1],
-              ),
-              borderRadius: BorderRadius.circular(size * 0.22),
-              border: Border.all(
-                color: _shade(face, -0.18).withValues(alpha: 0.6),
-                width: 1,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: palette.shadow.withValues(alpha: 0.25),
-                  blurRadius: 6 + 10 * bounce,
-                  offset: Offset(0, 3 + 10 * bounce),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Transform.translate(
+          offset: Offset(0, -size * 0.35 * bounce),
+          child: Transform.rotate(
+            angle: angle,
+            child: Container(
+              width: size,
+              height: size,
+              padding: EdgeInsets.all(size * 0.17),
+              decoration: BoxDecoration(
+                color: face,
+                // Relevo: a luz vem sempre de cima à esquerda, mesmo girando.
+                gradient: LinearGradient(
+                  begin: light,
+                  end: Alignment(-light.x, -light.y),
+                  colors: [_shade(face, 0.11), face, _shade(face, -0.08)],
+                  stops: const [0, 0.5, 1],
                 ),
-              ],
-            ),
-            child: GridView.count(
-              crossAxisCount: 3,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: EdgeInsets.zero,
-              children: [
-                for (var i = 0; i < 9; i++)
-                  Center(
-                    child: Container(
-                      width: size * 0.15,
-                      height: size * 0.15,
-                      decoration: on.contains(i)
-                          ? BoxDecoration(
-                              shape: BoxShape.circle,
-                              // Furinho: mais escuro do lado da luz, como
-                              // se estivesse afundado na face.
-                              gradient: RadialGradient(
-                                center: Alignment(
-                                  -light.x * 0.5,
-                                  -light.y * 0.5,
-                                ),
-                                colors: [
-                                  pip,
-                                  _shade(
+                borderRadius: BorderRadius.circular(size * 0.22),
+                border: Border.all(
+                  color: _shade(face, -0.18).withValues(alpha: 0.6),
+                  width: 1,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: palette.shadow.withValues(alpha: 0.25),
+                    blurRadius: 6 + 10 * bounce,
+                    offset: Offset(0, 3 + 10 * bounce),
+                  ),
+                ],
+              ),
+              child: GridView.count(
+                crossAxisCount: 3,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: EdgeInsets.zero,
+                children: [
+                  for (var i = 0; i < 9; i++)
+                    Center(
+                      child: Container(
+                        width: size * 0.15,
+                        height: size * 0.15,
+                        decoration: on.contains(i)
+                            ? BoxDecoration(
+                                shape: BoxShape.circle,
+                                // Furinho: mais escuro do lado da luz, como
+                                // se estivesse afundado na face.
+                                gradient: RadialGradient(
+                                  center: Alignment(
+                                    -light.x * 0.5,
+                                    -light.y * 0.5,
+                                  ),
+                                  colors: [
                                     pip,
-                                    pip.computeLuminance() > 0.5 ? -0.12 : 0.12,
+                                    _shade(
+                                      pip,
+                                      pip.computeLuminance() > 0.5
+                                          ? -0.12
+                                          : 0.12,
+                                    ),
+                                  ],
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: _shade(
+                                      face,
+                                      0.3,
+                                    ).withValues(alpha: 0.7),
+                                    offset:
+                                        Offset(-light.x, -light.y) *
+                                        size *
+                                        0.012,
                                   ),
                                 ],
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: _shade(
-                                    face,
-                                    0.3,
-                                  ).withValues(alpha: 0.7),
-                                  offset:
-                                      Offset(-light.x, -light.y) * size * 0.012,
-                                ),
-                              ],
-                            )
-                          : null,
+                              )
+                            : null,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

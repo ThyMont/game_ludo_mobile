@@ -92,6 +92,22 @@ abstract class BoardStyle {
     required bool selectable,
   });
 
+  /// Peão em pé, para o tabuleiro inclinado. Largura [width]; a altura é
+  /// [pawnAspect] vezes a largura, com o pé em [pawnFoot] (fração da altura).
+  Widget pawn({
+    required PlayerColor color,
+    required double width,
+    required LudoPalette palette,
+    required bool lifted,
+    required bool selectable,
+  });
+
+  /// Altura do peão dividida pela largura.
+  static const pawnAspect = 40 / 26;
+
+  /// Onde fica o pé do peão, em fração da altura (a partir do topo).
+  static const pawnFoot = 37 / 40;
+
   /// Cor dos efeitos de uma cor de jogador (anel pulsando, estouro da
   /// captura, brilho no centro).
   Color effectColor(PlayerColor color, LudoPalette palette);
