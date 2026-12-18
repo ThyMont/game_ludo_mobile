@@ -15,6 +15,7 @@ class AboutScreen extends StatelessWidget {
     'Parar numa casa com peça adversária manda essa peça de volta para a '
         'base e dá outra jogada.',
     'As casas de saída e as estrelas são seguras: ninguém é capturado nelas.',
+    'Duas ou mais peças da mesma cor na mesma casa ficam protegidas.',
     'Para entrar no centro é preciso tirar o número exato. Chegar lá também '
         'dá outra jogada.',
   ];

@@ -183,12 +183,30 @@ void main() {
       expect(rollAndMove(state, 3, 0).state.currentPlayer, red);
     });
 
-    test('captura todas as peças adversárias da casa', () {
+    test('duas peças da mesma cor juntas ficam protegidas', () {
       final state = stateWith({
         red: [27],
         yellow: [4, 4],
       });
       final result = rollAndMove(state, 3, 0);
+      expect(result.state.pieces[yellow]!.take(2), [4, 4]);
+      expect(result.state.pieces[red]![0], 30);
+      expect(result.events.whereType<PieceCaptured>(), isEmpty);
+      expect(result.state.currentPlayer, yellow, reason: 'sem jogada extra');
+    });
+
+    test('a dupla protegida pode ser desligada pelas regras', () {
+      const noPairs = GameEngine(RuleSet(pairsAreSafe: false));
+      final rolled = noPairs
+          .roll(
+            stateWith({
+              red: [27],
+              yellow: [4, 4],
+            }),
+            3,
+          )
+          .state;
+      final result = noPairs.applyMove(rolled, noPairs.legalMoves(rolled)[0]);
       expect(result.state.pieces[yellow]!.take(2), [inBase, inBase]);
     });
 

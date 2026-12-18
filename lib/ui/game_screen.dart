@@ -8,6 +8,7 @@ import '../players.dart';
 import '../game/game_setup.dart';
 import '../game/saved_game.dart';
 import '../game/start_roll.dart';
+import 'app_scope.dart';
 import 'board_geometry.dart';
 import 'board_view.dart';
 import 'colors.dart';
@@ -15,6 +16,7 @@ import 'dice_view.dart';
 import 'local_setup_sheet.dart' show seatIcon;
 import 'settings_sheet.dart';
 import 'style/style_backdrop.dart';
+import 'style/style_colors.dart';
 
 /// Monta o controlador de uma partida local a partir da configuração.
 GameController createLocalGame(
@@ -160,7 +162,11 @@ class _GameScreenState extends State<GameScreen> {
       body: StyleBackdrop(
         child: SafeArea(
           child: ListenableBuilder(
-            listenable: _controller,
+            // O estilo pode mudar pelas configurações no meio da partida.
+            listenable: Listenable.merge([
+              _controller,
+              if (AppScope.maybeOf(context) case final scope?) scope.settings,
+            ]),
             builder: (context, _) => Stack(
               children: [
                 if (MediaQuery.orientationOf(context) == Orientation.landscape)
@@ -333,7 +339,9 @@ class _PlayerChip extends StatelessWidget {
         color: palette.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: active ? player.color.color : Colors.transparent,
+          color: active
+              ? context.playerColor(player.color)
+              : Colors.transparent,
           width: 2,
         ),
       ),
@@ -343,7 +351,7 @@ class _PlayerChip extends StatelessWidget {
             width: 20,
             height: 20,
             decoration: BoxDecoration(
-              color: player.color.color,
+              color: context.playerColor(player.color),
               shape: BoxShape.circle,
               border: Border.all(color: palette.pieceBorder, width: 3),
               boxShadow: [BoxShadow(color: palette.shadow, spreadRadius: 1)],
@@ -475,7 +483,7 @@ class _History extends StatelessWidget {
                           width: 10,
                           height: 10,
                           decoration: BoxDecoration(
-                            color: entries[i].color.color,
+                            color: context.playerColor(entries[i].color),
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -540,8 +548,8 @@ class _DiceRow extends StatelessWidget {
         // O botão leva a cor de quem joga; esperando (vez da máquina ou
         // escolha de peça) fica com o tom claro da mesma cor.
         style: FilledButton.styleFrom(
-          backgroundColor: turn.color,
-          foregroundColor: turn.onColor,
+          backgroundColor: context.playerColor(turn),
+          foregroundColor: context.onPlayerColor(turn),
           disabledBackgroundColor: finished
               ? palette.disabledButton
               : palette.tintOf(turn),
@@ -842,7 +850,7 @@ class _CornerChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final color = player.color.color;
+    final color = context.playerColor(player.color);
     final human = player.isLocalHuman;
     final info = active
         ? (player.name == 'Você' ? 'Sua vez' : 'Jogando')
@@ -1029,7 +1037,7 @@ class _StartRollOverlayState extends State<_StartRollOverlay>
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: win ? FontWeight.w700 : FontWeight.w500,
-                color: win ? player.color.color : null,
+                color: win ? context.playerColor(player.color) : null,
               ),
             ),
           ],
@@ -1082,7 +1090,9 @@ class _StartRollOverlayState extends State<_StartRollOverlay>
                               fontWeight: finished
                                   ? FontWeight.w700
                                   : FontWeight.w400,
-                              color: finished ? winner.color : palette.mutedInk,
+                              color: finished
+                                  ? context.playerColor(winner)
+                                  : palette.mutedInk,
                             ),
                           ),
                         ),
@@ -1094,7 +1104,9 @@ class _StartRollOverlayState extends State<_StartRollOverlay>
                   // sai.
                   TweenAnimationBuilder<Color?>(
                     tween: ColorTween(
-                      end: finished ? winner.color : palette.mutedInk,
+                      end: finished
+                          ? context.playerColor(winner)
+                          : palette.mutedInk,
                     ),
                     duration: const Duration(milliseconds: 250),
                     builder: (context, color, _) => LinearProgressIndicator(

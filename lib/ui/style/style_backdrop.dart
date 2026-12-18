@@ -21,7 +21,13 @@ class StyleBackdrop extends StatelessWidget {
         final style = boardStyleFor(settings.boardStyle);
         final painter = style.background(Theme.of(context).brightness);
         if (painter == null) return child!;
-        return CustomPaint(painter: painter, child: child);
+        // O fundo fica numa camada própria para não ser redesenhado a cada
+        // quadro das animações do jogo.
+        return CustomPaint(
+          painter: painter,
+          isComplex: true,
+          child: RepaintBoundary(child: child),
+        );
       },
     );
   }

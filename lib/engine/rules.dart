@@ -11,6 +11,7 @@ class RuleSet {
     this.extraTurnOnFinish = true,
     this.startSquaresAreSafe = true,
     this.starSquaresAreSafe = true,
+    this.pairsAreSafe = true,
   });
 
   /// Valores do dado que tiram uma peça da base.
@@ -34,6 +35,10 @@ class RuleSet {
 
   /// As casas estrela são seguras (sem captura).
   final bool starSquaresAreSafe;
+
+  /// Duas ou mais peças da mesma cor na mesma casa ficam protegidas: quem
+  /// cai ali não captura nenhuma delas.
+  final bool pairsAreSafe;
 
   static const classic = RuleSet();
 }

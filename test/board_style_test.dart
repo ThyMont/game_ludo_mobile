@@ -34,18 +34,22 @@ void main() {
     final settings = AppSettings(store);
     expect(settings.boardStyle, BoardStyleId.classic);
 
-    settings.boardStyle = BoardStyleId.neon;
+    settings.boardStyle = BoardStyleId.candy;
     expect(settings.boardStyle, BoardStyleId.classic);
 
-    store.write('ludo.boardStyle', 'neon');
+    store.write('ludo.boardStyle', 'candy');
     expect(AppSettings(store).boardStyle, BoardStyleId.classic);
+    store.write('ludo.boardStyle', 'neon');
+    expect(AppSettings(store).boardStyle, BoardStyleId.neon);
     store.write('ludo.boardStyle', 'wood');
     expect(AppSettings(store).boardStyle, BoardStyleId.wood);
     store.write('ludo.boardStyle', 'lixo');
     expect(AppSettings(store).boardStyle, BoardStyleId.classic);
   });
 
-  testWidgets('configurações mostram os 4 estilos, 2 em breve', (tester) async {
+  testWidgets('configurações mostram os 4 estilos, Doce em breve', (
+    tester,
+  ) async {
     usePhone(tester);
     final store = MemoryStore();
     await tester.pumpWidget(LudoApp(store: store));
@@ -57,17 +61,21 @@ void main() {
       expect(find.text(id.label), findsOneWidget);
     }
     expect(find.text('Em uso'), findsOneWidget);
-    expect(find.text('Em breve'), findsNWidgets(3)); // Neon, Doce e Música
+    expect(find.text('Em breve'), findsNWidgets(2)); // Doce e Música
 
     // Tocar num estilo em breve não muda nada.
-    await tester.tap(find.text('Neon'));
+    await tester.tap(find.text('Doce'));
     await tester.pumpAndSettle();
     expect(find.text('Em uso'), findsOneWidget);
+    expect(store.read('ludo.boardStyle'), isNull);
 
-    // Madeira já pode ser escolhida e fica guardada.
+    // Madeira e Neon já podem ser escolhidos e ficam guardados.
     await tester.tap(find.text('Madeira'));
     await tester.pumpAndSettle();
     expect(store.read('ludo.boardStyle'), 'wood');
+    await tester.tap(find.text('Neon'));
+    await tester.pumpAndSettle();
+    expect(store.read('ludo.boardStyle'), 'neon');
   });
 
   testWidgets('a peça jogável pulsa e para quando não há escolha', (
@@ -113,6 +121,8 @@ void main() {
     expect(dark, isNotNull);
     expect(light, isNotNull);
     expect(dark!.shouldRepaint(light!), isTrue);
+    final neon = boardStyleFor(BoardStyleId.neon);
+    expect(neon.background(Brightness.light), isNotNull);
     final classic = boardStyleFor(BoardStyleId.classic);
     final classicDark = classic.background(Brightness.dark);
     expect(classicDark, isNotNull);

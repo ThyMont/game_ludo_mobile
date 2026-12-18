@@ -194,17 +194,24 @@ class GameEngine {
   }
 
   /// Peças adversárias capturadas por uma peça de [color] que chega a
-  /// [progress]. Casas seguras, a reta final e o centro não têm captura.
+  /// [progress]. Casas seguras, a reta final e o centro não têm captura, e
+  /// duas ou mais peças da mesma cor juntas também não são capturadas.
   List<Capture> _capturesAt(GameState state, PlayerColor color, int progress) {
     final square = absoluteSquare(color, progress);
     if (square == null || isSafeSquare(square)) return const [];
-    return [
-      for (final other in state.players)
-        if (other != color)
-          for (var i = 0; i < piecesPerPlayer; i++)
-            if (absoluteSquare(other, state.pieces[other]![i]) == square)
-              Capture(other, i),
-    ];
+    final captures = <Capture>[];
+    for (final other in state.players) {
+      if (other == color) continue;
+      final here = [
+        for (var i = 0; i < piecesPerPlayer; i++)
+          if (absoluteSquare(other, state.pieces[other]![i]) == square)
+            Capture(other, i),
+      ];
+      // Dupla (ou mais) da mesma cor fica protegida.
+      if (rules.pairsAreSafe && here.length >= 2) continue;
+      captures.addAll(here);
+    }
+    return captures;
   }
 
   bool isSafeSquare(int square) =>

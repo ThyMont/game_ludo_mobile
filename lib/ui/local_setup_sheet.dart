@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../engine.dart';
 import '../game/game_setup.dart';
 import 'colors.dart';
+import 'style/style_colors.dart';
 
 /// Abre a janela de nova partida e devolve a configuração escolhida (ou
 /// `null` se a pessoa fechar sem iniciar).
@@ -102,8 +103,8 @@ class _LocalSetupSheetState extends State<LocalSetupSheet> {
                   child: FilledButton(
                     onPressed: () => Navigator.of(context).pop(setup),
                     style: FilledButton.styleFrom(
-                      backgroundColor: _you.color,
-                      foregroundColor: _you.onColor,
+                      backgroundColor: context.playerColor(_you),
+                      foregroundColor: context.onPlayerColor(_you),
                       textStyle: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
@@ -180,7 +181,9 @@ class _ColorOption extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: selected ? color.color : Colors.transparent,
+                  color: selected
+                      ? context.playerColor(color)
+                      : Colors.transparent,
                   width: 3,
                 ),
               ),
@@ -190,8 +193,12 @@ class _ColorOption extends StatelessWidget {
                   gradient: RadialGradient(
                     center: const Alignment(-0.35, -0.45),
                     colors: [
-                      Color.lerp(color.color, Colors.white, 0.3)!,
-                      color.color,
+                      Color.lerp(
+                        context.playerColor(color),
+                        Colors.white,
+                        0.3,
+                      )!,
+                      context.playerColor(color),
                     ],
                   ),
                   boxShadow: [
@@ -203,7 +210,11 @@ class _ColorOption extends StatelessWidget {
                   ],
                 ),
                 child: selected
-                    ? Icon(Icons.check, color: color.onColor, size: 26)
+                    ? Icon(
+                        Icons.check,
+                        color: context.onPlayerColor(color),
+                        size: 26,
+                      )
                     : null,
               ),
             ),

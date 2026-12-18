@@ -3,13 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../engine.dart';
 import '../colors.dart';
 import 'classic_style.dart';
+import 'neon_style.dart';
 import 'wood_style.dart';
 
 /// Estilos de tabuleiro que a pessoa pode escolher nas configurações.
 enum BoardStyleId {
   classic('Clássico', available: true),
   wood('Madeira', available: true),
-  neon('Neon'),
+  neon('Neon', available: true),
   candy('Doce');
 
   const BoardStyleId(this.label, {this.available = false});
@@ -130,5 +131,6 @@ abstract class BoardStyle {
 /// O estilo com esse nome. Os ainda não feitos usam o Clássico.
 BoardStyle boardStyleFor(BoardStyleId id) => switch (id) {
   BoardStyleId.wood => const WoodStyle(),
+  BoardStyleId.neon => const NeonStyle(),
   _ => const ClassicStyle(),
 };
