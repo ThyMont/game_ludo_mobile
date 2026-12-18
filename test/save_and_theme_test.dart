@@ -82,7 +82,7 @@ void main() {
     final store = MemoryStore();
     await tester.pumpWidget(LudoApp(store: store));
     Brightness brightness() =>
-        Theme.of(tester.element(find.text('Ludo'))).brightness;
+        Theme.of(tester.element(find.text('Ludoca'))).brightness;
     expect(brightness(), Brightness.light); // sistema claro no teste
 
     await tester.tap(find.byTooltip('Configurações'));

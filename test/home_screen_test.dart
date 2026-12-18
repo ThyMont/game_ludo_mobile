@@ -1,14 +1,39 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ludo/engine.dart';
 import 'package:ludo/main.dart';
+import 'package:ludo/ui/app_scope.dart';
+import 'package:ludo/ui/brand/mascot.dart';
+import 'package:ludo/ui/style/board_style.dart';
+import 'package:ludo/ui/home_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('tela inicial mostra os modos de jogo', (tester) async {
     await tester.pumpWidget(const LudoApp());
 
-    expect(find.text('Ludo'), findsOneWidget);
+    expect(find.text('Ludoca'), findsOneWidget);
     expect(find.text('Jogo local'), findsOneWidget);
     expect(find.text('Online (em breve)'), findsOneWidget);
+  });
+
+  testWidgets('trocar o estilo muda o logo na hora', (tester) async {
+    await tester.pumpWidget(const LudoApp());
+    MascotPainter mascote() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((w) => w.painter)
+        .whereType<MascotPainter>()
+        .single;
+    final classico = mascote().color;
+
+    AppScope.of(tester.element(find.byType(HomeScreen))).settings.boardStyle =
+        BoardStyleId.wood;
+    await tester.pump();
+
+    expect(mascote().color, isNot(classico));
+    expect(
+      mascote().color,
+      boardStyleFor(BoardStyleId.wood).pieceColor(PlayerColor.red),
+    );
   });
 
   // Barra de navegação com 3 botões: ~48dp embaixo; barra de status: ~24dp.
@@ -30,7 +55,7 @@ void main() {
   void conferirQueNadaFicaSobAsBarras(WidgetTester tester, Size tamanhoDp) {
     final topoLivre = barraDeStatus / densidade;
     final baseLivre = tamanhoDp.height - barraDe3Botoes / densidade;
-    for (final texto in ['Ludo', 'Jogo local', 'Online (em breve)']) {
+    for (final texto in ['Ludoca', 'Jogo local', 'Online (em breve)']) {
       final caixa = tester.getRect(find.text(texto));
       expect(caixa.top, greaterThanOrEqualTo(topoLivre), reason: texto);
       expect(caixa.bottom, lessThanOrEqualTo(baseLivre), reason: texto);

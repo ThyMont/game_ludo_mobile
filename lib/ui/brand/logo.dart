@@ -1,0 +1,173 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../engine.dart';
+import '../colors.dart';
+import '../style/board_style.dart';
+import '../style/style_colors.dart';
+import 'mascot.dart';
+
+/// "Ludoca" na fonte arredondada: o L na cor do texto e as outras letras
+/// nas cores dos jogadores do estilo escolhido.
+class LudocaWordmark extends StatelessWidget {
+  const LudocaWordmark({super.key, this.size = 56});
+
+  final double size;
+
+  static const order = [
+    PlayerColor.red,
+    PlayerColor.green,
+    PlayerColor.yellow,
+    PlayerColor.blue,
+    PlayerColor.red,
+    PlayerColor.green,
+  ];
+
+  /// Cor do contorno de adesivo (a do círculo do mascote) e do "L".
+  static (Color outline, Color first) _tones(BuildContext context) {
+    final outline = mascotDisc(context);
+    final light = outline.computeLuminance() > 0.4;
+    return (outline, light ? const Color(0xFF1B1F2A) : const Color(0xFFF4F5F7));
+  }
+
+  /// Preenchimento da letra [index].
+  static TextStyle styleFor(
+    BuildContext context,
+    int index, {
+    required double size,
+  }) {
+    final color = index == 0
+        ? _tones(context).$2
+        : context.playerColor(order[index]);
+    final neon = context.boardStyle.id == BoardStyleId.neon;
+    return TextStyle(
+      fontFamily: 'Fredoka',
+      fontVariations: const [FontVariation('wght', 700)],
+      fontSize: size,
+      height: 1,
+      color: color,
+      shadows: neon && index > 0
+          ? [Shadow(color: color, blurRadius: size / 4)]
+          : null,
+    );
+  }
+
+  /// Contorno fino na cor do círculo do mascote, como um adesivo: separa as
+  /// letras de qualquer fundo (tábuas escuras, granulado, linhas).
+  static TextStyle outlineFor(BuildContext context, {required double size}) {
+    final r = size * 0.04;
+    return TextStyle(
+      fontFamily: 'Fredoka',
+      fontVariations: const [FontVariation('wght', 700)],
+      fontSize: size,
+      height: 1,
+      foreground: Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * 2
+        ..strokeJoin = StrokeJoin.round
+        ..color = _tones(context).$1,
+      shadows: [
+        Shadow(
+          color: Colors.black.withValues(alpha: 0.18),
+          offset: Offset(0, r * 1.6),
+          blurRadius: r,
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => OutlinedText(
+    outline: TextSpan(
+      text: 'Ludoca',
+      style: outlineFor(context, size: size),
+    ),
+    child: Text.rich(
+      TextSpan(
+        children: [
+          for (var i = 0; i < 6; i++)
+            TextSpan(
+              text: 'Ludoca'[i],
+              style: styleFor(context, i, size: size),
+            ),
+        ],
+      ),
+      textAlign: TextAlign.center,
+    ),
+  );
+}
+
+/// Desenha [outline] (texto em traço) por trás de [child], que deve ser o
+/// mesmo texto preenchido.
+class OutlinedText extends StatelessWidget {
+  const OutlinedText({super.key, required this.outline, required this.child});
+
+  final TextSpan outline;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    // Mesmo estilo de base e escala de fonte que o Text usa, para o traço
+    // cair exatamente sobre as letras.
+    painter: _OutlinePainter(
+      TextSpan(style: DefaultTextStyle.of(context).style, children: [outline]),
+      MediaQuery.textScalerOf(context),
+    ),
+    child: child,
+  );
+}
+
+class _OutlinePainter extends CustomPainter {
+  _OutlinePainter(this.span, this.scaler);
+
+  final TextSpan span;
+  final TextScaler scaler;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final painter = TextPainter(
+      text: span,
+      textDirection: TextDirection.ltr,
+      textAlign: TextAlign.center,
+      textScaler: scaler,
+    )..layout(minWidth: size.width);
+    painter.paint(canvas, Offset(0, (size.height - painter.height) / 2));
+    painter.dispose();
+  }
+
+  @override
+  bool shouldRepaint(_OutlinePainter old) =>
+      old.span != span || old.scaler != scaler;
+}
+
+/// O mascote parado, já piscando e com o dado.
+class LudocaMascot extends StatelessWidget {
+  const LudocaMascot({super.key, this.size = 120});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: size,
+      child: CustomPaint(
+        painter: MascotPainter(
+          color: context.playerColor(PlayerColor.red),
+          diceColors: [
+            for (final c in PlayerColor.values) context.playerColor(c),
+          ],
+          disc: mascotDisc(context),
+        ),
+      ),
+    );
+  }
+}
+
+/// Cor do círculo atrás do mascote, combinando com o estilo e o tema.
+Color mascotDisc(BuildContext context) => switch (context.boardStyle.id) {
+  BoardStyleId.wood => const Color(0xFFF3E0BD),
+  BoardStyleId.neon => const Color(0xFF1A1740),
+  BoardStyleId.candy =>
+    context.palette.isDark ? const Color(0xFF4A3340) : Colors.white,
+  BoardStyleId.classic =>
+    context.palette.isDark ? const Color(0xFF232838) : Colors.white,
+};

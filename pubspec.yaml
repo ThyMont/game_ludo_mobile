@@ -24,3 +24,9 @@ flutter:
   uses-material-design: true
   assets:
     - assets/sounds/
+    - assets/fonts/Fredoka-OFL.txt
+  fonts:
+    # Fonte arredondada do nome Ludoca (SIL Open Font License).
+    - family: Fredoka
+      fonts:
+        - asset: assets/fonts/Fredoka.ttf

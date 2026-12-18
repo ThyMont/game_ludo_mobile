@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,11 +8,17 @@ import 'game/saved_game.dart';
 import 'storage/key_value_store.dart';
 import 'ui/app_scope.dart';
 import 'ui/app_settings.dart';
+import 'ui/style/style_colors.dart';
 import 'ui/colors.dart';
 import 'ui/home_screen.dart';
+import 'ui/splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    final ofl = await rootBundle.loadString('assets/fonts/Fredoka-OFL.txt');
+    yield LicenseEntryWithLineBreaks(['Fredoka'], ofl);
+  });
   // Protótipo só em retrato: o tabuleiro precisa da largura toda.
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
@@ -21,7 +28,9 @@ Future<void> main() async {
   final sounds = createPlatformSoundPlayer();
   // Sem esperar: os sons carregam enquanto a tela inicial aparece.
   sounds.preload();
-  runApp(LudoApp(store: await _openStore(), soundPlayer: sounds));
+  runApp(
+    LudoApp(store: await _openStore(), soundPlayer: sounds, showSplash: true),
+  );
 }
 
 /// Armazenamento do aparelho; se não estiver disponível (ex.: navegador que
@@ -35,7 +44,15 @@ Future<KeyValueStore> _openStore() async {
 }
 
 class LudoApp extends StatefulWidget {
-  const LudoApp({super.key, this.store, this.soundPlayer});
+  const LudoApp({
+    super.key,
+    this.store,
+    this.soundPlayer,
+    this.showSplash = false,
+  });
+
+  /// Abre com a animação do mascote antes da tela inicial.
+  final bool showSplash;
 
   /// Onde ficam o tema e a partida salva. Sem ele, guarda só na memória.
   final KeyValueStore? store;
@@ -78,7 +95,7 @@ class _LudoAppState extends State<LudoApp> {
       child: ListenableBuilder(
         listenable: _settings,
         builder: (context, _) => MaterialApp(
-          title: 'Ludo',
+          title: 'Ludoca',
           debugShowCheckedModeBanner: false,
           theme: _theme(LudoPalette.light),
           darkTheme: _theme(LudoPalette.dark),
@@ -95,10 +112,12 @@ class _LudoAppState extends State<LudoApp> {
                         statusBarColor: Colors.transparent,
                         systemNavigationBarColor: palette.background,
                       ),
-              child: child!,
+              child: BoardStyleScope(settings: _settings, child: child!),
             );
           },
-          home: const HomeScreen(),
+          home: widget.showSplash
+              ? const SplashScreen(next: HomeScreen())
+              : const HomeScreen(),
         ),
       ),
     );

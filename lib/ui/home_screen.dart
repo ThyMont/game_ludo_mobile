@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../game/game_setup.dart';
 import 'app_scope.dart';
+import 'brand/logo.dart';
 import 'game_screen.dart';
 import 'local_setup_sheet.dart';
 import 'settings_sheet.dart';
@@ -87,12 +88,10 @@ class _MenuDeModosState extends State<_MenuDeModos> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Ludo',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.displayMedium,
-        ),
-        const SizedBox(height: 48),
+        const Center(child: LudocaMascot(size: 130)),
+        const SizedBox(height: 10),
+        const LudocaWordmark(),
+        const SizedBox(height: 40),
         if (saved != null) ...[
           SizedBox(
             height: 52,
