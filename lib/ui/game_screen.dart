@@ -6,6 +6,7 @@ import '../engine.dart';
 import '../game/game_controller.dart';
 import '../players.dart';
 import '../game/game_setup.dart';
+import '../progress/progress.dart';
 import '../game/saved_game.dart';
 import '../game/start_roll.dart';
 import 'app_scope.dart';
@@ -58,6 +59,7 @@ GameController resumeLocalGame(
     history: saved.history,
     lastRoll: saved.lastRoll,
     lastRollBy: saved.lastRollBy,
+    captures: saved.captures,
   );
 }
 
@@ -98,6 +100,35 @@ class _GameScreenState extends State<GameScreen> {
   /// Disputa de quem começa, mostrada antes de uma partida nova.
   StartRoll? _startRoll;
 
+  /// Pontos da partida, depois que ela termina (ou null, sem pontuação).
+  MatchOutcome? _outcome;
+  bool _recorded = false;
+
+  /// Soma a partida ao progresso uma vez só, quando ela acaba (ou quando a
+  /// pessoa desiste). Só conta partida de uma pessoa contra a máquina.
+  void _recordMatch({bool resigned = false}) {
+    if (_recorded) return;
+    final progress = AppScope.maybeOf(context)?.progress;
+    final you = _setup.you;
+    if (progress == null || you == null) return;
+    final state = _controller.state;
+    if (!resigned && !state.isFinished) return;
+    _recorded = true;
+    _outcome = progress.record(
+      MatchResult.of(
+        state,
+        you,
+        captures: _controller.captures[you] ?? 0,
+        resigned: resigned,
+      ),
+    );
+  }
+
+  void _onChange() {
+    _autosave();
+    if (_controller.state.isFinished) _recordMatch();
+  }
+
   GameController _create({bool resume = false}) {
     _startRoll = null;
     if (widget.createController != null) return widget.createController!();
@@ -119,7 +150,9 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _attach(GameController controller) {
-    _controller = controller..addListener(_autosave);
+    _recorded = false;
+    _outcome = null;
+    _controller = controller..addListener(_onChange);
     _autosave();
     // Partida nova começa depois da disputa de quem começa.
     if (_startRoll == null) controller.start();
@@ -168,7 +201,8 @@ class _GameScreenState extends State<GameScreen> {
       ),
     );
     if (sure != true || !mounted) return;
-    _controller.removeListener(_autosave);
+    _controller.removeListener(_onChange);
+    _recordMatch(resigned: true);
     await widget.saves?.clear();
     if (mounted) Navigator.of(context).maybePop();
   }
@@ -176,7 +210,7 @@ class _GameScreenState extends State<GameScreen> {
   void _restart() {
     setState(() {
       _controller
-        ..removeListener(_autosave)
+        ..removeListener(_onChange)
         ..dispose();
       _attach(_create());
     });
@@ -185,7 +219,7 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void dispose() {
     _controller
-      ..removeListener(_autosave)
+      ..removeListener(_onChange)
       ..dispose();
     super.dispose();
   }
@@ -253,6 +287,7 @@ class _GameScreenState extends State<GameScreen> {
                     players: _controller.players,
                     state: _controller.state,
                     winner: _controller.winner!,
+                    outcome: _outcome,
                     onPlayAgain: _restart,
                     onMenu: () => Navigator.of(context).maybePop(),
                   ),

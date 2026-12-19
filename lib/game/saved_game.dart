@@ -13,6 +13,7 @@ class SavedGame {
     this.history = const [],
     this.lastRoll,
     this.lastRollBy,
+    this.captures = const {},
   });
 
   /// Foto da partida conduzida por [controller].
@@ -24,6 +25,7 @@ class SavedGame {
         history: controller.history.reversed.toList(),
         lastRoll: controller.lastRoll,
         lastRollBy: controller.lastRollBy,
+        captures: controller.captures,
       );
 
   final LocalGameSetup setup;
@@ -34,6 +36,9 @@ class SavedGame {
   final int? lastRoll;
   final PlayerColor? lastRollBy;
 
+  /// Capturas de cada cor até agora.
+  final Map<PlayerColor, int> captures;
+
   Map<String, Object?> toJson() => {
     'version': 1,
     'setup': setup.toJson(),
@@ -43,6 +48,7 @@ class SavedGame {
     ],
     'lastRoll': lastRoll,
     'lastRollBy': lastRollBy?.name,
+    'captures': {for (final e in captures.entries) e.key.name: e.value},
   };
 
   factory SavedGame.fromJson(Map<String, Object?> json) {
@@ -59,6 +65,10 @@ class SavedGame {
       ],
       lastRoll: json['lastRoll'] as int?,
       lastRollBy: by == null ? null : PlayerColor.values.byName(by),
+      captures: {
+        for (final e in (json['captures'] as Map? ?? const {}).entries)
+          PlayerColor.values.byName(e.key as String): e.value as int,
+      },
     );
   }
 }

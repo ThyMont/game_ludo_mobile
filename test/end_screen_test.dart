@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ludo/ui/end_screen.dart';
 import 'package:ludo/engine.dart';
 import 'package:ludo/players.dart';
+import 'package:ludo/progress/progress.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'game_screen_test.dart' show calmAnimations, usePhone;
@@ -25,14 +26,38 @@ void main() {
       expect(find.byType(CustomPaint), findsWidgets);
     });
   }
+
+  testWidgets('mostra o XP ganho e o novo nível', (tester) async {
+    usePhone(tester);
+    calmAnimations(tester);
+    const score = MatchScore(
+      placement: 100,
+      captures: 15,
+      piecesHome: 20,
+      streak: 0,
+    );
+    final outcome = MatchOutcome(
+      score: score,
+      before: LevelProgress.of(420),
+      after: LevelProgress.of(420 + score.total),
+      streak: 1,
+    );
+    await tester.pumpWidget(
+      MaterialApp(home: EndPreviewScreen(won: true, outcome: outcome)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('+135 XP'), findsOneWidget);
+    expect(find.textContaining('Novo nível: Aprendiz'), findsOneWidget);
+  });
 }
 
 /// Tela de fim montada sem jogar uma partida: Você (vermelho) contra 3
 /// máquinas, vencendo ou perdendo para o Amarelo.
 class EndPreviewScreen extends StatelessWidget {
-  const EndPreviewScreen({super.key, required this.won});
+  const EndPreviewScreen({super.key, required this.won, this.outcome});
 
   final bool won;
+  final MatchOutcome? outcome;
 
   @override
   Widget build(BuildContext context) {
@@ -68,6 +93,7 @@ class EndPreviewScreen extends StatelessWidget {
               winner: winner,
               players: players,
               state: state,
+              outcome: outcome,
               onPlayAgain: () => Navigator.of(context).maybePop(),
               onMenu: () => Navigator.of(context).maybePop(),
             ),

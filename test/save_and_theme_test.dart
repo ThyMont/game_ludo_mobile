@@ -35,6 +35,11 @@ void main() {
     await tester.tap(find.text('Desistir'));
     await tester.pumpAndSettle();
     expect(store.read('ludo.savedGame'), isNull);
+    // A desistência conta como derrota no progresso.
+    final progress = jsonDecode(store.read('ludo.progress')!) as Map;
+    expect(progress['games'], 1);
+    expect(progress['wins'], 0);
+    expect(progress['resigns'], 1);
     expect(find.text('Jogo local'), findsOneWidget);
     expect(find.text('Continuar partida'), findsNothing);
   });

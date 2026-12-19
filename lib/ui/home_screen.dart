@@ -6,6 +6,10 @@ import 'brand/logo.dart';
 import 'game_screen.dart';
 import 'local_setup_sheet.dart';
 import 'settings_sheet.dart';
+import 'stats_screen.dart';
+import 'progress_widgets.dart';
+import '../progress/progress.dart';
+import 'colors.dart';
 import 'style/style_backdrop.dart';
 
 /// Tela inicial: escolha do modo de jogo.
@@ -91,7 +95,20 @@ class _MenuDeModosState extends State<_MenuDeModos> {
         const Center(child: LudocaMascot(size: 130)),
         const SizedBox(height: 10),
         const LudocaWordmark(),
-        const SizedBox(height: 40),
+        const SizedBox(height: 18),
+        if (AppScope.of(context).progress case final progress?)
+          _LevelChip(
+            progress: progress.progress,
+            onTap: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => StatsScreen(progress: progress.progress),
+                ),
+              );
+              if (mounted) setState(() {});
+            },
+          ),
+        const SizedBox(height: 22),
         if (saved != null) ...[
           SizedBox(
             height: 52,
@@ -124,6 +141,74 @@ class _MenuDeModosState extends State<_MenuDeModos> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Nível atual na tela inicial; um toque abre as estatísticas.
+class _LevelChip extends StatelessWidget {
+  const _LevelChip({required this.progress, required this.onTap});
+
+  final PlayerProgress progress;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final level = progress.level;
+    final accent = Theme.of(context).colorScheme.primary;
+    return Center(
+      child: Semantics(
+        button: true,
+        label:
+            'Nível ${level.name}, ${level.stars} de '
+            '${LevelProgress.maxStars} estrelas, ${level.xp} XP. '
+            'Ver progresso',
+        child: ExcludeSemantics(
+          child: Material(
+            color: palette.surface.withValues(alpha: 0.9),
+            shape: StadiumBorder(
+              side: BorderSide(color: palette.gridLine.withValues(alpha: 0.7)),
+            ),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 10, 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      level.name,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: palette.ink,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    LevelStars(
+                      stars: level.stars,
+                      color: accent,
+                      empty: palette.mutedInk,
+                      size: 16,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${level.xp} XP',
+                      style: TextStyle(fontSize: 13, color: palette.mutedInk),
+                    ),
+                    Icon(
+                      Icons.chevron_right,
+                      size: 18,
+                      color: palette.mutedInk,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

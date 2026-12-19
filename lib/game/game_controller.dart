@@ -26,7 +26,9 @@ class GameController extends ChangeNotifier {
     List<HistoryEntry> history = const [],
     this._lastRoll,
     this._lastRollBy,
-  }) : players = List.unmodifiable(players),
+    Map<PlayerColor, int> captures = const {},
+  }) : _captures = {...captures},
+       players = List.unmodifiable(players),
        _dice = dice ?? Dice(),
        _state =
            initialState ?? engine.newGame([for (final p in players) p.color]) {
@@ -68,6 +70,11 @@ class GameController extends ChangeNotifier {
   int get rollCount => _rollCount;
 
   final List<HistoryEntry> _history = [];
+
+  final Map<PlayerColor, int> _captures;
+
+  /// Quantas peças cada cor capturou nesta partida (para a pontuação).
+  Map<PlayerColor, int> get captures => Map.unmodifiable(_captures);
 
   /// Jogadas mais recentes primeiro.
   List<HistoryEntry> get history => List.unmodifiable(_history.reversed);
@@ -202,6 +209,9 @@ class GameController extends ChangeNotifier {
 
   void _record(List<GameEvent> events, {int? roll}) {
     for (final event in events) {
+      if (event is PieceCaptured) {
+        _captures[event.by] = (_captures[event.by] ?? 0) + 1;
+      }
       final text = switch (event) {
         PieceMoved(:final move) when move.leavesBase =>
           'tirou $roll e saiu da base.',

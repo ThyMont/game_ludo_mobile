@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../engine.dart';
 import '../players.dart';
 import 'colors.dart';
+import '../progress/progress.dart';
+import 'progress_widgets.dart';
 import 'style/board_style.dart';
 import 'style/style_colors.dart';
 
@@ -19,7 +21,11 @@ class EndOverlay extends StatefulWidget {
     required this.state,
     required this.onPlayAgain,
     required this.onMenu,
+    this.outcome,
   });
+
+  /// Pontos ganhos e nível (null quando a partida não conta pontos).
+  final MatchOutcome? outcome;
 
   final Player winner;
   final List<Player> players;
@@ -124,6 +130,16 @@ class _EndOverlayState extends State<EndOverlay>
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 15, color: look.muted),
                     ),
+                    if (widget.outcome case final outcome?) ...[
+                      const SizedBox(height: 16),
+                      MatchXpPanel(
+                        outcome: outcome,
+                        color: buttonColor,
+                        ink: look.ink,
+                        muted: look.muted,
+                        track: look.line.withValues(alpha: 0.35),
+                      ),
+                    ],
                     const SizedBox(height: 18),
                     _Standings(
                       players: widget.players,
@@ -184,13 +200,10 @@ class _Standings extends StatelessWidget {
   Widget build(BuildContext context) {
     int home(Player p) =>
         state.pieces[p.color]!.where((x) => x == finishedProgress).length;
-    int walked(Player p) =>
-        state.pieces[p.color]!.fold(0, (sum, x) => sum + math.max(0, x));
-    final ranked = [...players]
-      ..sort((a, b) {
-        final byHome = home(b).compareTo(home(a));
-        return byHome != 0 ? byHome : walked(b).compareTo(walked(a));
-      });
+    final ranked = [
+      for (final c in standingsOf(state))
+        players.firstWhere((p) => p.color == c),
+    ];
     return Column(
       children: [
         for (var i = 0; i < ranked.length; i++)
