@@ -1,4 +1,4 @@
-// Gera o logo neutro do Ludoca (sem tema) para mídias e lojas.
+// Gera o logo neutro do V-Ludo (sem tema) para mídias e lojas.
 // Rodar com: flutter test tool/icons/render_brand_test.dart
 // Saída em branding/.
 import 'dart:io';
@@ -7,21 +7,14 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ludo/engine.dart';
+import 'package:ludo/ui/brand/logo.dart';
 import 'package:ludo/ui/brand/mascot.dart';
 import 'package:ludo/ui/colors.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _ink = Color(0xFF1B1F2A);
-const _order = [
-  PlayerColor.red,
-  PlayerColor.green,
-  PlayerColor.yellow,
-  PlayerColor.blue,
-  PlayerColor.red,
-  PlayerColor.green,
-];
 
-/// "Ludoca" nas cores clássicas, com contorno branco de adesivo.
+/// O nome nas cores clássicas, com contorno branco de adesivo.
 class _Wordmark {
   _Wordmark(double size)
     : stroke = _painter(size, outline: true),
@@ -45,7 +38,7 @@ class _Wordmark {
       fontVariations: const [FontVariation('wght', 700)],
       fontSize: size,
       height: 1,
-      color: outline ? null : (i == 0 ? _ink : _order[i].color),
+      color: outline ? null : (GameWordmark.colorOf(i)?.color ?? _ink),
       foreground: outline
           ? (Paint()
               ..style = PaintingStyle.stroke
@@ -67,8 +60,8 @@ class _Wordmark {
       textDirection: TextDirection.ltr,
       text: TextSpan(
         children: [
-          for (var i = 0; i < 6; i++)
-            TextSpan(text: 'Ludoca'[i], style: style(i)),
+          for (var i = 0; i < GameWordmark.text.length; i++)
+            TextSpan(text: GameWordmark.text[i], style: style(i)),
         ],
       ),
     )..layout();
@@ -148,12 +141,12 @@ void main() {
         ('fundo-branco', Colors.white),
         ('fundo-escuro', const Color(0xFF1B1F2A)),
       ]) {
-        await _save('ludoca-logo-vertical-$suffix', vSize, bg, vertical);
-        await _save('ludoca-logo-horizontal-$suffix', hSize, bg, horizontal);
-        await _save('ludoca-nome-$suffix', wSize, bg, wordOnly);
+        await _save('vludo-logo-vertical-$suffix', vSize, bg, vertical);
+        await _save('vludo-logo-horizontal-$suffix', hSize, bg, horizontal);
+        await _save('vludo-nome-$suffix', wSize, bg, wordOnly);
       }
       await _save(
-        'ludoca-mascote-transparente',
+        'vludo-mascote-transparente',
         const Size(1024, 1024),
         null,
         (c) => _mascot(c, Offset.zero, 1024),

@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-/// O mascote do Ludoca: um peão sorridente que pisca, segurando um dado
+/// O mascote do V-Ludo: um peão sorridente que pisca, segurando um dado
 /// com os pontos nas quatro cores, dentro de um círculo.
 ///
 /// Desenhado numa caixa de 170×170. [wink] vai de 0 (olho aberto) a 1

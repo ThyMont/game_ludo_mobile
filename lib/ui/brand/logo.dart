@@ -1,26 +1,37 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app_info.dart';
 import '../../engine.dart';
 import '../colors.dart';
 import '../style/board_style.dart';
 import '../style/style_colors.dart';
 import 'mascot.dart';
 
-/// "Ludoca" na fonte arredondada: o L na cor do texto e as outras letras
-/// nas cores dos jogadores do estilo escolhido.
-class LudocaWordmark extends StatelessWidget {
-  const LudocaWordmark({super.key, this.size = 56});
+/// O nome do jogo ("V-Ludo") na fonte arredondada: o "V-" na cor do texto,
+/// destacando o trocadilho com "veludo", e "Ludo" nas cores dos jogadores do
+/// estilo escolhido.
+class GameWordmark extends StatelessWidget {
+  const GameWordmark({super.key, this.size = 56});
 
   final double size;
 
-  static const order = [
+  /// Letras do nome, desenhadas uma a uma.
+  static const text = AppInfo.name;
+
+  static const _cycle = [
     PlayerColor.red,
     PlayerColor.green,
     PlayerColor.yellow,
     PlayerColor.blue,
-    PlayerColor.red,
-    PlayerColor.green,
   ];
+
+  /// Cor de jogador da letra [index], ou null para as letras na cor do
+  /// texto (o "V" e o hífen).
+  static PlayerColor? colorOf(int index) {
+    final start = text.indexOf('L');
+    if (start < 0 || index < start) return null;
+    return _cycle[(index - start) % _cycle.length];
+  }
 
   /// Cor do contorno de adesivo (a do círculo do mascote) e do "L".
   static (Color outline, Color first) _tones(BuildContext context) {
@@ -35,9 +46,10 @@ class LudocaWordmark extends StatelessWidget {
     int index, {
     required double size,
   }) {
-    final color = index == 0
+    final player = colorOf(index);
+    final color = player == null
         ? _tones(context).$2
-        : context.playerColor(order[index]);
+        : context.playerColor(player);
     final neon = context.boardStyle.id == BoardStyleId.neon;
     return TextStyle(
       fontFamily: 'Fredoka',
@@ -45,7 +57,7 @@ class LudocaWordmark extends StatelessWidget {
       fontSize: size,
       height: 1,
       color: color,
-      shadows: neon && index > 0
+      shadows: neon && player != null
           ? [Shadow(color: color, blurRadius: size / 4)]
           : null,
     );
@@ -78,15 +90,15 @@ class LudocaWordmark extends StatelessWidget {
   @override
   Widget build(BuildContext context) => OutlinedText(
     outline: TextSpan(
-      text: 'Ludoca',
+      text: text,
       style: outlineFor(context, size: size),
     ),
     child: Text.rich(
       TextSpan(
         children: [
-          for (var i = 0; i < 6; i++)
+          for (var i = 0; i < text.length; i++)
             TextSpan(
-              text: 'Ludoca'[i],
+              text: text[i],
               style: styleFor(context, i, size: size),
             ),
         ],
@@ -140,8 +152,8 @@ class _OutlinePainter extends CustomPainter {
 }
 
 /// O mascote parado, já piscando e com o dado.
-class LudocaMascot extends StatelessWidget {
-  const LudocaMascot({super.key, this.size = 120});
+class GameMascot extends StatelessWidget {
+  const GameMascot({super.key, this.size = 120});
 
   final double size;
 

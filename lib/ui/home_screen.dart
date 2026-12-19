@@ -94,9 +94,9 @@ class _MenuDeModosState extends State<_MenuDeModos> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Center(child: LudocaMascot(size: 130)),
+        const Center(child: GameMascot(size: 130)),
         const SizedBox(height: 10),
-        const LudocaWordmark(),
+        const GameWordmark(),
         const SizedBox(height: 18),
         if (AppScope.of(context).progress case final progress?)
           _LevelChip(

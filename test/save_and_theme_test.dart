@@ -87,7 +87,7 @@ void main() {
     final store = MemoryStore();
     await tester.pumpWidget(LudoApp(store: store));
     Brightness brightness() =>
-        Theme.of(tester.element(find.text('Ludoca'))).brightness;
+        Theme.of(tester.element(find.text('V-Ludo'))).brightness;
     expect(brightness(), Brightness.light); // sistema claro no teste
 
     await tester.tap(find.byTooltip('Configurações'));
@@ -131,9 +131,9 @@ void main() {
     );
 
     // A tela "Sobre" abre a partir das configurações.
-    await tester.ensureVisible(find.text('Sobre o Ludoca'));
+    await tester.ensureVisible(find.text('Sobre o V-Ludo'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sobre o Ludoca'));
+    await tester.tap(find.text('Sobre o V-Ludo'));
     await tester.pumpAndSettle();
     expect(find.text('Como jogar'.toUpperCase()), findsOneWidget);
     expect(find.text('Versão 0.1.0 (protótipo)'), findsOneWidget);

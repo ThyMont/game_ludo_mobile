@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'app_info.dart';
 import 'audio/music.dart';
 import 'audio/platform_sound_player.dart';
 import 'audio/sound_effects.dart';
@@ -128,7 +129,7 @@ class _LudoAppState extends State<LudoApp> {
       child: ListenableBuilder(
         listenable: _settings,
         builder: (context, _) => MaterialApp(
-          title: 'Ludoca',
+          title: AppInfo.name,
           debugShowCheckedModeBanner: false,
           theme: _theme(LudoPalette.light),
           darkTheme: _theme(LudoPalette.dark),

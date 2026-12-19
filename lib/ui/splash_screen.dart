@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../app_info.dart';
+
 import '../l10n/strings.dart';
 
 import '../engine.dart';
@@ -11,7 +13,7 @@ import 'colors.dart';
 import 'style/style_backdrop.dart';
 import 'style/style_colors.dart';
 
-/// Abertura: o mascote cai no lugar, pega o dado, pisca e o nome Ludoca
+/// Abertura: o mascote cai no lugar, pega o dado, pisca e o nome do jogo
 /// aparece letra a letra. No fim (ou com um toque) vai para [next].
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, required this.next});
@@ -81,7 +83,7 @@ class _SplashScreenState extends State<SplashScreen>
           onTap: _go,
           child: Semantics(
             excludeSemantics: true,
-            label: 'Ludoca',
+            label: AppInfo.name,
             hint: context.s.tapToContinue,
             child: Center(
               child: AnimatedBuilder(
@@ -116,7 +118,7 @@ class _SplashScreenState extends State<SplashScreen>
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          for (var i = 0; i < 6; i++)
+                          for (var i = 0; i < GameWordmark.text.length; i++)
                             Transform.scale(
                               scale: _part(
                                 0.55 + i * 0.05,
@@ -125,15 +127,15 @@ class _SplashScreenState extends State<SplashScreen>
                               ),
                               child: OutlinedText(
                                 outline: TextSpan(
-                                  text: 'Ludoca'[i],
-                                  style: LudocaWordmark.outlineFor(
+                                  text: GameWordmark.text[i],
+                                  style: GameWordmark.outlineFor(
                                     context,
                                     size: 56,
                                   ),
                                 ),
                                 child: Text(
-                                  'Ludoca'[i],
-                                  style: LudocaWordmark.styleFor(
+                                  GameWordmark.text[i],
+                                  style: GameWordmark.styleFor(
                                     context,
                                     i,
                                     size: 56,
