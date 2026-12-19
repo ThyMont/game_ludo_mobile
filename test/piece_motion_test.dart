@@ -24,7 +24,8 @@ GameState stateWith(Map<PlayerColor, List<int>> pieces) => GameState(
 class RecordingPlayer implements SoundPlayer {
   final played = <SoundEffect>[];
   @override
-  void play(SoundEffect effect, BoardStyleId style) => played.add(effect);
+  void play(SoundEffect effect, BoardStyleId style, double volume) =>
+      played.add(effect);
 
   @override
   Future<void> preload(BoardStyleId style) async {}

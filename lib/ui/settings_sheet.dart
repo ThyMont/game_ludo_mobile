@@ -96,30 +96,27 @@ class SettingsSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
                 _SectionTitle('Som', color: palette.mutedInk),
-                // Ainda não há música: a chave fica visível para marcar o
-                // lugar, mas desabilitada para não prometer o que não existe.
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  secondary: const Icon(Icons.music_note_outlined),
-                  title: const Text('Música'),
-                  subtitle: const Text('Em breve'),
-                  value: settings.music,
-                  onChanged: null,
+                const SizedBox(height: 4),
+                VolumeControl(
+                  label: 'Música',
+                  icon: Icons.music_note_outlined,
+                  mutedIcon: Icons.music_off_outlined,
+                  value: settings.musicVolume,
+                  onChanged: (v) => settings.musicVolume = v,
                 ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  secondary: const Icon(Icons.volume_up_outlined),
-                  title: const Text('Efeitos sonoros'),
-                  subtitle: const Text('Movimento das peças'),
-                  value: settings.sounds,
-                  onChanged: (on) => settings.sounds = on,
+                VolumeControl(
+                  label: 'Efeitos sonoros',
+                  icon: Icons.volume_up_outlined,
+                  mutedIcon: Icons.volume_off_outlined,
+                  value: settings.soundVolume,
+                  onChanged: (v) => settings.soundVolume = v,
                 ),
                 const SizedBox(height: 12),
                 _SectionTitle('Sobre', color: palette.mutedInk),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.info_outline),
-                  title: const Text('Sobre o Ludo'),
+                  title: Text('Sobre o ${AppInfo.name}'),
                   subtitle: const Text(
                     'Versão ${AppInfo.version}, regras e créditos',
                   ),
@@ -226,6 +223,92 @@ class _StyleOption extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           onTap: id.available ? onTap : null,
           child: card,
+        ),
+      ),
+    );
+  }
+}
+
+/// Volume de 0 a [AppSettings.maxVolume] no formato "ícone  nome  – 7 +".
+/// No zero, o ícone vira a versão riscada (sem som).
+class VolumeControl extends StatelessWidget {
+  const VolumeControl({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.mutedIcon,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final IconData icon;
+  final IconData mutedIcon;
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    const max = AppSettings.maxVolume;
+    final muted = value == 0;
+    final lower = label.toLowerCase();
+    return Semantics(
+      label: label,
+      value: muted ? 'sem som' : '$value de $max',
+      increasedValue: value < max ? '${value + 1} de $max' : null,
+      decreasedValue: value > 0
+          ? (value == 1 ? 'sem som' : '${value - 1} de $max')
+          : null,
+      onIncrease: value < max ? () => onChanged(value + 1) : null,
+      onDecrease: value > 0 ? () => onChanged(value - 1) : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            ExcludeSemantics(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 150),
+                child: Icon(
+                  muted ? mutedIcon : icon,
+                  key: ValueKey(muted),
+                  color: muted ? palette.mutedInk : palette.ink,
+                ),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: ExcludeSemantics(
+                child: Text(label, style: const TextStyle(fontSize: 16)),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Diminuir $lower',
+              onPressed: value > 0 ? () => onChanged(value - 1) : null,
+              icon: const Icon(Icons.remove),
+            ),
+            SizedBox(
+              width: 32,
+              child: ExcludeSemantics(
+                child: Text(
+                  '$value',
+                  key: ValueKey('volume-$label'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: muted ? palette.mutedInk : palette.ink,
+                  ),
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Aumentar $lower',
+              onPressed: value < max ? () => onChanged(value + 1) : null,
+              icon: const Icon(Icons.add),
+            ),
+          ],
         ),
       ),
     );

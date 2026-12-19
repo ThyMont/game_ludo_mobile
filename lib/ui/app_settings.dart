@@ -5,15 +5,42 @@ import 'style/board_style.dart';
 
 /// Preferências do app, salvas no aparelho.
 ///
-/// Música e efeitos sonoros já ficam guardados, para quando o jogo tiver sons.
+/// O volume da música e o dos efeitos vão de 0 (mudo) a [maxVolume].
 class AppSettings extends ChangeNotifier {
   AppSettings(this._store)
     : _themeMode =
           ThemeMode.values.asNameMap()[_store.read(_themeKey)] ??
           ThemeMode.system,
-      _music = _store.read(_musicKey) != 'false',
-      _sounds = _store.read(_soundsKey) != 'false',
+      _musicVolume = _readVolume(
+        _store,
+        _musicVolumeKey,
+        _musicKey,
+        defaultMusicVolume,
+      ),
+      _soundVolume = _readVolume(
+        _store,
+        _soundVolumeKey,
+        _soundsKey,
+        defaultSoundVolume,
+      ),
       _boardStyle = _availableStyle(_store.read(_styleKey));
+
+  static const maxVolume = 10;
+  static const defaultMusicVolume = 5;
+  static const defaultSoundVolume = 8;
+
+  /// Lê o volume salvo; quem só tinha a chave antiga (liga/desliga) fica
+  /// mudo se tinha desligado.
+  static int _readVolume(
+    KeyValueStore store,
+    String key,
+    String oldKey,
+    int fallback,
+  ) {
+    final saved = int.tryParse(store.read(key) ?? '');
+    if (saved != null) return saved.clamp(0, maxVolume);
+    return store.read(oldKey) == 'false' ? 0 : fallback;
+  }
 
   static BoardStyleId _availableStyle(String? name) {
     final id = BoardStyleId.values.asNameMap()[name];
@@ -23,6 +50,8 @@ class AppSettings extends ChangeNotifier {
   static const _themeKey = 'ludo.themeMode';
   static const _musicKey = 'ludo.music';
   static const _soundsKey = 'ludo.sounds';
+  static const _musicVolumeKey = 'ludo.musicVolume';
+  static const _soundVolumeKey = 'ludo.soundVolume';
   static const _styleKey = 'ludo.boardStyle';
   final KeyValueStore _store;
 
@@ -36,14 +65,19 @@ class AppSettings extends ChangeNotifier {
     _store.write(_themeKey, mode.name);
   }
 
-  bool _music;
-  bool get music => _music;
-  set music(bool on) {
-    if (on == _music) return;
-    _music = on;
+  int _musicVolume;
+
+  /// Volume da música, de 0 (sem música) a [maxVolume].
+  int get musicVolume => _musicVolume;
+  set musicVolume(int volume) {
+    final v = volume.clamp(0, maxVolume);
+    if (v == _musicVolume) return;
+    _musicVolume = v;
     notifyListeners();
-    _store.write(_musicKey, '$on');
+    _store.write(_musicVolumeKey, '$v');
   }
+
+  bool get music => _musicVolume > 0;
 
   BoardStyleId _boardStyle;
 
@@ -56,14 +90,22 @@ class AppSettings extends ChangeNotifier {
     _store.write(_styleKey, id.name);
   }
 
-  bool _sounds;
-  bool get sounds => _sounds;
-  set sounds(bool on) {
-    if (on == _sounds) return;
-    _sounds = on;
+  int _soundVolume;
+
+  /// Volume dos efeitos sonoros, de 0 (sem efeitos) a [maxVolume].
+  int get soundVolume => _soundVolume;
+  set soundVolume(int volume) {
+    final v = volume.clamp(0, maxVolume);
+    if (v == _soundVolume) return;
+    _soundVolume = v;
     notifyListeners();
-    _store.write(_soundsKey, '$on');
+    _store.write(_soundVolumeKey, '$v');
   }
+
+  bool get sounds => _soundVolume > 0;
+
+  /// Liga (no volume padrão) ou desliga os efeitos.
+  set sounds(bool on) => soundVolume = on ? defaultSoundVolume : 0;
 }
 
 extension ThemeModeLabel on ThemeMode {

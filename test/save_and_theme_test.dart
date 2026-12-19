@@ -96,15 +96,39 @@ void main() {
     expect(brightness(), Brightness.dark);
     expect(store.read('ludo.themeMode'), 'dark');
 
-    // Efeitos sonoros: ligados por padrão, desligam com um toque.
-    await tester.tap(find.text('Efeitos sonoros'));
+    // Volumes de 0 a 10: efeitos começam em 8 e a música em 5.
+    await tester.ensureVisible(find.byTooltip('Diminuir efeitos sonoros'));
     await tester.pumpAndSettle();
-    expect(store.read('ludo.sounds'), 'false');
+    await tester.tap(find.byTooltip('Diminuir efeitos sonoros'));
+    await tester.pumpAndSettle();
+    expect(store.read('ludo.soundVolume'), '7');
+    expect(find.byIcon(Icons.volume_up_outlined), findsOneWidget);
+
+    // No zero, o ícone da música fica riscado e o "–" desabilita.
+    expect(find.byIcon(Icons.music_off_outlined), findsNothing);
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(find.byTooltip('Diminuir música'));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(store.read('ludo.musicVolume'), '0');
+    expect(find.byIcon(Icons.music_off_outlined), findsOneWidget);
+    expect(
+      tester
+          .widget<IconButton>(
+            find.ancestor(
+              of: find.byIcon(Icons.remove).first,
+              matching: find.byType(IconButton),
+            ),
+          )
+          .onPressed,
+      isNull,
+    );
 
     // A tela "Sobre" abre a partir das configurações.
-    await tester.ensureVisible(find.text('Sobre o Ludo'));
+    await tester.ensureVisible(find.text('Sobre o Ludoca'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sobre o Ludo'));
+    await tester.tap(find.text('Sobre o Ludoca'));
     await tester.pumpAndSettle();
     expect(find.text('Como jogar'.toUpperCase()), findsOneWidget);
     expect(find.text('Versão 0.1.0 (protótipo)'), findsOneWidget);

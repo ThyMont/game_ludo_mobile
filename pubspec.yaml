@@ -27,6 +27,7 @@ flutter:
     - assets/sounds/wood/
     - assets/sounds/neon/
     - assets/sounds/candy/
+    - assets/music/
     - assets/fonts/Fredoka-OFL.txt
   fonts:
     # Fonte arredondada do nome Ludoca (SIL Open Font License).

@@ -59,7 +59,7 @@ void main() {
       expect(find.text(id.label), findsOneWidget);
     }
     expect(find.text('Em uso'), findsOneWidget);
-    expect(find.text('Em breve'), findsOneWidget); // só a Música
+    expect(find.text('Em breve'), findsNothing);
 
     // Cada estilo pode ser escolhido e fica guardado.
     await tester.tap(find.text('Madeira'));

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'audio/music.dart';
 import 'audio/platform_sound_player.dart';
 import 'audio/sound_effects.dart';
 import 'game/saved_game.dart';
@@ -26,9 +27,13 @@ Future<void> main() async {
     DeviceOrientation.landscapeRight,
   ]);
   // Os sons do estilo escolhido carregam enquanto a abertura aparece.
-  final sounds = createPlatformSoundPlayer();
   runApp(
-    LudoApp(store: await _openStore(), soundPlayer: sounds, showSplash: true),
+    LudoApp(
+      store: await _openStore(),
+      soundPlayer: createPlatformSoundPlayer(),
+      musicPlayer: createPlatformMusicPlayer(),
+      showSplash: true,
+    ),
   );
 }
 
@@ -47,6 +52,7 @@ class LudoApp extends StatefulWidget {
     super.key,
     this.store,
     this.soundPlayer,
+    this.musicPlayer,
     this.showSplash = false,
   });
 
@@ -59,6 +65,9 @@ class LudoApp extends StatefulWidget {
   /// Quem toca os efeitos sonoros. Sem ele, o app fica em silêncio.
   final SoundPlayer? soundPlayer;
 
+  /// Quem toca a música de fundo. Sem ele, não há música.
+  final MusicPlayer? musicPlayer;
+
   @override
   State<LudoApp> createState() => _LudoAppState();
 }
@@ -67,6 +76,24 @@ class _LudoAppState extends State<LudoApp> {
   late final KeyValueStore _store = widget.store ?? MemoryStore();
   late final AppSettings _settings = AppSettings(_store);
   late final GameSaves _saves = GameSaves(_store);
+  late final GameMusic _music = GameMusic(
+    _settings,
+    widget.musicPlayer ?? const SilentMusicPlayer(),
+  );
+
+  /// A música para quando o app sai da tela e volta junto com ele.
+  late final AppLifecycleListener _lifecycle = AppLifecycleListener(
+    onHide: () => _music.hide(),
+    onShow: () => _music.show(),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _music;
+    _lifecycle;
+  }
+
   late final SoundEffects _sounds = SoundEffects(
     _settings,
     widget.soundPlayer ?? const SilentSoundPlayer(),
@@ -81,6 +108,8 @@ class _LudoAppState extends State<LudoApp> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
+    _music.dispose();
     _sounds.dispose();
     _settings.dispose();
     super.dispose();

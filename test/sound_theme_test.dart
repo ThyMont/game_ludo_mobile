@@ -11,7 +11,7 @@ class _Recorder implements SoundPlayer {
   final preloaded = <BoardStyleId>[];
 
   @override
-  void play(SoundEffect effect, BoardStyleId style) =>
+  void play(SoundEffect effect, BoardStyleId style, double volume) =>
       played.add((effect, style));
 
   @override
