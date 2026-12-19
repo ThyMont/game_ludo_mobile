@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
 import '../storage/key_value_store.dart';
 import 'style/board_style.dart';
 
@@ -23,7 +24,10 @@ class AppSettings extends ChangeNotifier {
         _soundsKey,
         defaultSoundVolume,
       ),
-      _boardStyle = _availableStyle(_store.read(_styleKey));
+      _boardStyle = _availableStyle(_store.read(_styleKey)),
+      _language =
+          AppLanguage.values.asNameMap()[_store.read(_languageKey)] ??
+          AppLanguage.system;
 
   static const maxVolume = 10;
   static const defaultMusicVolume = 5;
@@ -53,6 +57,7 @@ class AppSettings extends ChangeNotifier {
   static const _musicVolumeKey = 'ludo.musicVolume';
   static const _soundVolumeKey = 'ludo.soundVolume';
   static const _styleKey = 'ludo.boardStyle';
+  static const _languageKey = 'ludo.language';
   final KeyValueStore _store;
 
   ThemeMode _themeMode;
@@ -90,6 +95,17 @@ class AppSettings extends ChangeNotifier {
     _store.write(_styleKey, id.name);
   }
 
+  AppLanguage _language;
+
+  /// Idioma dos textos. [AppLanguage.system] segue o celular.
+  AppLanguage get language => _language;
+  set language(AppLanguage value) {
+    if (value == _language) return;
+    _language = value;
+    notifyListeners();
+    _store.write(_languageKey, value.name);
+  }
+
   int _soundVolume;
 
   /// Volume dos efeitos sonoros, de 0 (sem efeitos) a [maxVolume].
@@ -109,12 +125,6 @@ class AppSettings extends ChangeNotifier {
 }
 
 extension ThemeModeLabel on ThemeMode {
-  String get label => switch (this) {
-    ThemeMode.system => 'Sistema',
-    ThemeMode.light => 'Claro',
-    ThemeMode.dark => 'Escuro',
-  };
-
   IconData get icon => switch (this) {
     ThemeMode.system => Icons.brightness_auto,
     ThemeMode.light => Icons.light_mode,

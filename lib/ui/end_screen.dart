@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 import '../engine.dart';
 import '../players.dart';
 import 'colors.dart';
@@ -113,7 +115,11 @@ class _EndOverlayState extends State<EndOverlay>
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      won ? 'Você venceu!' : '${widget.winner.name} venceu',
+                      won
+                          ? context.s.youWon
+                          : context.s.playerWon(
+                              context.s.playerName(widget.winner),
+                            ),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 28,
@@ -124,9 +130,7 @@ class _EndOverlayState extends State<EndOverlay>
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      won
-                          ? 'Suas 4 peças chegaram ao centro.'
-                          : 'Não foi dessa vez. Que tal a revanche?',
+                      won ? context.s.allPiecesHome : context.s.notThisTime,
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 15, color: look.muted),
                     ),
@@ -157,7 +161,9 @@ class _EndOverlayState extends State<EndOverlay>
                             you?.color ?? widget.winner.color,
                           ),
                         ),
-                        child: Text(won ? 'Jogar de novo' : 'Revanche'),
+                        child: Text(
+                          won ? context.s.playAgain : context.s.rematch,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -169,7 +175,7 @@ class _EndOverlayState extends State<EndOverlay>
                           foregroundColor: look.ink,
                           side: BorderSide(color: look.line),
                         ),
-                        child: const Text('Voltar ao menu'),
+                        child: Text(context.s.backToMenu),
                       ),
                     ),
                   ],
@@ -212,9 +218,9 @@ class _Standings extends StatelessWidget {
             child: Row(
               children: [
                 SizedBox(
-                  width: 28,
+                  width: 40,
                   child: Text(
-                    '${i + 1}º',
+                    context.s.place(i + 1),
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       color: look.muted,
@@ -232,7 +238,7 @@ class _Standings extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    ranked[i].name,
+                    context.s.playerName(ranked[i]),
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: i == 0 ? FontWeight.w700 : FontWeight.w500,
@@ -241,7 +247,7 @@ class _Standings extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '${home(ranked[i])}/4 no centro',
+                  context.s.homeCount(home(ranked[i])),
                   style: TextStyle(fontSize: 13, color: look.muted),
                 ),
               ],

@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 import '../audio/sound_effects.dart';
 import '../engine.dart';
 import 'app_scope.dart';
@@ -113,7 +115,9 @@ class _DiceViewState extends State<DiceView>
     final light = Alignment(math.cos(lightAngle), math.sin(lightAngle));
     final onTap = widget.onTap;
     return Semantics(
-      label: widget.value == null ? 'Dado' : 'Dado mostrando ${widget.value}',
+      label: widget.value == null
+          ? context.s.dice
+          : context.s.diceShowing(widget.value!),
       button: onTap != null,
       onTap: onTap,
       excludeSemantics: true,

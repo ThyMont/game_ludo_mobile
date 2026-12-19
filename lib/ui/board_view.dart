@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 import '../engine.dart';
 import '../audio/sound_effects.dart';
 import 'app_scope.dart';
@@ -792,7 +794,7 @@ class _PieceWidget extends StatelessWidget {
     if (!selectable) return IgnorePointer(child: disc);
     return Semantics(
       button: true,
-      label: 'Mover peça ${index + 1} (${color.label})',
+      label: context.s.movePiece(index + 1, context.s.colorName(color)),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => onPick(move!),

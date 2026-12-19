@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 import '../engine.dart';
 import '../game/game_setup.dart';
 import 'colors.dart';
@@ -39,9 +41,10 @@ class _LocalSetupSheetState extends State<LocalSetupSheet> {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final setup = _setup;
+    final s = context.s;
     final rivals = [
       for (final c in setup.activeColors)
-        if (c != _you) colorName(c),
+        if (c != _you) s.colorName(c),
     ];
     return SafeArea(
       child: SingleChildScrollView(
@@ -53,13 +56,16 @@ class _LocalSetupSheetState extends State<LocalSetupSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Nova partida',
+                Text(
+                  s.newGame,
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 20),
-                _Title('Sua cor', color: palette.mutedInk),
+                _Title(s.yourColor, color: palette.mutedInk),
                 const SizedBox(height: 10),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -73,7 +79,7 @@ class _LocalSetupSheetState extends State<LocalSetupSheet> {
                   ],
                 ),
                 const SizedBox(height: 22),
-                _Title('Máquinas', color: palette.mutedInk),
+                _Title(s.bots, color: palette.mutedInk),
                 const SizedBox(height: 10),
                 SegmentedButton<int>(
                   segments: [
@@ -82,7 +88,7 @@ class _LocalSetupSheetState extends State<LocalSetupSheet> {
                         value: n,
                         icon: const Icon(Icons.smart_toy_outlined),
                         label: Text('$n'),
-                        tooltip: n == 1 ? '1 máquina' : '$n máquinas',
+                        tooltip: s.botCount(n),
                       ),
                   ],
                   selected: {_opponents},
@@ -92,8 +98,8 @@ class _LocalSetupSheetState extends State<LocalSetupSheet> {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  'Você (${colorName(_you)}) contra ${_joinNames(rivals)}.\n'
-                  'Todos rolam o dado: quem tirar mais começa.',
+                  '${s.setupSummary(s.colorName(_you), rivals)}\n'
+                  '${s.everyoneRolls}',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 14, color: palette.mutedInk),
                 ),
@@ -110,7 +116,7 @@ class _LocalSetupSheetState extends State<LocalSetupSheet> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    child: const Text('Iniciar partida'),
+                    child: Text(s.startGame),
                   ),
                 ),
               ],
@@ -121,12 +127,6 @@ class _LocalSetupSheetState extends State<LocalSetupSheet> {
     );
   }
 }
-
-String _joinNames(List<String> names) => switch (names.length) {
-  0 => '',
-  1 => names.single,
-  _ => '${names.sublist(0, names.length - 1).join(', ')} e ${names.last}',
-};
 
 class _Title extends StatelessWidget {
   const _Title(this.text, {required this.color});
@@ -165,7 +165,7 @@ class _ColorOption extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: colorName(color),
+      label: context.s.colorName(color),
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,
@@ -220,7 +220,7 @@ class _ColorOption extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              colorName(color),
+              context.s.colorName(color),
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,

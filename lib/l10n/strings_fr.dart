@@ -1,0 +1,287 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../engine.dart';
+import '../ui/style/board_style.dart';
+import 'strings.dart';
+
+/// Français.
+class StringsFr extends Strings {
+  const StringsFr();
+
+  @override
+  AppLanguage get language => AppLanguage.fr;
+
+  @override
+  String get tagline => 'Ludo entre amis';
+  @override
+  String get back => 'Retour';
+  @override
+  String get backToMenu => 'Retour au menu';
+  @override
+  String get settings => 'Réglages';
+  @override
+  String get loading => 'Chargement';
+  @override
+  String get you => 'Vous';
+  @override
+  String colorName(PlayerColor color) => switch (color) {
+    PlayerColor.red => 'Rouge',
+    PlayerColor.green => 'Vert',
+    PlayerColor.yellow => 'Jaune',
+    PlayerColor.blue => 'Bleu',
+  };
+  @override
+  String joinNames(List<String> names) => names.length < 2
+      ? names.join()
+      : '${names.sublist(0, names.length - 1).join(', ')} et ${names.last}';
+
+  @override
+  String get tapToContinue => 'Touchez pour continuer';
+
+  @override
+  String get continueGame => 'Reprendre la partie';
+  @override
+  String get localGame => 'Jouer hors ligne';
+  @override
+  String get onlineSoon => 'En ligne (bientôt)';
+  @override
+  String levelSummary(String level, int stars, int maxStars, int xp) =>
+      'Niveau $level, $stars étoiles sur $maxStars, $xp XP.';
+  @override
+  String get seeProgress => 'Voir la progression';
+
+  @override
+  String levelName(int index) =>
+      const ['Débutant', 'Apprenti', 'Stratège', 'Maître', 'Légende'][index];
+
+  @override
+  String themeLabel(ThemeMode mode) => switch (mode) {
+    ThemeMode.system => 'Système',
+    ThemeMode.light => 'Clair',
+    ThemeMode.dark => 'Sombre',
+  };
+  @override
+  String styleLabel(BoardStyleId id) => switch (id) {
+    BoardStyleId.classic => 'Classique',
+    BoardStyleId.wood => 'Bois',
+    BoardStyleId.neon => 'Néon',
+    BoardStyleId.candy => 'Bonbon',
+  };
+  @override
+  String get theme => 'Thème';
+  @override
+  String get boardStyle => 'Style du plateau';
+  @override
+  String get sound => 'Son';
+  @override
+  String get music => 'Musique';
+  @override
+  String get soundEffects => 'Effets sonores';
+  @override
+  String get languageTitle => 'Langue';
+  @override
+  String get languageAuto => 'Automatique';
+  @override
+  String get about => 'À propos';
+  @override
+  String aboutApp(String name) => 'À propos de $name';
+  @override
+  String versionRulesCredits(String version) =>
+      'Version $version, règles et crédits';
+  @override
+  String get inUse => 'Utilisé';
+  @override
+  String get comingSoon => 'Bientôt';
+  @override
+  String styleSemantics(String label, {required bool available}) =>
+      'Style $label${available ? '' : ', bientôt'}';
+  @override
+  String get muted => 'muet';
+  @override
+  String volumeOf(int value, int max) => '$value sur $max';
+  @override
+  String decrease(String what) => 'Baisser ${what.toLowerCase()}';
+  @override
+  String increase(String what) => 'Monter ${what.toLowerCase()}';
+
+  @override
+  List<String> get rules => const [
+    'Chaque joueur a 4 pions. Le premier à les amener tous au centre gagne.',
+    'Un pion ne sort de sa base qu’avec un 6.',
+    'Faire un 6 permet de rejouer. Trois 6 de suite font perdre le tour.',
+    'S’arrêter sur une case avec un pion adverse le renvoie à sa base et '
+        'donne un coup de plus.',
+    'Les cases de départ et les étoiles sont sûres : personne n’y est '
+        'capturé.',
+    'Deux pions ou plus de la même couleur sur une case sont protégés.',
+    'Il faut le nombre exact pour entrer au centre. Y arriver donne aussi un '
+        'coup de plus.',
+  ];
+  @override
+  String versionPrototype(String version) => 'Version $version (prototype)';
+  @override
+  String get aboutBlurb =>
+      'Le jeu de plateau classique pour 2 à 4 joueurs. Jouez contre 1 à 3 '
+      'adversaires de l’ordinateur. Le mode en ligne arrive bientôt.';
+  @override
+  String get howToPlay => 'Comment jouer';
+  @override
+  String get credits => 'Crédits';
+  @override
+  String creditsText(String author) =>
+      'Développé par $author.\nFait avec Flutter.';
+
+  @override
+  String get newGame => 'Nouvelle partie';
+  @override
+  String get yourColor => 'Votre couleur';
+  @override
+  String get bots => 'Adversaires';
+  @override
+  String botCount(int n) => n == 1 ? '1 adversaire' : '$n adversaires';
+  @override
+  String setupSummary(String yourColor, List<String> rivals) =>
+      'Vous ($yourColor) contre ${joinNames(rivals)}.';
+  @override
+  String get everyoneRolls =>
+      'Tout le monde lance le dé : le plus haut commence.';
+  @override
+  String get startGame => 'Commencer';
+
+  @override
+  String get resignQuestion => 'Abandonner la partie ?';
+  @override
+  String get resignBody =>
+      'La partie sera terminée et ne pourra pas être reprise. '
+      'Pour une simple pause, utilisez la flèche retour.';
+  @override
+  String get keepPlaying => 'Continuer à jouer';
+  @override
+  String get resign => 'Abandonner';
+  @override
+  String get resignTooltip => 'Abandonner la partie';
+  @override
+  String get yourTurn => 'À vous';
+  @override
+  String get playing => 'Joue';
+  @override
+  String inCenter(int n) => '$n au centre';
+  @override
+  String get human => 'Personne';
+  @override
+  String get bot => 'Ordinateur';
+  @override
+  String get gameOver => 'Partie terminée';
+  @override
+  String turnOf(String name) => 'Au tour de $name…';
+  @override
+  String rolled(String who, int value, {required bool isYou}) => isYou
+      ? 'Vous avez fait $value ! Touchez un pion en surbrillance.'
+      : '$who a fait $value ! Touchez un pion en surbrillance.';
+  @override
+  String get yourTurnRoll => 'À vous : lancez le dé.';
+  @override
+  String turnOfRoll(String name) => 'Au tour de $name : lancez le dé.';
+  @override
+  String get choosePiece => 'Choisissez un pion';
+  @override
+  String get rollDice => 'Lancer le dé';
+  @override
+  String get wait => 'Patientez';
+  @override
+  String starts(String name, {required bool isYou}) =>
+      isYou ? 'Vous commencez !' : '$name commence !';
+  @override
+  String tie(List<String> names) => 'Égalité ! ${joinNames(names)} relancent.';
+  @override
+  String get whoStarts => 'Qui commence ?';
+  @override
+  String get timeUntilStart => 'Temps avant le début de la partie';
+  @override
+  String get dice => 'Dé';
+  @override
+  String diceShowing(int value) => 'Dé sur $value';
+  @override
+  String movePiece(int number, String color) =>
+      'Déplacer le pion $number (${color.toLowerCase()})';
+
+  @override
+  String get youWon => 'Vous avez gagné !';
+  @override
+  String playerWon(String name) => '$name a gagné';
+  @override
+  String get allPiecesHome => 'Vos 4 pions sont arrivés au centre.';
+  @override
+  String get notThisTime => 'Pas cette fois. Une revanche ?';
+  @override
+  String get playAgain => 'Rejouer';
+  @override
+  String get rematch => 'Revanche';
+  @override
+  String place(int n) => n == 1 ? '1er' : '${n}e';
+  @override
+  String homeCount(int n) => '$n/4 au centre';
+
+  @override
+  String get progressTitle => 'Votre progression';
+  @override
+  String get games => 'Parties';
+  @override
+  String get wins => 'Victoires';
+  @override
+  String get winRate => 'Taux de victoire';
+  @override
+  String get currentStreak => 'Série en cours';
+  @override
+  String get bestStreak => 'Meilleure série';
+  @override
+  String get captures => 'Captures';
+  @override
+  String get piecesHome => 'Pions au centre';
+  @override
+  String get resigns => 'Abandons';
+  @override
+  String get perMode => 'Par type de partie';
+  @override
+  String vsBots(int n) =>
+      n == 1 ? 'Contre 1 adversaire' : 'Contre $n adversaires';
+  @override
+  String get howToEarnXp => 'Comment gagner de l’XP';
+  @override
+  String get rulePlacement =>
+      '1re place : 100 · 2e : 50 · 3e : 25 (le dernier ne marque rien)';
+  @override
+  String ruleDuel(int xp) => 'Victoire contre 1 adversaire : $xp';
+  @override
+  String rulePerPiece(int capture, int home) =>
+      'Chaque capture : +$capture · chaque pion au centre : +$home';
+  @override
+  String get ruleStreak => 'Victoires d’affilée : +10 % chacune, jusqu’à +50 %';
+  @override
+  String get ruleResign => 'Abandonner compte comme une défaite';
+  @override
+  String get levels => 'Niveaux';
+  @override
+  String get noneYet => 'aucune pour l’instant';
+  @override
+  String winsOf(int wins, int games, int percent) =>
+      '$wins sur $games  ·  $percent %';
+  @override
+  String get maxLevel => 'Niveau maximum';
+  @override
+  String xpToLevel(int xp, String level) => 'Encore $xp XP pour $level';
+  @override
+  String xpToStar(int xp) => 'Encore $xp XP pour la prochaine étoile';
+  @override
+  String placementXp(int xp) => 'Classement +$xp';
+  @override
+  String capturesXp(int xp) => 'Captures +$xp';
+  @override
+  String piecesHomeXp(int xp) => 'Pions au centre +$xp';
+  @override
+  String streakXp(int streak, int xp) => 'Série de $streak +$xp';
+  @override
+  String newLevel(String level) => 'Nouveau niveau : $level !';
+  @override
+  String newStar(String level) => 'Nouvelle étoile en $level !';
+}

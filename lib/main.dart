@@ -6,6 +6,7 @@ import 'audio/music.dart';
 import 'audio/platform_sound_player.dart';
 import 'audio/sound_effects.dart';
 import 'game/saved_game.dart';
+import 'l10n/strings.dart';
 import 'progress/progress.dart';
 import 'storage/key_value_store.dart';
 import 'ui/app_scope.dart';
@@ -144,7 +145,10 @@ class _LudoAppState extends State<LudoApp> {
                         statusBarColor: Colors.transparent,
                         systemNavigationBarColor: palette.background,
                       ),
-              child: BoardStyleScope(settings: _settings, child: child!),
+              child: StringsScope(
+                strings: _settings.language.strings,
+                child: BoardStyleScope(settings: _settings, child: child!),
+              ),
             );
           },
           home: widget.showSplash

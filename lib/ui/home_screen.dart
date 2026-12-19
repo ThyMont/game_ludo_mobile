@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 import '../game/game_setup.dart';
 import 'app_scope.dart';
 import 'brand/logo.dart';
@@ -115,7 +117,7 @@ class _MenuDeModosState extends State<_MenuDeModos> {
             child: FilledButton.icon(
               onPressed: () => _play(GameScreen(resume: saved, saves: saves)),
               icon: const Icon(Icons.play_arrow),
-              label: const Text('Continuar partida'),
+              label: Text(context.s.continueGame),
             ),
           ),
           const SizedBox(height: 12),
@@ -125,19 +127,19 @@ class _MenuDeModosState extends State<_MenuDeModos> {
           child: saved == null
               ? FilledButton(
                   onPressed: () => _openLocal(initial),
-                  child: const Text('Jogo local'),
+                  child: Text(context.s.localGame),
                 )
               : FilledButton.tonal(
                   onPressed: () => _openLocal(initial),
-                  child: const Text('Jogo local'),
+                  child: Text(context.s.localGame),
                 ),
         ),
         const SizedBox(height: 12),
-        const SizedBox(
+        SizedBox(
           height: 52,
           child: OutlinedButton(
             onPressed: null,
-            child: Text('Online (em breve)'),
+            child: Text(context.s.onlineSoon),
           ),
         ),
       ],
@@ -157,13 +159,14 @@ class _LevelChip extends StatelessWidget {
     final palette = context.palette;
     final level = progress.level;
     final accent = Theme.of(context).colorScheme.primary;
+    final s = context.s;
+    final name = s.levelName(level.index);
     return Center(
       child: Semantics(
         button: true,
         label:
-            'Nível ${level.name}, ${level.stars} de '
-            '${LevelProgress.maxStars} estrelas, ${level.xp} XP. '
-            'Ver progresso',
+            '${s.levelSummary(name, level.stars, LevelProgress.maxStars, level.xp)} '
+            '${s.seeProgress}',
         child: ExcludeSemantics(
           child: Material(
             color: palette.surface.withValues(alpha: 0.9),
@@ -179,7 +182,7 @@ class _LevelChip extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      level.name,
+                      name,
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         color: palette.ink,

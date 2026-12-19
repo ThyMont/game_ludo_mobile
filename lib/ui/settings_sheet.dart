@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 import '../app_info.dart';
 import 'about_screen.dart';
 import 'app_scope.dart';
 import 'app_settings.dart';
 import 'colors.dart';
+import 'flag.dart';
 import 'style/board_style.dart';
 
 /// Botão de engrenagem que abre as configurações. Fica escondido quando o
@@ -17,7 +20,7 @@ class SettingsButton extends StatelessWidget {
     final scope = AppScope.maybeOf(context);
     if (scope == null) return const SizedBox.shrink();
     return IconButton(
-      tooltip: 'Configurações',
+      tooltip: context.s.settings,
       onPressed: () => showSettingsSheet(context, scope.settings),
       icon: const Icon(Icons.settings_outlined),
     );
@@ -45,6 +48,7 @@ class SettingsSheet extends StatelessWidget {
       listenable: settings,
       builder: (context, _) {
         final palette = context.palette;
+        final s = context.s;
         return SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -52,13 +56,16 @@ class SettingsSheet extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Configurações',
+                Text(
+                  s.settings,
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 20),
-                _SectionTitle('Tema', color: palette.mutedInk),
+                _SectionTitle(s.theme, color: palette.mutedInk),
                 const SizedBox(height: 8),
                 SegmentedButton<ThemeMode>(
                   segments: [
@@ -67,7 +74,7 @@ class SettingsSheet extends StatelessWidget {
                         value: mode,
                         icon: Icon(mode.icon),
                         label: Text(
-                          mode.label,
+                          s.themeLabel(mode),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -78,7 +85,7 @@ class SettingsSheet extends StatelessWidget {
                   onSelectionChanged: (s) => settings.themeMode = s.first,
                 ),
                 const SizedBox(height: 20),
-                _SectionTitle('Estilo do tabuleiro', color: palette.mutedInk),
+                _SectionTitle(s.boardStyle, color: palette.mutedInk),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -95,31 +102,38 @@ class SettingsSheet extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 20),
-                _SectionTitle('Som', color: palette.mutedInk),
+                _SectionTitle(s.sound, color: palette.mutedInk),
                 const SizedBox(height: 4),
                 VolumeControl(
-                  label: 'Música',
+                  label: s.music,
                   icon: Icons.music_note_outlined,
                   mutedIcon: Icons.music_off_outlined,
                   value: settings.musicVolume,
                   onChanged: (v) => settings.musicVolume = v,
                 ),
                 VolumeControl(
-                  label: 'Efeitos sonoros',
+                  label: s.soundEffects,
                   icon: Icons.volume_up_outlined,
                   mutedIcon: Icons.volume_off_outlined,
                   value: settings.soundVolume,
                   onChanged: (v) => settings.soundVolume = v,
                 ),
                 const SizedBox(height: 12),
-                _SectionTitle('Sobre', color: palette.mutedInk),
+                _SectionTitle(s.languageTitle, color: palette.mutedInk),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: LanguageFlag(settings.language),
+                  title: Text(languageName(s, settings.language)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _pickLanguage(context, settings),
+                ),
+                const SizedBox(height: 4),
+                _SectionTitle(s.about, color: palette.mutedInk),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.info_outline),
-                  title: Text('Sobre o ${AppInfo.name}'),
-                  subtitle: const Text(
-                    'Versão ${AppInfo.version}, regras e créditos',
-                  ),
+                  title: Text(s.aboutApp(AppInfo.name)),
+                  subtitle: Text(s.versionRulesCredits(AppInfo.version)),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () {
                     final navigator = Navigator.of(context);
@@ -196,7 +210,7 @@ class _StyleOption extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            id.label,
+            context.s.styleLabel(id),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -205,7 +219,9 @@ class _StyleOption extends StatelessWidget {
             ),
           ),
           Text(
-            id.available ? (selected ? 'Em uso' : ' ') : 'Em breve',
+            id.available
+                ? (selected ? context.s.inUse : ' ')
+                : context.s.comingSoon,
             style: TextStyle(fontSize: 11, color: palette.mutedInk),
           ),
         ],
@@ -215,7 +231,10 @@ class _StyleOption extends StatelessWidget {
       button: true,
       selected: selected,
       enabled: id.available,
-      label: 'Estilo ${id.label}${id.available ? '' : ', em breve'}',
+      label: context.s.styleSemantics(
+        context.s.styleLabel(id),
+        available: id.available,
+      ),
       excludeSemantics: true,
       child: Opacity(
         opacity: id.available ? 1 : 0.45,
@@ -252,13 +271,13 @@ class VolumeControl extends StatelessWidget {
     final palette = context.palette;
     const max = AppSettings.maxVolume;
     final muted = value == 0;
-    final lower = label.toLowerCase();
+    final s = context.s;
     return Semantics(
       label: label,
-      value: muted ? 'sem som' : '$value de $max',
-      increasedValue: value < max ? '${value + 1} de $max' : null,
+      value: muted ? s.muted : s.volumeOf(value, max),
+      increasedValue: value < max ? s.volumeOf(value + 1, max) : null,
       decreasedValue: value > 0
-          ? (value == 1 ? 'sem som' : '${value - 1} de $max')
+          ? (value == 1 ? s.muted : s.volumeOf(value - 1, max))
           : null,
       onIncrease: value < max ? () => onChanged(value + 1) : null,
       onDecrease: value > 0 ? () => onChanged(value - 1) : null,
@@ -283,7 +302,7 @@ class VolumeControl extends StatelessWidget {
               ),
             ),
             IconButton(
-              tooltip: 'Diminuir $lower',
+              tooltip: s.decrease(label),
               onPressed: value > 0 ? () => onChanged(value - 1) : null,
               icon: const Icon(Icons.remove),
             ),
@@ -304,7 +323,7 @@ class VolumeControl extends StatelessWidget {
               ),
             ),
             IconButton(
-              tooltip: 'Aumentar $lower',
+              tooltip: s.increase(label),
               onPressed: value < max ? () => onChanged(value + 1) : null,
               icon: const Icon(Icons.add),
             ),
@@ -334,3 +353,36 @@ class _SectionTitle extends StatelessWidget {
     );
   }
 }
+
+/// Nome do idioma na lista: "Automático (Português)" mostra qual o celular
+/// escolheu; os outros aparecem no próprio idioma.
+String languageName(Strings s, AppLanguage language) =>
+    language == AppLanguage.system
+    ? '${s.languageAuto} '
+          '(${AppLanguage.system.strings.language.nativeName!.split(' (').first})'
+    : language.nativeName!;
+
+Future<void> _pickLanguage(BuildContext context, AppSettings settings) =>
+    showDialog<void>(
+      context: context,
+      builder: (context) {
+        final s = context.s;
+        return SimpleDialog(
+          title: Text(s.languageTitle),
+          children: [
+            for (final language in AppLanguage.values)
+              ListTile(
+                leading: LanguageFlag(language),
+                title: Text(languageName(s, language)),
+                trailing: settings.language == language
+                    ? const Icon(Icons.check)
+                    : null,
+                onTap: () {
+                  settings.language = language;
+                  Navigator.of(context).pop();
+                },
+              ),
+          ],
+        );
+      },
+    );

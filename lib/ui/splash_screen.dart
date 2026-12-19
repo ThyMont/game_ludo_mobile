@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 import '../engine.dart';
 import 'brand/logo.dart';
 import 'brand/mascot.dart';
@@ -80,7 +82,7 @@ class _SplashScreenState extends State<SplashScreen>
           child: Semantics(
             excludeSemantics: true,
             label: 'Ludoca',
-            hint: 'Toque para continuar',
+            hint: context.s.tapToContinue,
             child: Center(
               child: AnimatedBuilder(
                 animation: _anim,
@@ -145,7 +147,7 @@ class _SplashScreenState extends State<SplashScreen>
                       Opacity(
                         opacity: _part(0.85, 1),
                         child: Text(
-                          'LUDO COM AMIGOS',
+                          context.s.tagline.toUpperCase(),
                           style: TextStyle(
                             fontFamily: 'Fredoka',
                             fontVariations: const [FontVariation('wght', 600)],

@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 import '../engine.dart';
 import '../game/game_controller.dart';
 import '../players.dart';
@@ -179,15 +181,12 @@ class _GameScreenState extends State<GameScreen> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Desistir da partida?'),
-        content: const Text(
-          'A partida será encerrada e não poderá ser continuada. '
-          'Para só pausar, use a seta de voltar.',
-        ),
+        title: Text(context.s.resignQuestion),
+        content: Text(context.s.resignBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Continuar jogando'),
+            child: Text(context.s.keepPlaying),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -195,7 +194,7 @@ class _GameScreenState extends State<GameScreen> {
               foregroundColor: Theme.of(context).colorScheme.onError,
             ),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Desistir'),
+            child: Text(context.s.resign),
           ),
         ],
       ),
@@ -248,7 +247,7 @@ class _GameScreenState extends State<GameScreen> {
                     padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
                     child: Column(
                       children: [
-                        _TopBar(title: 'Jogo local', onResign: _resign),
+                        _TopBar(title: context.s.localGame, onResign: _resign),
                         const SizedBox(height: 8),
                         _PlayersRow(
                           controller: _controller,
@@ -321,13 +320,13 @@ class _TopBar extends StatelessWidget {
         Row(
           children: [
             IconButton(
-              tooltip: 'Voltar ao menu',
+              tooltip: context.s.backToMenu,
               onPressed: () => Navigator.of(context).maybePop(),
               icon: const Icon(Icons.chevron_left),
             ),
             const Spacer(),
             IconButton(
-              tooltip: 'Desistir da partida',
+              tooltip: context.s.resignTooltip,
               onPressed: onResign,
               icon: const Icon(Icons.flag_outlined),
             ),
@@ -398,9 +397,10 @@ class _PlayerChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final s = context.s;
     final info = active
-        ? (player.name == 'Você' ? 'Sua vez' : 'Jogando')
-        : '$finished no centro';
+        ? (player.isLocalHuman ? s.yourTurn : s.playing)
+        : s.inCenter(finished);
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -432,7 +432,7 @@ class _PlayerChip extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  player.name,
+                  s.playerName(player),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -454,7 +454,7 @@ class _PlayerChip extends StatelessWidget {
             seatIcon(player.isLocalHuman ? SeatType.human : SeatType.bot),
             size: 18,
             color: palette.mutedInk,
-            semanticLabel: player.isLocalHuman ? 'Pessoa' : 'Máquina',
+            semanticLabel: player.isLocalHuman ? s.human : s.bot,
           ),
         ],
       ),
@@ -468,21 +468,23 @@ bool _singleHuman(GameController c) =>
     c.players.where((p) => p.isLocalHuman).length == 1;
 
 /// O que dizer agora: de quem é a vez e o que fazer.
-String statusText(GameController controller) {
+String statusText(Strings s, GameController controller) {
   final state = controller.state;
 
-  if (state.isFinished) return 'Fim de jogo';
+  if (state.isFinished) return s.gameOver;
   final player = controller.currentPlayer;
-  if (!player.isLocalHuman) return 'Vez do ${player.name}…';
+  final name = s.playerName(player);
+  if (!player.isLocalHuman) return s.turnOf(name);
   final single = _singleHuman(controller);
   if (controller.selectableMoves.isNotEmpty) {
-    final who = single ? 'Você' : player.name;
-    return '$who tirou ${controller.lastRoll}! Toque em uma peça destacada.';
+    return s.rolled(
+      single ? s.you : name,
+      controller.lastRoll ?? 0,
+      isYou: single,
+    );
   }
   if (controller.canRoll) {
-    return single
-        ? 'Sua vez: role o dado.'
-        : 'Vez do ${player.name}: role o dado.';
+    return single ? s.yourTurnRoll : s.turnOfRoll(name);
   }
   return '';
 }
@@ -492,16 +494,15 @@ class _StatusLine extends StatelessWidget {
 
   final GameController controller;
 
-  String get _text => statusText(controller);
-
   @override
   Widget build(BuildContext context) {
+    final text = statusText(context.s, controller);
     return Semantics(
       liveRegion: true,
       child: SizedBox(
         height: 22,
         child: Text(
-          _text,
+          text,
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 15),
         ),
@@ -529,14 +530,15 @@ class _DiceRow extends StatelessWidget {
     // que o jogo está trabalhando.
     final busy = !finished && !canRoll && controller.selectableMoves.isEmpty;
     final String label;
+    final s = context.s;
     if (controller.state.isFinished) {
-      label = 'Fim de jogo';
+      label = s.gameOver;
     } else if (controller.selectableMoves.isNotEmpty) {
-      label = 'Escolha uma peça';
+      label = s.choosePiece;
     } else if (canRoll) {
-      label = 'Rolar dado';
+      label = s.rollDice;
     } else {
-      label = 'Aguarde';
+      label = s.wait;
     }
     final dice = DiceView(
       value: controller.lastRoll,
@@ -569,7 +571,7 @@ class _DiceRow extends StatelessWidget {
                     child: CircularProgressIndicator(
                       strokeWidth: 2.5,
                       color: palette.disabledText,
-                      semanticsLabel: 'Carregando',
+                      semanticsLabel: context.s.loading,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -650,7 +652,7 @@ class _LandscapeLayout extends StatelessWidget {
 
     final corners = [for (final c in PlayerColor.values) corner(c)].nonNulls;
 
-    final text = statusText(controller);
+    final text = statusText(context.s, controller);
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
       child: Stack(
@@ -675,7 +677,7 @@ class _LandscapeLayout extends StatelessWidget {
               children: [
                 _RoundButton(
                   child: IconButton(
-                    tooltip: 'Voltar ao menu',
+                    tooltip: context.s.backToMenu,
                     onPressed: () => Navigator.of(context).maybePop(),
                     icon: const Icon(Icons.chevron_left),
                   ),
@@ -683,7 +685,7 @@ class _LandscapeLayout extends StatelessWidget {
                 const SizedBox(width: 8),
                 _RoundButton(
                   child: IconButton(
-                    tooltip: 'Desistir da partida',
+                    tooltip: context.s.resignTooltip,
                     onPressed: onResign,
                     icon: const Icon(Icons.flag_outlined),
                   ),
@@ -776,9 +778,10 @@ class _CornerChip extends StatelessWidget {
     final palette = context.palette;
     final color = context.playerColor(player.color);
     final human = player.isLocalHuman;
+    final s = context.s;
     final info = active
-        ? (player.name == 'Você' ? 'Sua vez' : 'Jogando')
-        : '$finished no centro';
+        ? (player.isLocalHuman ? s.yourTurn : s.playing)
+        : s.inCenter(finished);
     final avatar = AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       width: 42,
@@ -800,7 +803,7 @@ class _CornerChip extends StatelessWidget {
         seatIcon(human ? SeatType.human : SeatType.bot),
         size: 20,
         color: palette.ink,
-        semanticLabel: human ? 'Pessoa' : 'Máquina',
+        semanticLabel: human ? s.human : s.bot,
       ),
     );
     final texts = Column(
@@ -810,7 +813,7 @@ class _CornerChip extends StatelessWidget {
           : CrossAxisAlignment.start,
       children: [
         Text(
-          player.name,
+          s.playerName(player),
           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         ),
         Text(
@@ -891,15 +894,8 @@ class _StartRollOverlayState extends State<_StartRollOverlay>
     super.dispose();
   }
 
-  String _name(PlayerColor c) =>
-      widget.players.firstWhere((p) => p.color == c).name;
-
-  String _names(List<PlayerColor> colors) {
-    final names = [for (final c in colors) _name(c)];
-    return names.length == 1
-        ? names.single
-        : '${names.sublist(0, names.length - 1).join(', ')} e ${names.last}';
-  }
+  Player _player(PlayerColor c) =>
+      widget.players.firstWhere((p) => p.color == c);
 
   @override
   Widget build(BuildContext context) {
@@ -922,14 +918,15 @@ class _StartRollOverlayState extends State<_StartRollOverlay>
 
     final settled = ms - current * _round > _delay + 650;
     final tied = widget.roll.tiedIn(current);
+    final s = context.s;
     final String message;
     if (finished) {
-      final name = _name(winner);
-      message = name == 'Você' ? 'Você começa!' : '$name começa!';
+      final player = _player(winner);
+      message = s.starts(s.playerName(player), isYou: player.isLocalHuman);
     } else if (settled && tied.isNotEmpty) {
-      message = 'Empate! ${_names(tied)} rolam de novo.';
+      message = s.tie([for (final c in tied) s.playerName(_player(c))]);
     } else {
-      message = 'Todos rolam o dado: quem tirar mais começa.';
+      message = s.everyoneRolls;
     }
 
     Widget die(Player player) {
@@ -957,7 +954,7 @@ class _StartRollOverlayState extends State<_StartRollOverlay>
             ),
             const SizedBox(height: 8),
             Text(
-              player.name,
+              s.playerName(player),
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: win ? FontWeight.w700 : FontWeight.w500,
@@ -991,9 +988,9 @@ class _StartRollOverlayState extends State<_StartRollOverlay>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text(
-                          'Quem começa?',
-                          style: TextStyle(
+                        Text(
+                          s.whoStarts,
+                          style: const TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
                           ),
@@ -1038,7 +1035,7 @@ class _StartRollOverlayState extends State<_StartRollOverlay>
                       minHeight: 6,
                       color: color,
                       backgroundColor: palette.gridLine.withValues(alpha: 0.5),
-                      semanticsLabel: 'Tempo até a partida começar',
+                      semanticsLabel: s.timeUntilStart,
                     ),
                   ),
                 ],

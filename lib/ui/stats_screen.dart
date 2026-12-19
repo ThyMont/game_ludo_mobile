@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 import '../progress/progress.dart';
 import 'colors.dart';
 import 'progress_widgets.dart';
@@ -17,6 +19,7 @@ class StatsScreen extends StatelessWidget {
     final accent = Theme.of(context).colorScheme.primary;
     final p = progress;
     final level = p.level;
+    final s = context.s;
     return Scaffold(
       body: StyleBackdrop(
         child: SafeArea(
@@ -27,8 +30,8 @@ class StatsScreen extends StatelessWidget {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    const Text(
-                      'Seu progresso',
+                    Text(
+                      s.progressTitle,
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
@@ -37,7 +40,7 @@ class StatsScreen extends StatelessWidget {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: IconButton(
-                        tooltip: 'Voltar',
+                        tooltip: s.back,
                         onPressed: () => Navigator.of(context).maybePop(),
                         icon: const Icon(Icons.chevron_left),
                       ),
@@ -68,17 +71,17 @@ class StatsScreen extends StatelessWidget {
                             child: Wrap(
                               runSpacing: 14,
                               children: [
-                                _Stat('Partidas', '${p.games}'),
-                                _Stat('Vitórias', '${p.wins}'),
+                                _Stat(s.games, '${p.games}'),
+                                _Stat(s.wins, '${p.wins}'),
                                 _Stat(
-                                  'Aproveitamento',
+                                  s.winRate,
                                   '${(p.winRate * 100).round()}%',
                                 ),
-                                _Stat('Sequência atual', '${p.streak}'),
-                                _Stat('Melhor sequência', '${p.bestStreak}'),
-                                _Stat('Capturas', '${p.captures}'),
-                                _Stat('Peças no centro', '${p.piecesHome}'),
-                                _Stat('Desistências', '${p.resigns}'),
+                                _Stat(s.currentStreak, '${p.streak}'),
+                                _Stat(s.bestStreak, '${p.bestStreak}'),
+                                _Stat(s.captures, '${p.captures}'),
+                                _Stat(s.piecesHome, '${p.piecesHome}'),
+                                _Stat(s.resigns, '${p.resigns}'),
                               ],
                             ),
                           ),
@@ -87,12 +90,10 @@ class StatsScreen extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                _Title('Por partida'),
+                                _Title(s.perMode),
                                 for (final n in [1, 2, 3])
                                   _ModeRow(
-                                    label: n == 1
-                                        ? 'Contra 1 máquina'
-                                        : 'Contra $n máquinas',
+                                    label: s.vsBots(n),
                                     stats: p.modes[n] ?? const ModeStats(),
                                   ),
                               ],
@@ -103,28 +104,22 @@ class StatsScreen extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                _Title('Como ganhar XP'),
-                                const _Rule(
-                                  '1º lugar: 100 · 2º: 50 · 3º: 25 '
-                                  '(o último não pontua)',
+                                _Title(s.howToEarnXp),
+                                _Rule(s.rulePlacement),
+                                _Rule(s.ruleDuel(Scoring.duelWin)),
+                                _Rule(
+                                  s.rulePerPiece(
+                                    Scoring.perCapture,
+                                    Scoring.perPieceHome,
+                                  ),
                                 ),
-                                const _Rule(
-                                  'Vitória contra 1 máquina: '
-                                  '${Scoring.duelWin}',
-                                ),
-                                const _Rule(
-                                  'Cada captura: +${Scoring.perCapture} · '
-                                  'cada peça no centro: '
-                                  '+${Scoring.perPieceHome}',
-                                ),
-                                const _Rule(
-                                  'Vitórias seguidas: +10% cada, até +50%',
-                                ),
-                                const _Rule('Desistir conta como derrota'),
+                                _Rule(s.ruleStreak),
+                                _Rule(s.ruleResign),
                                 const SizedBox(height: 8),
-                                _Title('Níveis'),
-                                for (final l in LevelProgress.levels)
-                                  _Rule('${l.name}: ${l.xp} XP'),
+                                _Title(s.levels),
+                                for (final (i, l)
+                                    in LevelProgress.levels.indexed)
+                                  _Rule('${s.levelName(i)}: ${l.xp} XP'),
                               ],
                             ),
                           ),
@@ -225,9 +220,12 @@ class _ModeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final summary = stats.games == 0
-        ? 'nenhuma ainda'
-        : '${stats.wins} de ${stats.games}  ·  '
-              '${(stats.wins / stats.games * 100).round()}%';
+        ? context.s.noneYet
+        : context.s.winsOf(
+            stats.wins,
+            stats.games,
+            (stats.wins / stats.games * 100).round(),
+          );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(

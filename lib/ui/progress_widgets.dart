@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 import '../progress/progress.dart';
 
 /// Três estrelas do nível: cheias as conquistadas.
@@ -58,16 +60,17 @@ class LevelBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final calm = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final s = context.s;
+    final name = s.levelName(level.index);
     final next = level.isMax
-        ? 'Nível máximo'
+        ? s.maxLevel
         : level.nextIsLevel
-        ? 'Faltam ${level.remaining} XP para '
-              '${LevelProgress.levels[level.index + 1].name}'
-        : 'Faltam ${level.remaining} XP para a próxima estrela';
+        ? s.xpToLevel(level.remaining, s.levelName(level.index + 1))
+        : s.xpToStar(level.remaining);
     return Semantics(
       label:
-          'Nível ${level.name}, ${level.stars} de ${LevelProgress.maxStars} '
-          'estrelas, ${level.xp} XP. $next',
+          '${s.levelSummary(name, level.stars, LevelProgress.maxStars, level.xp)} '
+          '$next',
       child: ExcludeSemantics(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -75,7 +78,7 @@ class LevelBar extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  level.name,
+                  name,
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -137,12 +140,13 @@ class MatchXpPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.s;
     final s = outcome.score;
     final parts = [
-      if (s.placement > 0) 'Colocação +${s.placement}',
-      if (s.captures > 0) 'Capturas +${s.captures}',
-      if (s.piecesHome > 0) 'Peças no centro +${s.piecesHome}',
-      if (s.streak > 0) 'Sequência de ${outcome.streak} +${s.streak}',
+      if (s.placement > 0) t.placementXp(s.placement),
+      if (s.captures > 0) t.capturesXp(s.captures),
+      if (s.piecesHome > 0) t.piecesHomeXp(s.piecesHome),
+      if (s.streak > 0) t.streakXp(outcome.streak, s.streak),
     ];
     final before = outcome.before;
     final after = outcome.after;
@@ -170,8 +174,8 @@ class MatchXpPanel extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             outcome.leveledUp
-                ? 'Novo nível: ${after.name}!'
-                : 'Nova estrela em ${after.name}!',
+                ? t.newLevel(t.levelName(after.index))
+                : t.newStar(t.levelName(after.index)),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 15,

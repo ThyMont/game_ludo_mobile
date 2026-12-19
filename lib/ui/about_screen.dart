@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 import '../app_info.dart';
 import '../engine.dart';
 import 'colors.dart';
@@ -8,22 +10,11 @@ import 'colors.dart';
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
-  static const _rules = [
-    'Cada jogador tem 4 peças. Vence quem levar todas ao centro primeiro.',
-    'Uma peça só sai da base com um 6.',
-    'Tirar 6 dá direito a jogar de novo. Três 6 seguidos fazem perder a vez.',
-    'Parar numa casa com peça adversária manda essa peça de volta para a '
-        'base e dá outra jogada.',
-    'As casas de saída e as estrelas são seguras: ninguém é capturado nelas.',
-    'Duas ou mais peças da mesma cor na mesma casa ficam protegidas.',
-    'Para entrar no centro é preciso tirar o número exato. Chegar lá também '
-        'dá outra jogada.',
-  ];
-
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final muted = TextStyle(fontSize: 14, color: palette.mutedInk);
+    final s = context.s;
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -33,14 +24,17 @@ class AboutScreen extends StatelessWidget {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  const Text(
-                    'Sobre',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                  Text(
+                    s.about,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: IconButton(
-                      tooltip: 'Voltar',
+                      tooltip: s.back,
                       onPressed: () => Navigator.of(context).maybePop(),
                       icon: const Icon(Icons.chevron_left),
                     ),
@@ -65,25 +59,23 @@ class AboutScreen extends StatelessWidget {
                           style: Theme.of(context).textTheme.headlineMedium,
                         ),
                         Text(
-                          'Versão ${AppInfo.version} (protótipo)',
+                          s.versionPrototype(AppInfo.version),
                           textAlign: TextAlign.center,
                           style: muted,
                         ),
                         const SizedBox(height: 20),
-                        const Text(
-                          'O clássico jogo de tabuleiro para 2 a 4 '
-                          'jogadores. Jogue contra a máquina ou com amigos '
-                          'no mesmo aparelho. O modo online está a caminho.',
+                        Text(
+                          s.aboutBlurb,
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 15, height: 1.4),
+                          style: const TextStyle(fontSize: 15, height: 1.4),
                         ),
                         const SizedBox(height: 28),
                         _Card(
-                          title: 'Como jogar',
+                          title: s.howToPlay,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              for (final rule in _rules)
+                              for (final rule in s.rules)
                                 Padding(
                                   padding: const EdgeInsets.only(bottom: 8),
                                   child: Row(
@@ -112,10 +104,9 @@ class AboutScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         _Card(
-                          title: 'Créditos',
+                          title: s.credits,
                           child: Text(
-                            'Desenvolvido por ${AppInfo.author}.\n'
-                            'Feito com Flutter.',
+                            s.creditsText(AppInfo.author),
                             style: const TextStyle(fontSize: 14, height: 1.4),
                           ),
                         ),

@@ -1,0 +1,290 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../engine.dart';
+import '../ui/style/board_style.dart';
+import 'strings.dart';
+
+/// English. Also used when the phone's language isn't one of ours.
+class StringsEn extends Strings {
+  const StringsEn();
+
+  @override
+  AppLanguage get language => AppLanguage.en;
+
+  @override
+  String get tagline => 'Ludo with friends';
+  @override
+  String get back => 'Back';
+  @override
+  String get backToMenu => 'Back to menu';
+  @override
+  String get settings => 'Settings';
+  @override
+  String get loading => 'Loading';
+  @override
+  String get you => 'You';
+  @override
+  String colorName(PlayerColor color) => switch (color) {
+    PlayerColor.red => 'Red',
+    PlayerColor.green => 'Green',
+    PlayerColor.yellow => 'Yellow',
+    PlayerColor.blue => 'Blue',
+  };
+  @override
+  String joinNames(List<String> names) => names.length < 2
+      ? names.join()
+      : '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
+
+  @override
+  String get tapToContinue => 'Tap to continue';
+
+  @override
+  String get continueGame => 'Continue game';
+  @override
+  String get localGame => 'Play offline';
+  @override
+  String get onlineSoon => 'Online (coming soon)';
+  @override
+  String levelSummary(String level, int stars, int maxStars, int xp) =>
+      'Level $level, $stars of $maxStars stars, $xp XP.';
+  @override
+  String get seeProgress => 'See progress';
+
+  @override
+  String levelName(int index) =>
+      const ['Beginner', 'Apprentice', 'Strategist', 'Master', 'Legend'][index];
+
+  @override
+  String themeLabel(ThemeMode mode) => switch (mode) {
+    ThemeMode.system => 'System',
+    ThemeMode.light => 'Light',
+    ThemeMode.dark => 'Dark',
+  };
+  @override
+  String styleLabel(BoardStyleId id) => switch (id) {
+    BoardStyleId.classic => 'Classic',
+    BoardStyleId.wood => 'Wood',
+    BoardStyleId.neon => 'Neon',
+    BoardStyleId.candy => 'Candy',
+  };
+  @override
+  String get theme => 'Theme';
+  @override
+  String get boardStyle => 'Board style';
+  @override
+  String get sound => 'Sound';
+  @override
+  String get music => 'Music';
+  @override
+  String get soundEffects => 'Sound effects';
+  @override
+  String get languageTitle => 'Language';
+  @override
+  String get languageAuto => 'Automatic';
+  @override
+  String get about => 'About';
+  @override
+  String aboutApp(String name) => 'About $name';
+  @override
+  String versionRulesCredits(String version) =>
+      'Version $version, rules and credits';
+  @override
+  String get inUse => 'In use';
+  @override
+  String get comingSoon => 'Coming soon';
+  @override
+  String styleSemantics(String label, {required bool available}) =>
+      '$label style${available ? '' : ', coming soon'}';
+  @override
+  String get muted => 'muted';
+  @override
+  String volumeOf(int value, int max) => '$value of $max';
+  @override
+  String decrease(String what) => 'Lower ${what.toLowerCase()}';
+  @override
+  String increase(String what) => 'Raise ${what.toLowerCase()}';
+
+  @override
+  List<String> get rules => const [
+    'Each player has 4 pieces. The first to bring all of them to the center '
+        'wins.',
+    'A piece only leaves its base with a 6.',
+    'Rolling a 6 gives you another turn. Three 6s in a row lose the turn.',
+    'Landing on an opponent sends that piece back to its base and gives you '
+        'another turn.',
+    'Starting squares and stars are safe: nobody can be captured there.',
+    'Two or more pieces of the same color on one square are protected.',
+    'You need the exact number to enter the center. Getting there also gives '
+        'you another turn.',
+  ];
+  @override
+  String versionPrototype(String version) => 'Version $version (prototype)';
+  @override
+  String get aboutBlurb =>
+      'The classic board game for 2 to 4 players. Play against 1 to 3 '
+      'computer opponents. Online mode is on the way.';
+  @override
+  String get howToPlay => 'How to play';
+  @override
+  String get credits => 'Credits';
+  @override
+  String creditsText(String author) =>
+      'Developed by $author.\nMade with Flutter.';
+
+  @override
+  String get newGame => 'New game';
+  @override
+  String get yourColor => 'Your color';
+  @override
+  String get bots => 'Opponents';
+  @override
+  String botCount(int n) => n == 1 ? '1 opponent' : '$n opponents';
+  @override
+  String setupSummary(String yourColor, List<String> rivals) =>
+      'You ($yourColor) against ${joinNames(rivals)}.';
+  @override
+  String get everyoneRolls => 'Everyone rolls: the highest roll starts.';
+  @override
+  String get startGame => 'Start game';
+
+  @override
+  String get resignQuestion => 'Give up this game?';
+  @override
+  String get resignBody =>
+      'The game will end and can’t be resumed. '
+      'To just pause, use the back arrow.';
+  @override
+  String get keepPlaying => 'Keep playing';
+  @override
+  String get resign => 'Give up';
+  @override
+  String get resignTooltip => 'Give up this game';
+  @override
+  String get yourTurn => 'Your turn';
+  @override
+  String get playing => 'Playing';
+  @override
+  String inCenter(int n) => '$n in the center';
+  @override
+  String get human => 'Person';
+  @override
+  String get bot => 'Computer';
+  @override
+  String get gameOver => 'Game over';
+  @override
+  String turnOf(String name) => '$name’s turn…';
+  @override
+  String rolled(String who, int value, {required bool isYou}) =>
+      '$who rolled $value! Tap a highlighted piece.';
+  @override
+  String get yourTurnRoll => 'Your turn: roll the die.';
+  @override
+  String turnOfRoll(String name) => '$name’s turn: roll the die.';
+  @override
+  String get choosePiece => 'Choose a piece';
+  @override
+  String get rollDice => 'Roll';
+  @override
+  String get wait => 'Wait';
+  @override
+  String starts(String name, {required bool isYou}) =>
+      isYou ? 'You start!' : '$name starts!';
+  @override
+  String tie(List<String> names) => 'Tie! ${joinNames(names)} roll again.';
+  @override
+  String get whoStarts => 'Who starts?';
+  @override
+  String get timeUntilStart => 'Time until the game starts';
+  @override
+  String get dice => 'Die';
+  @override
+  String diceShowing(int value) => 'Die showing $value';
+  @override
+  String movePiece(int number, String color) =>
+      'Move piece $number (${color.toLowerCase()})';
+
+  @override
+  String get youWon => 'You won!';
+  @override
+  String playerWon(String name) => '$name won';
+  @override
+  String get allPiecesHome => 'All 4 of your pieces reached the center.';
+  @override
+  String get notThisTime => 'Not this time. How about a rematch?';
+  @override
+  String get playAgain => 'Play again';
+  @override
+  String get rematch => 'Rematch';
+  @override
+  String place(int n) => switch (n) {
+    1 => '1st',
+    2 => '2nd',
+    3 => '3rd',
+    _ => '${n}th',
+  };
+  @override
+  String homeCount(int n) => '$n/4 in the center';
+
+  @override
+  String get progressTitle => 'Your progress';
+  @override
+  String get games => 'Games';
+  @override
+  String get wins => 'Wins';
+  @override
+  String get winRate => 'Win rate';
+  @override
+  String get currentStreak => 'Current streak';
+  @override
+  String get bestStreak => 'Best streak';
+  @override
+  String get captures => 'Captures';
+  @override
+  String get piecesHome => 'Pieces home';
+  @override
+  String get resigns => 'Given up';
+  @override
+  String get perMode => 'By game type';
+  @override
+  String vsBots(int n) =>
+      n == 1 ? 'Against 1 opponent' : 'Against $n opponents';
+  @override
+  String get howToEarnXp => 'How to earn XP';
+  @override
+  String get rulePlacement =>
+      '1st place: 100 · 2nd: 50 · 3rd: 25 (last place scores nothing)';
+  @override
+  String ruleDuel(int xp) => 'Win against 1 opponent: $xp';
+  @override
+  String rulePerPiece(int capture, int home) =>
+      'Each capture: +$capture · each piece home: +$home';
+  @override
+  String get ruleStreak => 'Winning streak: +10% per win, up to +50%';
+  @override
+  String get ruleResign => 'Giving up counts as a loss';
+  @override
+  String get levels => 'Levels';
+  @override
+  String get noneYet => 'none yet';
+  @override
+  String winsOf(int wins, int games, int percent) =>
+      '$wins of $games  ·  $percent%';
+  @override
+  String get maxLevel => 'Top level';
+  @override
+  String xpToLevel(int xp, String level) => '$xp XP to $level';
+  @override
+  String xpToStar(int xp) => '$xp XP to the next star';
+  @override
+  String placementXp(int xp) => 'Placement +$xp';
+  @override
+  String capturesXp(int xp) => 'Captures +$xp';
+  @override
+  String piecesHomeXp(int xp) => 'Pieces home +$xp';
+  @override
+  String streakXp(int streak, int xp) => 'Streak of $streak +$xp';
+  @override
+  String newLevel(String level) => 'New level: $level!';
+  @override
+  String newStar(String level) => 'New star in $level!';
+}
