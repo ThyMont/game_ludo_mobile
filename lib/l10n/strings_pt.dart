@@ -281,4 +281,27 @@ class StringsPt extends Strings {
   String newLevel(String level) => 'Novo nível: $level!';
   @override
   String newStar(String level) => 'Nova estrela em $level!';
+
+  // Perfil
+  @override
+  String get profileTitle => 'Perfil';
+  @override
+  String get editProfile => 'Editar perfil';
+  @override
+  String get nickname => 'Apelido';
+  @override
+  String get nicknameHint => 'Como você quer ser chamado';
+  @override
+  String get avatarColor => 'Cor do mascote';
+  @override
+  String get save => 'Salvar';
+  @override
+  String get cancel => 'Cancelar';
+  @override
+  String get defaultPlayer => 'Jogador';
+  @override
+  String get backupTitle => 'Backup na nuvem';
+  @override
+  String get backupBody =>
+      'Para não perder o progresso ao trocar de celular, o perfil vai poder ser ligado a uma conta.';
 }

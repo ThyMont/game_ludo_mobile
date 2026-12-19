@@ -153,9 +153,12 @@ class _OutlinePainter extends CustomPainter {
 
 /// O mascote parado, já piscando e com o dado.
 class GameMascot extends StatelessWidget {
-  const GameMascot({super.key, this.size = 120});
+  const GameMascot({super.key, this.size = 120, this.color = PlayerColor.red});
 
   final double size;
+
+  /// Cor do peão (a do perfil; vermelho no logo).
+  final PlayerColor color;
 
   @override
   Widget build(BuildContext context) {
@@ -163,7 +166,7 @@ class GameMascot extends StatelessWidget {
       dimension: size,
       child: CustomPaint(
         painter: MascotPainter(
-          color: context.playerColor(PlayerColor.red),
+          color: context.playerColor(color),
           diceColors: [
             for (final c in PlayerColor.values) context.playerColor(c),
           ],

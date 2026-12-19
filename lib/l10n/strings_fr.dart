@@ -284,4 +284,27 @@ class StringsFr extends Strings {
   String newLevel(String level) => 'Nouveau niveau : $level !';
   @override
   String newStar(String level) => 'Nouvelle étoile en $level !';
+
+  // Perfil
+  @override
+  String get profileTitle => 'Profil';
+  @override
+  String get editProfile => 'Modifier le profil';
+  @override
+  String get nickname => 'Pseudo';
+  @override
+  String get nicknameHint => 'Comment veux-tu être appelé';
+  @override
+  String get avatarColor => 'Couleur de la mascotte';
+  @override
+  String get save => 'Enregistrer';
+  @override
+  String get cancel => 'Annuler';
+  @override
+  String get defaultPlayer => 'Joueur';
+  @override
+  String get backupTitle => 'Sauvegarde en ligne';
+  @override
+  String get backupBody =>
+      'Pour ne jamais perdre ta progression en changeant de téléphone, ton profil pourra être lié à un compte.';
 }

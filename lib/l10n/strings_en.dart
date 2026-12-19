@@ -287,4 +287,27 @@ class StringsEn extends Strings {
   String newLevel(String level) => 'New level: $level!';
   @override
   String newStar(String level) => 'New star in $level!';
+
+  // Perfil
+  @override
+  String get profileTitle => 'Profile';
+  @override
+  String get editProfile => 'Edit profile';
+  @override
+  String get nickname => 'Nickname';
+  @override
+  String get nicknameHint => 'What should we call you';
+  @override
+  String get avatarColor => 'Mascot color';
+  @override
+  String get save => 'Save';
+  @override
+  String get cancel => 'Cancel';
+  @override
+  String get defaultPlayer => 'Player';
+  @override
+  String get backupTitle => 'Cloud backup';
+  @override
+  String get backupBody =>
+      'So you never lose your progress when you change phones, your profile will be linkable to an account.';
 }

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ludo/engine.dart';
 import 'package:ludo/main.dart';
 import 'package:ludo/ui/app_scope.dart';
+import 'package:ludo/ui/brand/logo.dart';
 import 'package:ludo/ui/brand/mascot.dart';
 import 'package:ludo/ui/style/board_style.dart';
 import 'package:ludo/ui/home_screen.dart';
@@ -18,8 +19,14 @@ void main() {
 
   testWidgets('trocar o estilo muda o logo na hora', (tester) async {
     await tester.pumpWidget(const LudoApp());
+    // O mascote grande do logo (o pequeno é o do perfil, no chip).
     MascotPainter mascote() => tester
-        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .widgetList<CustomPaint>(
+          find.descendant(
+            of: find.byWidgetPredicate((w) => w is GameMascot && w.size > 100),
+            matching: find.byType(CustomPaint),
+          ),
+        )
         .map((w) => w.painter)
         .whereType<MascotPainter>()
         .single;

@@ -9,7 +9,9 @@ import 'game_screen.dart';
 import 'local_setup_sheet.dart';
 import 'settings_sheet.dart';
 import 'stats_screen.dart';
+import 'profile_widgets.dart';
 import 'progress_widgets.dart';
+import '../progress/profile.dart';
 import '../progress/progress.dart';
 import 'colors.dart';
 import 'style/style_backdrop.dart';
@@ -101,6 +103,7 @@ class _MenuDeModosState extends State<_MenuDeModos> {
         if (AppScope.of(context).progress case final progress?)
           _LevelChip(
             progress: progress.progress,
+            profile: AppScope.of(context).profile,
             onTap: () async {
               await Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -149,13 +152,23 @@ class _MenuDeModosState extends State<_MenuDeModos> {
 
 /// Nível atual na tela inicial; um toque abre as estatísticas.
 class _LevelChip extends StatelessWidget {
-  const _LevelChip({required this.progress, required this.onTap});
+  const _LevelChip({required this.progress, required this.onTap, this.profile});
 
   final PlayerProgress progress;
+  final ProfileStore? profile;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final store = profile;
+    if (store == null) return _build(context, null);
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) => _build(context, store.profile),
+    );
+  }
+
+  Widget _build(BuildContext context, PlayerProfile? me) {
     final palette = context.palette;
     final level = progress.level;
     final accent = Theme.of(context).colorScheme.primary;
@@ -165,6 +178,7 @@ class _LevelChip extends StatelessWidget {
       child: Semantics(
         button: true,
         label:
+            '${me == null ? '' : '${displayName(s, me)}. '}'
             '${s.levelSummary(name, level.stars, LevelProgress.maxStars, level.xp)} '
             '${s.seeProgress}',
         child: ExcludeSemantics(
@@ -177,10 +191,31 @@ class _LevelChip extends StatelessWidget {
               customBorder: const StadiumBorder(),
               onTap: onTap,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 10, 8),
+                padding: EdgeInsets.fromLTRB(me == null ? 16 : 6, 6, 10, 6),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (me != null) ...[
+                      ProfileAvatar(color: me.avatar, size: 32),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          displayName(s, me),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: palette.ink,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 18,
+                        margin: const EdgeInsets.symmetric(horizontal: 8),
+                        color: palette.gridLine,
+                      ),
+                    ],
                     Text(
                       name,
                       style: TextStyle(
@@ -195,11 +230,13 @@ class _LevelChip extends StatelessWidget {
                       empty: palette.mutedInk,
                       size: 16,
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${level.xp} XP',
-                      style: TextStyle(fontSize: 13, color: palette.mutedInk),
-                    ),
+                    if (me == null) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        '${level.xp} XP',
+                        style: TextStyle(fontSize: 13, color: palette.mutedInk),
+                      ),
+                    ],
                     Icon(
                       Icons.chevron_right,
                       size: 18,

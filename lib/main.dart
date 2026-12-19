@@ -8,6 +8,7 @@ import 'audio/platform_sound_player.dart';
 import 'audio/sound_effects.dart';
 import 'game/saved_game.dart';
 import 'l10n/strings.dart';
+import 'progress/profile.dart';
 import 'progress/progress.dart';
 import 'storage/key_value_store.dart';
 import 'ui/app_scope.dart';
@@ -80,6 +81,7 @@ class _LudoAppState extends State<LudoApp> {
   late final AppSettings _settings = AppSettings(_store);
   late final GameSaves _saves = GameSaves(_store);
   late final ProgressStore _progress = ProgressStore(_store);
+  late final ProfileStore _profile = ProfileStore(_store);
   late final GameMusic _music = GameMusic(
     _settings,
     widget.musicPlayer ?? const SilentMusicPlayer(),
@@ -115,6 +117,7 @@ class _LudoAppState extends State<LudoApp> {
     _lifecycle.dispose();
     _music.dispose();
     _sounds.dispose();
+    _profile.dispose();
     _settings.dispose();
     super.dispose();
   }
@@ -126,6 +129,7 @@ class _LudoAppState extends State<LudoApp> {
       saves: _saves,
       sounds: _sounds,
       progress: _progress,
+      profile: _profile,
       child: ListenableBuilder(
         listenable: _settings,
         builder: (context, _) => MaterialApp(

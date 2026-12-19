@@ -289,4 +289,27 @@ class StringsEs extends Strings {
   String newLevel(String level) => '¡Nuevo nivel: $level!';
   @override
   String newStar(String level) => '¡Nueva estrella en $level!';
+
+  // Perfil
+  @override
+  String get profileTitle => 'Perfil';
+  @override
+  String get editProfile => 'Editar perfil';
+  @override
+  String get nickname => 'Apodo';
+  @override
+  String get nicknameHint => 'Cómo quieres que te llamen';
+  @override
+  String get avatarColor => 'Color de la mascota';
+  @override
+  String get save => 'Guardar';
+  @override
+  String get cancel => 'Cancelar';
+  @override
+  String get defaultPlayer => 'Jugador';
+  @override
+  String get backupTitle => 'Copia en la nube';
+  @override
+  String get backupBody =>
+      'Para no perder tu progreso al cambiar de móvil, podrás vincular el perfil a una cuenta.';
 }

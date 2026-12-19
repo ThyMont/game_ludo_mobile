@@ -188,6 +188,18 @@ abstract class Strings {
   String streakXp(int streak, int xp);
   String newLevel(String level);
   String newStar(String level);
+
+  // Perfil
+  String get profileTitle;
+  String get editProfile;
+  String get nickname;
+  String get nicknameHint;
+  String get avatarColor;
+  String get save;
+  String get cancel;
+  String get defaultPlayer;
+  String get backupTitle;
+  String get backupBody;
 }
 
 /// Os textos no idioma escolhido, para as telas.

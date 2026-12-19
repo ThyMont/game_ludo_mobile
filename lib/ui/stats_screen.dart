@@ -2,12 +2,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
 
+import '../progress/profile.dart';
 import '../progress/progress.dart';
+import 'app_scope.dart';
 import 'colors.dart';
+import 'profile_widgets.dart';
 import 'progress_widgets.dart';
 import 'style/style_backdrop.dart';
 
-/// Nível atual e estatísticas das partidas contra a máquina.
+/// Perfil: apelido e mascote, nível atual e estatísticas das partidas.
 class StatsScreen extends StatelessWidget {
   const StatsScreen({super.key, required this.progress});
 
@@ -31,7 +34,7 @@ class StatsScreen extends StatelessWidget {
                   alignment: Alignment.center,
                   children: [
                     Text(
-                      s.progressTitle,
+                      s.profileTitle,
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
@@ -57,6 +60,11 @@ class StatsScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (AppScope.maybeOf(context)?.profile
+                              case final store?) ...[
+                            _ProfileHeader(store: store),
+                            const SizedBox(height: 12),
+                          ],
                           _Card(
                             child: LevelBar(
                               level: level,
@@ -120,6 +128,41 @@ class StatsScreen extends StatelessWidget {
                                 for (final (i, l)
                                     in LevelProgress.levels.indexed)
                                   _Rule('${s.levelName(i)}: ${l.xp} XP'),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          _Card(
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.cloud_outlined,
+                                  color: palette.mutedInk,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '${s.backupTitle} · ${s.comingSoon}',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          color: palette.ink,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        s.backupBody,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: palette.mutedInk,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -252,4 +295,48 @@ class _Rule extends StatelessWidget {
       style: TextStyle(fontSize: 14, color: context.palette.ink),
     ),
   );
+}
+
+/// Mascote, apelido e botão de editar, no topo do perfil.
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader({required this.store});
+
+  final ProfileStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final s = context.s;
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        final profile = store.profile;
+        return _Card(
+          child: Row(
+            children: [
+              ProfileAvatar(color: profile.avatar, size: 72),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  displayName(s, profile),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: palette.ink,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: s.editProfile,
+                onPressed: () => showEditProfile(context, store),
+                icon: const Icon(Icons.edit_outlined),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }

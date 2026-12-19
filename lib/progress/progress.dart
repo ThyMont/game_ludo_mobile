@@ -378,6 +378,12 @@ class ProgressStore {
     }
   }
 
+  /// Troca todo o progresso (ao restaurar um backup).
+  void replace(PlayerProgress progress) {
+    _progress = progress;
+    _store.write(_key, jsonEncode(progress.toJson()));
+  }
+
   /// Soma a partida ao progresso e salva.
   MatchOutcome record(MatchResult result, {DateTime? at}) {
     final before = _progress;
