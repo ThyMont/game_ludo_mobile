@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../engine.dart';
 import '../ui/style/board_style.dart';
 import 'strings.dart';
+import '../ui/app_settings.dart' show TextSize;
 
 /// Français.
 class StringsFr extends Strings {
@@ -54,6 +55,14 @@ class StringsFr extends Strings {
   String levelName(int index) =>
       const ['Débutant', 'Apprenti', 'Stratège', 'Maître', 'Légende'][index];
 
+  @override
+  String get textSizeTitle => 'Taille du texte';
+  @override
+  String textSizeLabel(TextSize size) => switch (size) {
+    TextSize.small => 'Petit',
+    TextSize.medium => 'Moyen',
+    TextSize.large => 'Grand',
+  };
   @override
   String themeLabel(ThemeMode mode) => switch (mode) {
     ThemeMode.system => 'Système',

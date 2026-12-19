@@ -6,6 +6,7 @@ import '../colors.dart';
 import '../style/board_style.dart';
 import '../style/style_colors.dart';
 import 'mascot.dart';
+import '../fonts.dart';
 
 /// O nome do jogo ("V-Ludo") na fonte arredondada: o "V-" na cor do texto,
 /// destacando o trocadilho com "veludo", e "Ludo" nas cores dos jogadores do
@@ -52,7 +53,7 @@ class GameWordmark extends StatelessWidget {
         : context.playerColor(player);
     final neon = context.boardStyle.id == BoardStyleId.neon;
     return TextStyle(
-      fontFamily: 'Fredoka',
+      fontFamily: AppFonts.title,
       fontVariations: const [FontVariation('wght', 700)],
       fontSize: size,
       height: 1,
@@ -68,7 +69,7 @@ class GameWordmark extends StatelessWidget {
   static TextStyle outlineFor(BuildContext context, {required double size}) {
     final r = size * 0.04;
     return TextStyle(
-      fontFamily: 'Fredoka',
+      fontFamily: AppFonts.title,
       fontVariations: const [FontVariation('wght', 700)],
       fontSize: size,
       height: 1,

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../engine.dart';
 import '../ui/style/board_style.dart';
 import 'strings.dart';
+import '../ui/app_settings.dart' show TextSize;
 
 /// Español.
 class StringsEs extends Strings {
@@ -59,6 +60,14 @@ class StringsEs extends Strings {
     'Leyenda',
   ][index];
 
+  @override
+  String get textSizeTitle => 'Tamaño del texto';
+  @override
+  String textSizeLabel(TextSize size) => switch (size) {
+    TextSize.small => 'Pequeño',
+    TextSize.medium => 'Mediano',
+    TextSize.large => 'Grande',
+  };
   @override
   String themeLabel(ThemeMode mode) => switch (mode) {
     ThemeMode.system => 'Sistema',

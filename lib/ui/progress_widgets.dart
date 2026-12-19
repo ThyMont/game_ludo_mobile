@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/strings.dart';
 
 import '../progress/progress.dart';
+import 'fonts.dart';
 
 /// Três estrelas do nível: cheias as conquistadas.
 class LevelStars extends StatelessWidget {
@@ -159,6 +160,7 @@ class MatchXpPanel extends StatelessWidget {
           '+${s.total} XP',
           textAlign: TextAlign.center,
           style: TextStyle(
+            fontFamily: AppFonts.title,
             fontSize: 22,
             fontWeight: FontWeight.w800,
             color: color,

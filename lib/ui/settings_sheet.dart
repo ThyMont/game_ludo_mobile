@@ -9,6 +9,7 @@ import 'app_settings.dart';
 import 'colors.dart';
 import 'flag.dart';
 import 'style/board_style.dart';
+import 'fonts.dart';
 
 /// Botão de engrenagem que abre as configurações. Fica escondido quando o
 /// app não tem configurações disponíveis (ex.: telas isoladas nos testes).
@@ -60,6 +61,7 @@ class SettingsSheet extends StatelessWidget {
                   s.settings,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
+                    fontFamily: AppFonts.title,
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                   ),
@@ -83,6 +85,34 @@ class SettingsSheet extends StatelessWidget {
                   selected: {settings.themeMode},
                   showSelectedIcon: false,
                   onSelectionChanged: (s) => settings.themeMode = s.first,
+                ),
+                const SizedBox(height: 20),
+                _SectionTitle(s.textSizeTitle, color: palette.mutedInk),
+                const SizedBox(height: 8),
+                SegmentedButton<TextSize>(
+                  segments: [
+                    for (final size in TextSize.values)
+                      ButtonSegment(
+                        value: size,
+                        icon: Text(
+                          'A',
+                          textScaler: TextScaler.noScaling,
+                          style: TextStyle(
+                            fontFamily: AppFonts.title,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12 + 4.0 * size.index,
+                          ),
+                        ),
+                        label: Text(
+                          s.textSizeLabel(size),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  selected: {settings.textSize},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (s) => settings.textSize = s.first,
                 ),
                 const SizedBox(height: 20),
                 _SectionTitle(s.boardStyle, color: palette.mutedInk),
@@ -314,6 +344,7 @@ class VolumeControl extends StatelessWidget {
                   key: ValueKey('volume-$label'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
+                    fontFamily: AppFonts.title,
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                     fontFeatures: const [FontFeature.tabularFigures()],

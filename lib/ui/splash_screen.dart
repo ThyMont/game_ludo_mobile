@@ -12,6 +12,7 @@ import 'brand/mascot.dart';
 import 'colors.dart';
 import 'style/style_backdrop.dart';
 import 'style/style_colors.dart';
+import 'fonts.dart';
 
 /// Abertura: o mascote cai no lugar, pega o dado, pisca e o nome do jogo
 /// aparece letra a letra. No fim (ou com um toque) vai para [next].
@@ -151,7 +152,7 @@ class _SplashScreenState extends State<SplashScreen>
                         child: Text(
                           context.s.tagline.toUpperCase(),
                           style: TextStyle(
-                            fontFamily: 'Fredoka',
+                            fontFamily: AppFonts.title,
                             fontVariations: const [FontVariation('wght', 600)],
                             fontSize: 14,
                             letterSpacing: 4,

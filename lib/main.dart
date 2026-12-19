@@ -15,6 +15,7 @@ import 'ui/app_scope.dart';
 import 'ui/app_settings.dart';
 import 'ui/style/style_colors.dart';
 import 'ui/colors.dart';
+import 'ui/fonts.dart';
 import 'ui/home_screen.dart';
 import 'ui/splash_screen.dart';
 
@@ -23,6 +24,8 @@ Future<void> main() async {
   LicenseRegistry.addLicense(() async* {
     final ofl = await rootBundle.loadString('assets/fonts/Fredoka-OFL.txt');
     yield LicenseEntryWithLineBreaks(['Fredoka'], ofl);
+    final nunito = await rootBundle.loadString('assets/fonts/Nunito-OFL.txt');
+    yield LicenseEntryWithLineBreaks(['Nunito'], nunito);
   });
   // Protótipo só em retrato: o tabuleiro precisa da largura toda.
   SystemChrome.setPreferredOrientations([
@@ -105,12 +108,30 @@ class _LudoAppState extends State<LudoApp> {
     widget.soundPlayer ?? const SilentSoundPlayer(),
   );
 
-  static ThemeData _theme(LudoPalette palette) => ThemeData(
-    brightness: palette.brightness,
-    colorSchemeSeed: Colors.indigo,
-    scaffoldBackgroundColor: palette.background,
-    extensions: [palette],
-  );
+  static ThemeData _theme(LudoPalette palette) {
+    final base = ThemeData(
+      brightness: palette.brightness,
+      colorSchemeSeed: Colors.indigo,
+      scaffoldBackgroundColor: palette.background,
+      fontFamily: AppFonts.body,
+      extensions: [palette],
+    );
+    // Títulos e botões na fonte do logo; o resto em Nunito.
+    TextStyle? title(TextStyle? s) => s?.copyWith(fontFamily: AppFonts.title);
+    final t = base.textTheme;
+    return base.copyWith(
+      textTheme: t.copyWith(
+        displayLarge: title(t.displayLarge),
+        displayMedium: title(t.displayMedium),
+        displaySmall: title(t.displaySmall),
+        headlineLarge: title(t.headlineLarge),
+        headlineMedium: title(t.headlineMedium),
+        headlineSmall: title(t.headlineSmall),
+        titleLarge: title(t.titleLarge),
+        labelLarge: title(t.labelLarge),
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -141,6 +162,11 @@ class _LudoAppState extends State<LudoApp> {
           // Ícones das barras do sistema acompanham o tema.
           builder: (context, child) {
             final palette = context.palette;
+            final media = MediaQuery.of(context);
+            final scale = _settings.textSize.scale(
+              screen: media.size,
+              system: media.textScaler.scale(14) / 14,
+            );
             return AnnotatedRegion<SystemUiOverlayStyle>(
               value:
                   (palette.isDark
@@ -150,9 +176,12 @@ class _LudoAppState extends State<LudoApp> {
                         statusBarColor: Colors.transparent,
                         systemNavigationBarColor: palette.background,
                       ),
-              child: StringsScope(
-                strings: _settings.language.strings,
-                child: BoardStyleScope(settings: _settings, child: child!),
+              child: MediaQuery(
+                data: media.copyWith(textScaler: TextScaler.linear(scale)),
+                child: StringsScope(
+                  strings: _settings.language.strings,
+                  child: BoardStyleScope(settings: _settings, child: child!),
+                ),
               ),
             );
           },

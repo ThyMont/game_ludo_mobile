@@ -27,7 +27,10 @@ class AppSettings extends ChangeNotifier {
       _boardStyle = _availableStyle(_store.read(_styleKey)),
       _language =
           AppLanguage.values.asNameMap()[_store.read(_languageKey)] ??
-          AppLanguage.system;
+          AppLanguage.system,
+      _textSize =
+          TextSize.values.asNameMap()[_store.read(_textSizeKey)] ??
+          TextSize.medium;
 
   static const maxVolume = 10;
   static const defaultMusicVolume = 5;
@@ -58,6 +61,7 @@ class AppSettings extends ChangeNotifier {
   static const _soundVolumeKey = 'ludo.soundVolume';
   static const _styleKey = 'ludo.boardStyle';
   static const _languageKey = 'ludo.language';
+  static const _textSizeKey = 'ludo.textSize';
   final KeyValueStore _store;
 
   ThemeMode _themeMode;
@@ -106,6 +110,17 @@ class AppSettings extends ChangeNotifier {
     _store.write(_languageKey, value.name);
   }
 
+  TextSize _textSize;
+
+  /// Tamanho dos textos escolhido pela pessoa.
+  TextSize get textSize => _textSize;
+  set textSize(TextSize value) {
+    if (value == _textSize) return;
+    _textSize = value;
+    notifyListeners();
+    _store.write(_textSizeKey, value.name);
+  }
+
   int _soundVolume;
 
   /// Volume dos efeitos sonoros, de 0 (sem efeitos) a [maxVolume].
@@ -130,4 +145,27 @@ extension ThemeModeLabel on ThemeMode {
     ThemeMode.light => Icons.light_mode,
     ThemeMode.dark => Icons.dark_mode,
   };
+}
+
+/// Os 3 tamanhos de texto das Configurações.
+enum TextSize {
+  small(0.9),
+  medium(1.0),
+  large(1.2);
+
+  const TextSize(this.factor);
+
+  /// Quanto o texto cresce em relação ao médio.
+  final double factor;
+
+  /// Escala final dos textos: a do celular (acessibilidade), a escolhida
+  /// aqui e a do tamanho da tela. Celulares pequenos ficam um pouco menores,
+  /// celulares grandes e tablets um pouco maiores.
+  double scale({required Size screen, double system = 1}) {
+    final byScreen = (screen.shortestSide / referenceWidth).clamp(0.9, 1.3);
+    return (system * factor * byScreen).clamp(0.8, 2.0);
+  }
+
+  /// Largura (em dp) de um celular comum, onde o médio fica em 100%.
+  static const referenceWidth = 392.0;
 }

@@ -21,6 +21,7 @@ import 'local_setup_sheet.dart' show seatIcon;
 import 'settings_sheet.dart';
 import 'style/style_backdrop.dart';
 import 'style/style_colors.dart';
+import 'fonts.dart';
 
 /// Monta o controlador de uma partida local a partir da configuração.
 GameController createLocalGame(
@@ -315,7 +316,11 @@ class _TopBar extends StatelessWidget {
         Text(
           title,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+          style: const TextStyle(
+            fontFamily: AppFonts.title,
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         Row(
           children: [
@@ -560,7 +565,11 @@ class _DiceRow extends StatelessWidget {
               ? palette.disabledButton
               : palette.tintOf(turn),
           disabledForegroundColor: palette.disabledText,
-          textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(
+            fontFamily: AppFonts.title,
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         child: busy
             ? Row(
@@ -953,12 +962,15 @@ class _StartRollOverlayState extends State<_StartRollOverlay>
               ),
             ),
             const SizedBox(height: 8),
-            Text(
-              s.playerName(player),
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: win ? FontWeight.w700 : FontWeight.w500,
-                color: win ? context.playerColor(player.color) : null,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                s.playerName(player),
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: win ? FontWeight.w700 : FontWeight.w500,
+                  color: win ? context.playerColor(player.color) : null,
+                ),
               ),
             ),
           ],
@@ -991,6 +1003,7 @@ class _StartRollOverlayState extends State<_StartRollOverlay>
                         Text(
                           s.whoStarts,
                           style: const TextStyle(
+                            fontFamily: AppFonts.title,
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
                           ),
@@ -998,7 +1011,10 @@ class _StartRollOverlayState extends State<_StartRollOverlay>
                         const SizedBox(height: 18),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [for (final p in widget.players) die(p)],
+                          children: [
+                            for (final p in widget.players)
+                              Expanded(child: die(p)),
+                          ],
                         ),
                         const SizedBox(height: 18),
                         Semantics(

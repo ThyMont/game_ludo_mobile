@@ -6,6 +6,7 @@ import '../engine.dart';
 import '../game/game_setup.dart';
 import 'colors.dart';
 import 'style/style_colors.dart';
+import 'fonts.dart';
 
 /// Abre a janela de nova partida e devolve a configuração escolhida (ou
 /// `null` se a pessoa fechar sem iniciar).
@@ -60,6 +61,7 @@ class _LocalSetupSheetState extends State<LocalSetupSheet> {
                   s.newGame,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
+                    fontFamily: AppFonts.title,
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                   ),
@@ -71,10 +73,12 @@ class _LocalSetupSheetState extends State<LocalSetupSheet> {
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
                     for (final color in PlayerColor.values)
-                      _ColorOption(
-                        color: color,
-                        selected: color == _you,
-                        onTap: () => setState(() => _you = color),
+                      Expanded(
+                        child: _ColorOption(
+                          color: color,
+                          selected: color == _you,
+                          onTap: () => setState(() => _you = color),
+                        ),
                       ),
                   ],
                 ),
@@ -112,6 +116,7 @@ class _LocalSetupSheetState extends State<LocalSetupSheet> {
                       backgroundColor: context.playerColor(_you),
                       foregroundColor: context.onPlayerColor(_you),
                       textStyle: const TextStyle(
+                        fontFamily: AppFonts.title,
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
                       ),
@@ -219,11 +224,14 @@ class _ColorOption extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Text(
-              context.s.colorName(color),
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                context.s.colorName(color),
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
               ),
             ),
           ],

@@ -5,6 +5,7 @@ import '../l10n/strings.dart';
 import '../app_info.dart';
 import '../engine.dart';
 import 'colors.dart';
+import 'fonts.dart';
 
 /// Tela "Sobre": o que é o jogo, como se joga e créditos.
 class AboutScreen extends StatelessWidget {
@@ -27,6 +28,7 @@ class AboutScreen extends StatelessWidget {
                   Text(
                     s.about,
                     style: const TextStyle(
+                      fontFamily: AppFonts.title,
                       fontSize: 17,
                       fontWeight: FontWeight.w600,
                     ),

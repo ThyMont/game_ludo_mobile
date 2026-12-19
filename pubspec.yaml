@@ -29,8 +29,13 @@ flutter:
     - assets/sounds/candy/
     - assets/music/
     - assets/fonts/Fredoka-OFL.txt
+    - assets/fonts/Nunito-OFL.txt
   fonts:
     # Fonte arredondada do nome V-Ludo (SIL Open Font License).
     - family: Fredoka
       fonts:
         - asset: assets/fonts/Fredoka.ttf
+    # Fonte dos textos (SIL Open Font License).
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito.ttf

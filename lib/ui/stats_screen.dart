@@ -9,6 +9,7 @@ import 'colors.dart';
 import 'profile_widgets.dart';
 import 'progress_widgets.dart';
 import 'style/style_backdrop.dart';
+import 'fonts.dart';
 
 /// Perfil: apelido e mascote, nível atual e estatísticas das partidas.
 class StatsScreen extends StatelessWidget {
@@ -36,6 +37,7 @@ class StatsScreen extends StatelessWidget {
                     Text(
                       s.profileTitle,
                       style: TextStyle(
+                        fontFamily: AppFonts.title,
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
                       ),
@@ -218,6 +220,7 @@ class _Stat extends StatelessWidget {
               Text(
                 value,
                 style: TextStyle(
+                  fontFamily: AppFonts.title,
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
                   color: palette.ink,
@@ -322,6 +325,7 @@ class _ProfileHeader extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
+                    fontFamily: AppFonts.title,
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                     color: palette.ink,

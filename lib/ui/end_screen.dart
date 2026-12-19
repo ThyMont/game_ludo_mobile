@@ -11,6 +11,7 @@ import '../progress/progress.dart';
 import 'progress_widgets.dart';
 import 'style/board_style.dart';
 import 'style/style_colors.dart';
+import 'fonts.dart';
 
 /// Fim de partida: vitória ou derrota, no visual do estilo escolhido, com
 /// um efeito que lembra o estilo (confete, lascas de madeira, fogos de
@@ -122,6 +123,7 @@ class _EndOverlayState extends State<EndOverlay>
                             ),
                       textAlign: TextAlign.center,
                       style: TextStyle(
+                        fontFamily: AppFonts.title,
                         fontSize: 28,
                         fontWeight: FontWeight.w800,
                         color: won ? winnerColor : look.ink,
