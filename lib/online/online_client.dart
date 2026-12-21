@@ -10,11 +10,14 @@ import '../storage/key_value_store.dart';
 /// Endereço do servidor online.
 ///
 /// Ordem: o que a pessoa digitou na tela Online (guardado no aparelho), o
-/// valor passado no build (`--dart-define=VLUDO_SERVER=ws://...`) e, na web,
-/// o mesmo endereço de onde o app foi aberto (quando o próprio servidor
-/// entrega o app). Por último, o servidor de testes na rede de casa.
+/// valor passado no build (`--dart-define=VLUDO_SERVER=ws://...`) e, na web
+/// aberta pelo próprio servidor (em `/app/`), o mesmo endereço da página.
+/// Fora isso, o servidor na nuvem.
 abstract final class OnlineConfig {
   static const _fromBuild = String.fromEnvironment('VLUDO_SERVER');
+
+  /// Servidor na nuvem (Fly.io, São Paulo).
+  static const cloudServer = 'wss://vludo-server.fly.dev/ws';
 
   /// Servidor de testes no PC, na rede Wi-Fi.
   static const localTestServer = 'ws://192.168.1.16:8080/ws';
@@ -25,12 +28,15 @@ abstract final class OnlineConfig {
     if (_fromBuild.isNotEmpty) return _fromBuild;
     if (kIsWeb) {
       final base = Uri.base;
-      if (base.scheme == 'http' || base.scheme == 'https') {
+      final fromServer =
+          (base.scheme == 'http' || base.scheme == 'https') &&
+          base.path.startsWith('/app/');
+      if (fromServer) {
         final scheme = base.scheme == 'https' ? 'wss' : 'ws';
         return '$scheme://${base.authority}/ws';
       }
     }
-    return localTestServer;
+    return cloudServer;
   }
 
   static String read(KeyValueStore store) => store.read(_key) ?? defaultUrl();

@@ -1,0 +1,7 @@
+# Para o build do servidor (server/Dockerfile) só interessam o motor e o
+# servidor.
+*
+!packages/vludo_engine/
+!server/
+**/.dart_tool/
+**/build/

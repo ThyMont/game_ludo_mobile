@@ -37,6 +37,18 @@ build pode ser indicada pela variável `VLUDO_WEB`.
 
 A porta muda com a variável `PORT`. Para parar: `Ctrl+C`.
 
+## Na nuvem (Fly.io)
+
+O servidor roda no Fly.io, região `iad` (EUA leste; São Paulo não aceita
+máquinas novas), com uma máquina só (as salas ficam na memória). O `fly.toml` fica na raiz do projeto e usa
+`server/Dockerfile`. Para publicar uma versão nova, na raiz:
+
+```
+flyctl deploy --ha=false --depot=false
+```
+
+O app usa `wss://vludo-server.fly.dev/ws` por padrão.
+
 ## Testes
 
 ```

@@ -1,0 +1,35 @@
+# Servidor do modo online no Fly.io (iad, EUA leste; São Paulo não aceita máquinas novas).
+# Deploy, na raiz do projeto: flyctl deploy --ha=false --depot=false
+app = "vludo-server"
+primary_region = "iad"
+
+[build]
+  dockerfile = "server/Dockerfile"
+
+[env]
+  PORT = "8080"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # As salas ficam na memória: uma máquina só. Ela para quando ninguém
+  # está conectado e liga sozinha na próxima conexão.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [http_service.concurrency]
+    type = "connections"
+    soft_limit = 800
+    hard_limit = 1000
+
+  [[http_service.checks]]
+    grace_period = "5s"
+    interval = "30s"
+    method = "GET"
+    path = "/health"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

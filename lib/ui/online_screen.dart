@@ -39,7 +39,6 @@ class _OnlineScreenState extends State<OnlineScreen> {
   int _capacity = 4;
   bool _forfeitRecorded = false;
   final _code = TextEditingController();
-  final _server = TextEditingController();
 
   OnlineClient get client => _client!;
 
@@ -56,7 +55,6 @@ class _OnlineScreenState extends State<OnlineScreen> {
 
   void _use(OnlineClient client) {
     _client = client..addListener(_onClient);
-    _server.text = client.url;
     unawaited(client.connect());
   }
 
@@ -65,7 +63,6 @@ class _OnlineScreenState extends State<OnlineScreen> {
     _client?.removeListener(_onClient);
     if (widget.client == null) _client?.dispose();
     _code.dispose();
-    _server.dispose();
     super.dispose();
   }
 
@@ -142,16 +139,6 @@ class _OnlineScreenState extends State<OnlineScreen> {
     client.joinRoom(code: code, name: me.name, avatar: me.avatar);
   }
 
-  Future<void> _changeServer() async {
-    await OnlineConfig.write(_store, _server.text);
-    if (!mounted) return;
-    final old = client..removeListener(_onClient);
-    if (widget.client == null) old.dispose();
-    setState(() {
-      _use(OnlineClient(url: OnlineConfig.read(_store), store: _store));
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = context.s;
@@ -225,36 +212,19 @@ class _OnlineScreenState extends State<OnlineScreen> {
     ),
   );
 
+  /// Sem conexão com o servidor: só avisa. O app tenta de novo sozinho.
   Widget _unreachable(BuildContext context) {
-    final o = context.s.online;
     final palette = context.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 40),
-        Icon(Icons.wifi_off, size: 48, color: palette.mutedInk),
+        const SizedBox(height: 60),
+        Icon(Icons.cloud_off, size: 48, color: palette.mutedInk),
         const SizedBox(height: 14),
-        Text(o.unreachable, textAlign: TextAlign.center),
-        const SizedBox(height: 18),
-        FilledButton(
-          onPressed: () => unawaited(client.connect()),
-          child: Text(o.retry),
-        ),
-        const SizedBox(height: 28),
-        TextField(
-          controller: _server,
-          decoration: InputDecoration(
-            labelText: o.serverAddress,
-            border: const OutlineInputBorder(),
-          ),
-          keyboardType: TextInputType.url,
-          autocorrect: false,
-          onSubmitted: (_) => _changeServer(),
-        ),
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton(onPressed: _changeServer, child: Text(o.retry)),
+        Text(
+          context.s.online.serverDown,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
       ],
     );

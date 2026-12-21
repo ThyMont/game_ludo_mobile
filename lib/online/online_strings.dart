@@ -8,9 +8,6 @@ abstract class OnlineStrings {
   String get serverDown;
   String get backToMatch;
   String get connecting;
-  String get unreachable;
-  String get retry;
-  String get serverAddress;
   String get quickMatch;
   String get quickMatchInfo;
   String get searching;
@@ -64,13 +61,6 @@ class _Pt extends OnlineStrings {
   String get title => 'Online';
   @override
   String get connecting => 'Conectando ao servidor…';
-  @override
-  String get unreachable =>
-      'Não foi possível falar com o servidor. Confira a internet e tente de novo.';
-  @override
-  String get retry => 'Tentar de novo';
-  @override
-  String get serverAddress => 'Endereço do servidor (teste)';
   @override
   String get quickMatch => 'Partida rápida';
   @override
@@ -159,13 +149,6 @@ class _En extends OnlineStrings {
   @override
   String get connecting => 'Connecting to the server…';
   @override
-  String get unreachable =>
-      'Could not reach the server. Check your connection and try again.';
-  @override
-  String get retry => 'Try again';
-  @override
-  String get serverAddress => 'Server address (testing)';
-  @override
   String get quickMatch => 'Quick match';
   @override
   String get quickMatchInfo =>
@@ -253,13 +236,6 @@ class _Es extends OnlineStrings {
   @override
   String get connecting => 'Conectando con el servidor…';
   @override
-  String get unreachable =>
-      'No se pudo conectar con el servidor. Revisa la conexión e inténtalo de nuevo.';
-  @override
-  String get retry => 'Reintentar';
-  @override
-  String get serverAddress => 'Dirección del servidor (pruebas)';
-  @override
   String get quickMatch => 'Partida rápida';
   @override
   String get quickMatchInfo =>
@@ -346,13 +322,6 @@ class _Fr extends OnlineStrings {
   String get title => 'En ligne';
   @override
   String get connecting => 'Connexion au serveur…';
-  @override
-  String get unreachable =>
-      'Impossible de joindre le serveur. Vérifiez la connexion et réessayez.';
-  @override
-  String get retry => 'Réessayer';
-  @override
-  String get serverAddress => 'Adresse du serveur (test)';
   @override
   String get quickMatch => 'Partie rapide';
   @override

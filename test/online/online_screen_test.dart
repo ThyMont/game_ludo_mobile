@@ -86,4 +86,30 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );
   });
+
+  testWidgets('sem servidor, a tela Online só avisa que está indisponível', (
+    tester,
+  ) async {
+    final store = MemoryStore({'ludo.online.server': 'ws://127.0.0.1:9/ws'});
+    await tester.pumpWidget(LudoApp(store: store));
+    await tester.tap(find.text('Online'));
+    for (var i = 0; i < 50; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+      if (find.text('Servidor indisponível no momento').evaluate().isNotEmpty) {
+        break;
+      }
+    }
+    expect(find.text('Servidor indisponível no momento'), findsOneWidget);
+    // Nada de campo de endereço nem botões: só o aviso.
+    Finder inScreen(Type type) => find.descendant(
+      of: find.byType(OnlineScreen),
+      matching: find.byType(type),
+    );
+    expect(inScreen(TextField), findsNothing);
+    expect(inScreen(FilledButton), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
 }
