@@ -1,10 +1,6 @@
-/// Motor do jogo em Dart puro. Não importa Flutter, para poder rodar em
-/// testes, no app e, no futuro, num servidor do modo online.
+/// Motor do jogo em Dart puro. O código fica no pacote
+/// `packages/vludo_engine`, para o app e o servidor online usarem as mesmas
+/// regras.
 library;
 
-export 'engine/board.dart';
-export 'engine/dice.dart';
-export 'engine/game_engine.dart';
-export 'engine/game_state.dart';
-export 'engine/move.dart';
-export 'engine/rules.dart';
+export 'package:vludo_engine/vludo_engine.dart';

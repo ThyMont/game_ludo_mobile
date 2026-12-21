@@ -1,0 +1,552 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../engine.dart';
+import '../l10n/strings.dart';
+import '../online/online_client.dart';
+import '../online/online_match.dart';
+import '../online/online_strings.dart';
+import '../progress/progress.dart';
+import '../storage/key_value_store.dart';
+import 'app_scope.dart';
+import 'colors.dart';
+import 'fonts.dart';
+import 'game_screen.dart';
+import 'profile_widgets.dart';
+import 'style/style_backdrop.dart';
+import 'style/style_colors.dart';
+
+/// Modo online: partida rápida (4 jogadores) ou sala com amigos por código.
+///
+/// Se o app fechar no meio de uma partida, ao abrir esta tela de novo ela
+/// volta sozinha para a partida (o lugar fica guardado no aparelho).
+class OnlineScreen extends StatefulWidget {
+  const OnlineScreen({super.key, this.client});
+
+  /// Para testes: cliente já montado. Sem ele, a tela cria o seu.
+  final OnlineClient? client;
+
+  @override
+  State<OnlineScreen> createState() => _OnlineScreenState();
+}
+
+class _OnlineScreenState extends State<OnlineScreen> {
+  OnlineClient? _client;
+  late KeyValueStore _store;
+  bool _inGame = false;
+  int _capacity = 4;
+  bool _forfeitRecorded = false;
+  final _code = TextEditingController();
+  final _server = TextEditingController();
+
+  OnlineClient get client => _client!;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_client != null) return;
+    _store = AppScope.maybeOf(context)?.store ?? MemoryStore();
+    _use(
+      widget.client ??
+          OnlineClient(url: OnlineConfig.read(_store), store: _store),
+    );
+  }
+
+  void _use(OnlineClient client) {
+    _client = client..addListener(_onClient);
+    _server.text = client.url;
+    unawaited(client.connect());
+  }
+
+  @override
+  void dispose() {
+    _client?.removeListener(_onClient);
+    if (widget.client == null) _client?.dispose();
+    _code.dispose();
+    _server.dispose();
+    super.dispose();
+  }
+
+  ({String name, PlayerColor avatar}) get _me {
+    final profile = AppScope.maybeOf(context)?.profile?.profile;
+    final s = context.s;
+    return (
+      name: profile == null ? s.defaultPlayer : displayName(s, profile),
+      avatar: profile?.avatar ?? PlayerColor.red,
+    );
+  }
+
+  void _onClient() {
+    if (!mounted) return;
+    setState(() {});
+    final room = client.room;
+    final game = client.game;
+    // Voltou a uma partida rápida que já tinha contado como derrota.
+    if (client.error == 'forfeited' && !_forfeitRecorded) {
+      _forfeitRecorded = true;
+      AppScope.maybeOf(context)?.progress?.record(
+        const MatchResult(
+          players: 4,
+          placement: 4,
+          captures: 0,
+          piecesHome: 0,
+          resigned: true,
+        ),
+      );
+    }
+    if (_inGame || room == null || game == null) return;
+    if (room.phase == 'finished' || game.state.isFinished) {
+      // Partida que acabou enquanto o app estava fechado.
+      client.finishRoom();
+      return;
+    }
+    if (!room.waiting && !client.forfeited) unawaited(_openGame());
+  }
+
+  Future<void> _openGame() async {
+    _inGame = true;
+    final quick = client.room?.quick ?? false;
+    final match = OnlineMatch(client);
+    final exit = await Navigator.of(context).push<OnlineExit>(
+      MaterialPageRoute(builder: (_) => GameScreen(online: match)),
+    );
+    match.dispose();
+    _inGame = false;
+    if (!mounted) return;
+    if (exit == OnlineExit.leave) {
+      // Na sala com amigos o lugar fica guardado; o app volta ao menu e a
+      // máquina joga até a pessoa voltar.
+      Navigator.of(context).pop();
+      return;
+    }
+    client.finishRoom();
+    if (exit == OnlineExit.again && quick) _quick();
+  }
+
+  void _quick() {
+    final me = _me;
+    client.quickMatch(name: me.name, avatar: me.avatar);
+  }
+
+  void _create() {
+    final me = _me;
+    client.createRoom(name: me.name, avatar: me.avatar, players: _capacity);
+  }
+
+  void _join() {
+    final code = _code.text.trim();
+    if (code.isEmpty) return;
+    final me = _me;
+    client.joinRoom(code: code, name: me.name, avatar: me.avatar);
+  }
+
+  Future<void> _changeServer() async {
+    await OnlineConfig.write(_store, _server.text);
+    if (!mounted) return;
+    final old = client..removeListener(_onClient);
+    if (widget.client == null) old.dispose();
+    setState(() {
+      _use(OnlineClient(url: OnlineConfig.read(_store), store: _store));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    return Scaffold(
+      body: StyleBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Text(
+                      s.online.title,
+                      style: const TextStyle(
+                        fontFamily: AppFonts.title,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: IconButton(
+                        tooltip: s.back,
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: const Icon(Icons.chevron_left),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      child: _body(context),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _body(BuildContext context) {
+    final o = context.s.online;
+    final room = client.room;
+    if (client.status != OnlineStatus.online && room == null) {
+      return client.unreachable ? _unreachable(context) : _busy(o.connecting);
+    }
+    if (room != null && room.waiting) return _lobby(context, room);
+    if (room != null || _inGame) return _busy(o.reconnecting);
+    if (client.queueWaiting != null) return _queue(context);
+    return _menu(context);
+  }
+
+  Widget _busy(String text) => Padding(
+    padding: const EdgeInsets.only(top: 80),
+    child: Column(
+      children: [
+        const CircularProgressIndicator(),
+        const SizedBox(height: 18),
+        Text(text, textAlign: TextAlign.center),
+      ],
+    ),
+  );
+
+  Widget _unreachable(BuildContext context) {
+    final o = context.s.online;
+    final palette = context.palette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 40),
+        Icon(Icons.wifi_off, size: 48, color: palette.mutedInk),
+        const SizedBox(height: 14),
+        Text(o.unreachable, textAlign: TextAlign.center),
+        const SizedBox(height: 18),
+        FilledButton(
+          onPressed: () => unawaited(client.connect()),
+          child: Text(o.retry),
+        ),
+        const SizedBox(height: 28),
+        TextField(
+          controller: _server,
+          decoration: InputDecoration(
+            labelText: o.serverAddress,
+            border: const OutlineInputBorder(),
+          ),
+          keyboardType: TextInputType.url,
+          autocorrect: false,
+          onSubmitted: (_) => _changeServer(),
+        ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(onPressed: _changeServer, child: Text(o.retry)),
+        ),
+      ],
+    );
+  }
+
+  Widget _card(BuildContext context, List<Widget> children) {
+    final palette = context.palette;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: palette.surface.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [BoxShadow(color: palette.shadow, blurRadius: 8)],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    );
+  }
+
+  Widget _heading(String text) => Text(
+    text,
+    style: const TextStyle(
+      fontFamily: AppFonts.title,
+      fontSize: 18,
+      fontWeight: FontWeight.w600,
+    ),
+  );
+
+  Widget _error(BuildContext context) {
+    final code = client.error;
+    if (code == null) return const SizedBox();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(
+        context.s.online.errorText(code),
+        textAlign: TextAlign.center,
+        style: TextStyle(color: Theme.of(context).colorScheme.error),
+      ),
+    );
+  }
+
+  Widget _menu(BuildContext context) {
+    final s = context.s;
+    final o = s.online;
+    final palette = context.palette;
+    final me = _me;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            ProfileAvatar(color: me.avatar, size: 44),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    o.playingAs,
+                    style: TextStyle(fontSize: 12, color: palette.mutedInk),
+                  ),
+                  Text(
+                    me.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        _error(context),
+        _card(context, [
+          _heading(o.quickMatch),
+          const SizedBox(height: 6),
+          Text(o.quickMatchInfo, style: TextStyle(color: palette.mutedInk)),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 52,
+            child: FilledButton.icon(
+              onPressed: _quick,
+              icon: const Icon(Icons.bolt),
+              label: Text(o.quickMatch),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 16),
+        _card(context, [
+          _heading(o.privateRoom),
+          const SizedBox(height: 6),
+          Text(o.privateRoomInfo, style: TextStyle(color: palette.mutedInk)),
+          const SizedBox(height: 14),
+          SegmentedButton<int>(
+            segments: [
+              for (final n in [2, 3, 4])
+                ButtonSegment(
+                  value: n,
+                  icon: const Icon(Icons.person_outline),
+                  label: Text('$n'),
+                  tooltip: o.playersN(n),
+                ),
+            ],
+            selected: {_capacity},
+            showSelectedIcon: false,
+            onSelectionChanged: (v) => setState(() => _capacity = v.first),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 48,
+            child: FilledButton.tonal(
+              onPressed: _create,
+              child: Text(o.createRoom),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _code,
+                  textCapitalization: TextCapitalization.characters,
+                  autocorrect: false,
+                  maxLength: 4,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp('[a-zA-Z0-9]')),
+                  ],
+                  decoration: InputDecoration(
+                    labelText: o.roomCode,
+                    counterText: '',
+                    border: const OutlineInputBorder(),
+                  ),
+                  onSubmitted: (_) => _join(),
+                ),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                height: 52,
+                child: OutlinedButton(onPressed: _join, child: Text(o.join)),
+              ),
+            ],
+          ),
+        ]),
+      ],
+    );
+  }
+
+  Widget _queue(BuildContext context) {
+    final o = context.s.online;
+    final waiting = client.queueWaiting ?? 1;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 60),
+        const Center(child: CircularProgressIndicator()),
+        const SizedBox(height: 20),
+        Text(
+          o.searching,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 6),
+        Text(o.inQueue(waiting, 4), textAlign: TextAlign.center),
+        const SizedBox(height: 4),
+        Text(
+          o.botsFillSoon,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: context.palette.mutedInk),
+        ),
+        const SizedBox(height: 28),
+        OutlinedButton(onPressed: client.leave, child: Text(o.cancel)),
+      ],
+    );
+  }
+
+  Widget _lobby(BuildContext context, OnlineRoom room) {
+    final o = context.s.online;
+    final palette = context.palette;
+    final isHost = room.host != null && room.host == client.me;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _error(context),
+        _card(context, [
+          Text(
+            o.shareCode,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: palette.mutedInk),
+          ),
+          const SizedBox(height: 6),
+          SelectableText(
+            room.code,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: AppFonts.title,
+              fontSize: 44,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 8,
+            ),
+          ),
+          Center(
+            child: TextButton.icon(
+              onPressed: () =>
+                  Clipboard.setData(ClipboardData(text: room.code)),
+              icon: const Icon(Icons.copy, size: 18),
+              label: Text(o.copyCode),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 16),
+        _card(context, [
+          Text(
+            o.waitingPlayers(room.seats.length, room.capacity),
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 10),
+          for (final seat in room.seats)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: context.playerColor(seat.color),
+                        width: 3,
+                      ),
+                    ),
+                    child: ProfileAvatar(color: seat.avatar, size: 34),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      seat.color == client.me
+                          ? '${seat.name} (${context.s.you})'
+                          : seat.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  if (seat.color == room.host)
+                    Icon(Icons.star, size: 18, color: palette.mutedInk),
+                ],
+              ),
+            ),
+          for (var i = room.seats.length; i < room.capacity; i++)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: palette.gridLine, width: 2),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text('…', style: TextStyle(color: palette.mutedInk)),
+                ],
+              ),
+            ),
+        ]),
+        const SizedBox(height: 16),
+        Text(
+          o.onlyHostStarts,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: palette.mutedInk, fontSize: 13),
+        ),
+        const SizedBox(height: 12),
+        if (isHost)
+          SizedBox(
+            height: 52,
+            child: FilledButton(
+              onPressed: room.seats.length >= 2 ? client.startNow : null,
+              child: Text(o.startNow),
+            ),
+          ),
+        const SizedBox(height: 10),
+        OutlinedButton(onPressed: client.leave, child: Text(o.leaveRoom)),
+      ],
+    );
+  }
+}

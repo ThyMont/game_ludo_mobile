@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
@@ -6,6 +8,9 @@ import '../game/game_setup.dart';
 import 'app_scope.dart';
 import 'brand/logo.dart';
 import 'game_screen.dart';
+import 'online_screen.dart';
+import '../online/online_client.dart';
+import '../online/online_strings.dart';
 import 'local_setup_sheet.dart';
 import 'settings_sheet.dart';
 import 'stats_screen.dart';
@@ -19,8 +24,9 @@ import 'style/style_backdrop.dart';
 /// Tela inicial: escolha do modo de jogo.
 ///
 /// "Continuar partida" aparece quando há uma partida salva. "Jogo local" abre
-/// a seleção de jogadores; "Online" fica visível, mas desabilitado, para
-/// marcar o espaço reservado na arquitetura. No canto, as configurações.
+/// a seleção de jogadores; "Online" abre a partida rápida e as salas com
+/// amigos (ou volta à partida online em andamento). No canto, as
+/// configurações.
 ///
 /// O [SafeArea] desconta as barras do sistema (barra de status, barra de
 /// navegação por gestos ou com os 3 botões, notch). O scroll garante que nada
@@ -72,6 +78,39 @@ class _MenuDeModosState extends State<_MenuDeModos> {
   /// Última configuração usada, para abrir a janela já como estava.
   LocalGameSetup? _setup;
 
+  /// O servidor online respondeu na última conferida? (null: ainda não sabe)
+  bool? _serverUp;
+  Future<bool> Function()? _probe;
+  Timer? _recheck;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final probe = AppScope.of(context).serverProbe;
+    if (probe != _probe) {
+      _probe = probe;
+      unawaited(_checkServer());
+    }
+  }
+
+  /// Confere o servidor de tempos em tempos (a cada 30 s no ar, 20 s fora),
+  /// para o aviso aparecer e sumir sozinho.
+  Future<void> _checkServer() async {
+    _recheck?.cancel();
+    final probe = _probe;
+    if (probe == null) return;
+    final up = await probe();
+    if (!mounted) return;
+    setState(() => _serverUp = up);
+    _recheck = Timer(Duration(seconds: up ? 30 : 20), _checkServer);
+  }
+
+  @override
+  void dispose() {
+    _recheck?.cancel();
+    super.dispose();
+  }
+
   Future<void> _play(GameScreen screen) async {
     await Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => screen));
@@ -87,11 +126,20 @@ class _MenuDeModosState extends State<_MenuDeModos> {
     await _play(GameScreen(setup: setup, saves: saves));
   }
 
+  Future<void> _openOnline() async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const OnlineScreen()));
+    if (mounted) setState(() {});
+    unawaited(_checkServer());
+  }
+
   @override
   Widget build(BuildContext context) {
     final saves = AppScope.of(context).saves;
     final saved = saves.load();
     final initial = _setup ?? saved?.setup ?? LocalGameSetup.standard;
+    final store = AppScope.of(context).store;
+    final onlineSaved = store != null && OnlineClient.hasSavedSession(store);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -140,11 +188,33 @@ class _MenuDeModosState extends State<_MenuDeModos> {
         const SizedBox(height: 12),
         SizedBox(
           height: 52,
-          child: OutlinedButton(
-            onPressed: null,
-            child: Text(context.s.onlineSoon),
+          child: OutlinedButton.icon(
+            onPressed: _openOnline,
+            icon: Icon(onlineSaved ? Icons.play_arrow : Icons.public),
+            label: Text(
+              onlineSaved
+                  ? context.s.online.backToMatch
+                  : context.s.online.title,
+            ),
           ),
         ),
+        if (_serverUp == false) ...[
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.cloud_off, size: 18, color: context.palette.mutedInk),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  context.s.online.serverDown,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: context.palette.mutedInk),
+                ),
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }

@@ -1,0 +1,93 @@
+# Servidor do modo online do V-Ludo
+
+Servidor em Dart que cuida das salas e é o juiz da partida: ele rola o dado e
+só aceita jogadas que o motor de regras (`packages/vludo_engine`, o mesmo do
+app) considera válidas.
+
+## Rodar no PC
+
+Nesta pasta (`server`):
+
+```
+dart pub get
+dart run bin/server.dart
+```
+
+O Dart já vem com o Flutter. Se o comando `dart` não for encontrado, use o
+caminho completo, por exemplo
+`C:\Users\<você>\AppData\Local\Flutter\flutter\bin\dart.bat`.
+
+Depois abra http://localhost:8080/ em duas abas do navegador: crie a sala numa
+e entre com o código na outra. Para testar no celular, use o endereço do PC na
+rede Wi-Fi (por exemplo `http://192.168.0.10:8080/`); o Windows pode pedir
+para liberar o acesso no firewall.
+
+### O app pelo servidor
+
+Para jogar o modo online do app no navegador (no PC ou no celular, no mesmo
+Wi-Fi), gere o build web na raiz do projeto e abra `/app/`:
+
+```
+flutter build web --release --base-href /app/ --no-web-resources-cdn
+```
+
+Depois: http://localhost:8080/app/ (ou `http://<IP do PC>:8080/app/` no
+celular). O app aberto assim já conversa com este servidor. Outra pasta de
+build pode ser indicada pela variável `VLUDO_WEB`.
+
+A porta muda com a variável `PORT`. Para parar: `Ctrl+C`.
+
+## Testes
+
+```
+dart test
+```
+
+## Como funciona
+
+- `GET /ws`: conexão WebSocket do jogo, com mensagens em JSON.
+- `GET /health`: responde `ok`.
+- `GET /app/`: o app (build web), se existir.
+- `GET /`: página simples de teste (`web/index.html`).
+
+Mensagens que o app envia:
+
+| Mensagem | O que faz |
+| --- | --- |
+| `{"type":"create","name":"Ana","avatar":"blue","players":4}` | Cria uma sala privada de 2 a 4 lugares e entra nela |
+| `{"type":"join","code":"K7QX","name":"Bia","avatar":"red"}` | Entra numa sala privada pelo código |
+| `{"type":"quick","name":"Ana","avatar":"green"}` | Entra na fila da partida rápida (4 jogadores) |
+| `{"type":"resume","code":"K7QX","token":"..."}` | Volta ao lugar depois de cair a conexão |
+| `{"type":"start"}` | Quem criou começa sem esperar lotar (mínimo 2) |
+| `{"type":"roll"}` | Rola o dado (sorteado no servidor) |
+| `{"type":"move","piece":2}` | Move a peça escolhida |
+| `{"type":"leave"}` | Sai da sala ou da fila |
+
+`avatar` é a cor do mascote do perfil. Respostas do servidor: `queued` (quantos
+estão na fila), `joined` (cor, tipo da sala e token de quem entrou), `room`
+(lugares, com apelido, mascote, se a máquina está jogando e se a pessoa
+desistiu), `game` (estado, eventos do passo e peças que podem andar), `left` e
+`error` (código e mensagem).
+
+A sala começa sozinha quando lota. Com 2 jogadores, as cores ficam em cantos
+opostos. Quem começa é sorteado, e os turnos seguem o sentido horário.
+
+**Sala privada:** se alguém cai ou sai, a máquina joga por ele depois de 20 s,
+até a pessoa voltar com `resume`.
+
+**Partida rápida:** sempre 4 jogadores. Se a fila não lotar em 15 s, jogadores
+da máquina (apelidos de uma lista, mascote sorteado) completam os lugares.
+Tocar em Sair conta como derrota na hora; se a conexão cair, a pessoa tem 20 s
+para voltar, senão perde. Quem perdeu assim não volta, e a máquina joga por ele
+até o fim.
+
+**Jogador parado:** cada ação tem 15 s (a mensagem `game` traz
+`timeLeftMs`, para o app mostrar um contador nos últimos 10 s). Se o tempo
+acabar, a máquina faz a jogada. Depois de 3 vezes seguidas, a pessoa fica
+ausente e a máquina joga direto; na sala privada ela volta ao tocar em algo, e
+na partida rápida isso conta como derrota (mensagem `forfeited`).
+
+As partidas ficam na memória: se o servidor reiniciar, elas se perdem. Sem
+ninguém conectado, a partida fica parada, e a sala some depois de 10 minutos.
+
+Ainda não tem: contas (Firebase) e ranking.

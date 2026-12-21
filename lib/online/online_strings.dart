@@ -1,0 +1,430 @@
+import '../l10n/strings.dart';
+
+/// Textos do modo online, nos quatro idiomas do jogo.
+abstract class OnlineStrings {
+  const OnlineStrings();
+
+  String get title;
+  String get serverDown;
+  String get backToMatch;
+  String get connecting;
+  String get unreachable;
+  String get retry;
+  String get serverAddress;
+  String get quickMatch;
+  String get quickMatchInfo;
+  String get searching;
+  String inQueue(int waiting, int total);
+  String get botsFillSoon;
+  String get cancel;
+  String get privateRoom;
+  String get privateRoomInfo;
+  String get createRoom;
+  String playersN(int n);
+  String get roomCode;
+  String get copyCode;
+  String get join;
+  String get shareCode;
+  String waitingPlayers(int n, int capacity);
+  String get startNow;
+  String get onlyHostStarts;
+  String get leaveRoom;
+  String get playingAs;
+  String get reconnecting;
+  String get botPlaying;
+  String get youAreAway;
+  String get leaveQuestion;
+  String get leaveQuickBody;
+  String get leavePrivateBody;
+  String get leave;
+  String get forfeitTitle;
+  String get forfeitBody;
+  String get newMatch;
+  String errorText(String code);
+}
+
+extension OnlineStringsOf on Strings {
+  OnlineStrings get online => switch (language) {
+    AppLanguage.pt => const _Pt(),
+    AppLanguage.es => const _Es(),
+    AppLanguage.fr => const _Fr(),
+    _ => const _En(),
+  };
+}
+
+class _Pt extends OnlineStrings {
+  const _Pt();
+  @override
+  String get serverDown => 'Servidor indisponível no momento';
+  @override
+  String get copyCode => 'Copiar código';
+  @override
+  String get backToMatch => 'Voltar à partida online';
+  @override
+  String get title => 'Online';
+  @override
+  String get connecting => 'Conectando ao servidor…';
+  @override
+  String get unreachable =>
+      'Não foi possível falar com o servidor. Confira a internet e tente de novo.';
+  @override
+  String get retry => 'Tentar de novo';
+  @override
+  String get serverAddress => 'Endereço do servidor (teste)';
+  @override
+  String get quickMatch => 'Partida rápida';
+  @override
+  String get quickMatchInfo =>
+      '4 jogadores. Sair no meio conta como derrota e não dá pontos.';
+  @override
+  String get searching => 'Procurando jogadores…';
+  @override
+  String inQueue(int waiting, int total) => '$waiting de $total na fila';
+  @override
+  String get botsFillSoon => 'Em instantes a partida começa.';
+  @override
+  String get cancel => 'Cancelar';
+  @override
+  String get privateRoom => 'Sala com amigos';
+  @override
+  String get privateRoomInfo =>
+      'Crie uma sala e passe o código. Se alguém cair, a máquina joga por ele até ele voltar.';
+  @override
+  String get createRoom => 'Criar sala';
+  @override
+  String playersN(int n) => '$n jogadores';
+  @override
+  String get roomCode => 'Código da sala';
+  @override
+  String get join => 'Entrar';
+  @override
+  String get shareCode => 'Passe este código para os amigos';
+  @override
+  String waitingPlayers(int n, int capacity) =>
+      'Esperando jogadores: $n de $capacity';
+  @override
+  String get startNow => 'Começar agora';
+  @override
+  String get onlyHostStarts =>
+      'A partida começa quando lotar ou quando quem criou a sala tocar em Começar.';
+  @override
+  String get leaveRoom => 'Sair da sala';
+  @override
+  String get playingAs => 'Jogando como';
+  @override
+  String get reconnecting => 'Conexão perdida. Reconectando…';
+  @override
+  String get botPlaying => 'Máquina jogando';
+  @override
+  String get youAreAway =>
+      'A máquina está jogando por você. Toque no dado na sua vez para voltar.';
+  @override
+  String get leaveQuestion => 'Sair da partida?';
+  @override
+  String get leaveQuickBody =>
+      'Na partida rápida, sair conta como derrota e você não ganha pontos.';
+  @override
+  String get leavePrivateBody =>
+      'A máquina joga por você até você voltar para a sala.';
+  @override
+  String get leave => 'Sair';
+  @override
+  String get forfeitTitle => 'Você perdeu a partida';
+  @override
+  String get forfeitBody =>
+      'Você ficou sem jogar ou saiu da partida rápida, e ela contou como derrota.';
+  @override
+  String get newMatch => 'Nova partida';
+  @override
+  String errorText(String code) => switch (code) {
+    'no_room' => 'Sala não encontrada. Confira o código.',
+    'room_full' => 'Essa sala já está cheia.',
+    'already_started' => 'A partida dessa sala já começou.',
+    'forfeited' => 'Essa partida rápida já contou como derrota para você.',
+    'not_enough_players' => 'São precisos pelo menos 2 jogadores.',
+    _ => 'Algo deu errado. Tente de novo.',
+  };
+}
+
+class _En extends OnlineStrings {
+  const _En();
+  @override
+  String get serverDown => 'Server unavailable right now';
+  @override
+  String get copyCode => 'Copy code';
+  @override
+  String get backToMatch => 'Back to online match';
+  @override
+  String get title => 'Online';
+  @override
+  String get connecting => 'Connecting to the server…';
+  @override
+  String get unreachable =>
+      'Could not reach the server. Check your connection and try again.';
+  @override
+  String get retry => 'Try again';
+  @override
+  String get serverAddress => 'Server address (testing)';
+  @override
+  String get quickMatch => 'Quick match';
+  @override
+  String get quickMatchInfo =>
+      '4 players. Leaving midway counts as a loss and earns no points.';
+  @override
+  String get searching => 'Looking for players…';
+  @override
+  String inQueue(int waiting, int total) => '$waiting of $total in line';
+  @override
+  String get botsFillSoon => 'The match starts in a moment.';
+  @override
+  String get cancel => 'Cancel';
+  @override
+  String get privateRoom => 'Room with friends';
+  @override
+  String get privateRoomInfo =>
+      'Create a room and share the code. If someone drops, the computer plays for them until they return.';
+  @override
+  String get createRoom => 'Create room';
+  @override
+  String playersN(int n) => '$n players';
+  @override
+  String get roomCode => 'Room code';
+  @override
+  String get join => 'Join';
+  @override
+  String get shareCode => 'Share this code with your friends';
+  @override
+  String waitingPlayers(int n, int capacity) =>
+      'Waiting for players: $n of $capacity';
+  @override
+  String get startNow => 'Start now';
+  @override
+  String get onlyHostStarts =>
+      'The match starts when the room is full or when the host taps Start.';
+  @override
+  String get leaveRoom => 'Leave room';
+  @override
+  String get playingAs => 'Playing as';
+  @override
+  String get reconnecting => 'Connection lost. Reconnecting…';
+  @override
+  String get botPlaying => 'Computer playing';
+  @override
+  String get youAreAway =>
+      'The computer is playing for you. Tap the dice on your turn to come back.';
+  @override
+  String get leaveQuestion => 'Leave the match?';
+  @override
+  String get leaveQuickBody =>
+      'In a quick match, leaving counts as a loss and you earn no points.';
+  @override
+  String get leavePrivateBody =>
+      'The computer plays for you until you come back to the room.';
+  @override
+  String get leave => 'Leave';
+  @override
+  String get forfeitTitle => 'You lost the match';
+  @override
+  String get forfeitBody =>
+      'You stopped playing or left the quick match, so it counted as a loss.';
+  @override
+  String get newMatch => 'New match';
+  @override
+  String errorText(String code) => switch (code) {
+    'no_room' => 'Room not found. Check the code.',
+    'room_full' => 'That room is already full.',
+    'already_started' => 'That room has already started.',
+    'forfeited' => 'That quick match already counted as a loss for you.',
+    'not_enough_players' => 'You need at least 2 players.',
+    _ => 'Something went wrong. Please try again.',
+  };
+}
+
+class _Es extends OnlineStrings {
+  const _Es();
+  @override
+  String get serverDown => 'Servidor no disponible en este momento';
+  @override
+  String get copyCode => 'Copiar código';
+  @override
+  String get backToMatch => 'Volver a la partida en línea';
+  @override
+  String get title => 'En línea';
+  @override
+  String get connecting => 'Conectando con el servidor…';
+  @override
+  String get unreachable =>
+      'No se pudo conectar con el servidor. Revisa la conexión e inténtalo de nuevo.';
+  @override
+  String get retry => 'Reintentar';
+  @override
+  String get serverAddress => 'Dirección del servidor (pruebas)';
+  @override
+  String get quickMatch => 'Partida rápida';
+  @override
+  String get quickMatchInfo =>
+      '4 jugadores. Salir a mitad cuenta como derrota y no da puntos.';
+  @override
+  String get searching => 'Buscando jugadores…';
+  @override
+  String inQueue(int waiting, int total) => '$waiting de $total en la fila';
+  @override
+  String get botsFillSoon => 'La partida empieza en un momento.';
+  @override
+  String get cancel => 'Cancelar';
+  @override
+  String get privateRoom => 'Sala con amigos';
+  @override
+  String get privateRoomInfo =>
+      'Crea una sala y comparte el código. Si alguien se cae, la máquina juega por él hasta que vuelva.';
+  @override
+  String get createRoom => 'Crear sala';
+  @override
+  String playersN(int n) => '$n jugadores';
+  @override
+  String get roomCode => 'Código de la sala';
+  @override
+  String get join => 'Entrar';
+  @override
+  String get shareCode => 'Comparte este código con tus amigos';
+  @override
+  String waitingPlayers(int n, int capacity) =>
+      'Esperando jugadores: $n de $capacity';
+  @override
+  String get startNow => 'Empezar ya';
+  @override
+  String get onlyHostStarts =>
+      'La partida empieza cuando la sala se llena o cuando quien la creó toca Empezar.';
+  @override
+  String get leaveRoom => 'Salir de la sala';
+  @override
+  String get playingAs => 'Jugando como';
+  @override
+  String get reconnecting => 'Conexión perdida. Reconectando…';
+  @override
+  String get botPlaying => 'Juega la máquina';
+  @override
+  String get youAreAway =>
+      'La máquina está jugando por ti. Toca el dado en tu turno para volver.';
+  @override
+  String get leaveQuestion => '¿Salir de la partida?';
+  @override
+  String get leaveQuickBody =>
+      'En la partida rápida, salir cuenta como derrota y no ganas puntos.';
+  @override
+  String get leavePrivateBody =>
+      'La máquina juega por ti hasta que vuelvas a la sala.';
+  @override
+  String get leave => 'Salir';
+  @override
+  String get forfeitTitle => 'Perdiste la partida';
+  @override
+  String get forfeitBody =>
+      'Dejaste de jugar o saliste de la partida rápida, y contó como derrota.';
+  @override
+  String get newMatch => 'Nueva partida';
+  @override
+  String errorText(String code) => switch (code) {
+    'no_room' => 'Sala no encontrada. Revisa el código.',
+    'room_full' => 'Esa sala ya está llena.',
+    'already_started' => 'La partida de esa sala ya empezó.',
+    'forfeited' => 'Esa partida rápida ya contó como derrota para ti.',
+    'not_enough_players' => 'Se necesitan al menos 2 jugadores.',
+    _ => 'Algo salió mal. Inténtalo de nuevo.',
+  };
+}
+
+class _Fr extends OnlineStrings {
+  const _Fr();
+  @override
+  String get serverDown => 'Serveur indisponible pour le moment';
+  @override
+  String get copyCode => 'Copier le code';
+  @override
+  String get backToMatch => 'Reprendre la partie en ligne';
+  @override
+  String get title => 'En ligne';
+  @override
+  String get connecting => 'Connexion au serveur…';
+  @override
+  String get unreachable =>
+      'Impossible de joindre le serveur. Vérifiez la connexion et réessayez.';
+  @override
+  String get retry => 'Réessayer';
+  @override
+  String get serverAddress => 'Adresse du serveur (test)';
+  @override
+  String get quickMatch => 'Partie rapide';
+  @override
+  String get quickMatchInfo =>
+      '4 joueurs. Quitter en cours de partie compte comme une défaite, sans points.';
+  @override
+  String get searching => 'Recherche de joueurs…';
+  @override
+  String inQueue(int waiting, int total) => '$waiting sur $total dans la file';
+  @override
+  String get botsFillSoon => 'La partie commence dans un instant.';
+  @override
+  String get cancel => 'Annuler';
+  @override
+  String get privateRoom => 'Salle entre amis';
+  @override
+  String get privateRoomInfo =>
+      'Créez une salle et partagez le code. Si quelqu’un se déconnecte, la machine joue pour lui jusqu’à son retour.';
+  @override
+  String get createRoom => 'Créer une salle';
+  @override
+  String playersN(int n) => '$n joueurs';
+  @override
+  String get roomCode => 'Code de la salle';
+  @override
+  String get join => 'Rejoindre';
+  @override
+  String get shareCode => 'Partagez ce code avec vos amis';
+  @override
+  String waitingPlayers(int n, int capacity) =>
+      'En attente de joueurs : $n sur $capacity';
+  @override
+  String get startNow => 'Commencer';
+  @override
+  String get onlyHostStarts =>
+      'La partie commence quand la salle est pleine ou quand son créateur appuie sur Commencer.';
+  @override
+  String get leaveRoom => 'Quitter la salle';
+  @override
+  String get playingAs => 'Vous jouez en tant que';
+  @override
+  String get reconnecting => 'Connexion perdue. Reconnexion…';
+  @override
+  String get botPlaying => 'La machine joue';
+  @override
+  String get youAreAway =>
+      'La machine joue pour vous. Touchez le dé à votre tour pour revenir.';
+  @override
+  String get leaveQuestion => 'Quitter la partie ?';
+  @override
+  String get leaveQuickBody =>
+      'En partie rapide, quitter compte comme une défaite et ne rapporte aucun point.';
+  @override
+  String get leavePrivateBody =>
+      'La machine joue pour vous jusqu’à votre retour dans la salle.';
+  @override
+  String get leave => 'Quitter';
+  @override
+  String get forfeitTitle => 'Vous avez perdu la partie';
+  @override
+  String get forfeitBody =>
+      'Vous avez cessé de jouer ou quitté la partie rapide : elle compte comme une défaite.';
+  @override
+  String get newMatch => 'Nouvelle partie';
+  @override
+  String errorText(String code) => switch (code) {
+    'no_room' => 'Salle introuvable. Vérifiez le code.',
+    'room_full' => 'Cette salle est déjà pleine.',
+    'already_started' => 'La partie de cette salle a déjà commencé.',
+    'forfeited' =>
+      'Cette partie rapide compte déjà comme une défaite pour vous.',
+    'not_enough_players' => 'Il faut au moins 2 joueurs.',
+    _ => 'Une erreur est survenue. Réessayez.',
+  };
+}

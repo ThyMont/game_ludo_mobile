@@ -8,6 +8,7 @@ import 'audio/platform_sound_player.dart';
 import 'audio/sound_effects.dart';
 import 'game/saved_game.dart';
 import 'l10n/strings.dart';
+import 'online/online_client.dart';
 import 'progress/profile.dart';
 import 'progress/progress.dart';
 import 'storage/key_value_store.dart';
@@ -40,6 +41,7 @@ Future<void> main() async {
       soundPlayer: createPlatformSoundPlayer(),
       musicPlayer: createPlatformMusicPlayer(),
       showSplash: true,
+      serverProbe: probeServer,
     ),
   );
 }
@@ -61,7 +63,12 @@ class LudoApp extends StatefulWidget {
     this.soundPlayer,
     this.musicPlayer,
     this.showSplash = false,
+    this.serverProbe,
   });
+
+  /// Confere se o servidor online responde, para a tela inicial avisar
+  /// quando não. Sem ele (testes), não confere.
+  final Future<bool> Function(String url)? serverProbe;
 
   /// Abre com a animação do mascote antes da tela inicial.
   final bool showSplash;
@@ -85,6 +92,11 @@ class _LudoAppState extends State<LudoApp> {
   late final GameSaves _saves = GameSaves(_store);
   late final ProgressStore _progress = ProgressStore(_store);
   late final ProfileStore _profile = ProfileStore(_store);
+  late final Future<bool> Function()? _serverProbe =
+      switch (widget.serverProbe) {
+        final probe? => () => probe(OnlineConfig.read(_store)),
+        null => null,
+      };
   late final GameMusic _music = GameMusic(
     _settings,
     widget.musicPlayer ?? const SilentMusicPlayer(),
@@ -151,6 +163,8 @@ class _LudoAppState extends State<LudoApp> {
       sounds: _sounds,
       progress: _progress,
       profile: _profile,
+      store: _store,
+      serverProbe: _serverProbe,
       child: ListenableBuilder(
         listenable: _settings,
         builder: (context, _) => MaterialApp(

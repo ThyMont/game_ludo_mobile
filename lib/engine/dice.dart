@@ -1,11 +1,3 @@
-import 'dart:math';
-
-/// Dado de seis faces. Com [seed], a sequência é sempre a mesma, o que
-/// facilita testes e, no futuro, reproduzir partidas.
-class Dice {
-  Dice({int? seed}) : _random = Random(seed);
-
-  final Random _random;
-
-  int roll() => _random.nextInt(6) + 1;
-}
+// O motor de regras mudou para o pacote packages/vludo_engine, usado também
+// pelo servidor online. Este arquivo fica só para não quebrar imports antigos.
+export 'package:vludo_engine/vludo_engine.dart';

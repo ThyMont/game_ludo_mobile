@@ -6,3 +6,6 @@ analyzer:
     - android/**
     - ios/**
     - web/**
+    # Pacotes com análise própria (rode `dart analyze` dentro de cada um).
+    - packages/**
+    - server/**

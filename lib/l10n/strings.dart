@@ -66,7 +66,8 @@ abstract class Strings {
   /// Nome mostrado para [player]: "Você" para a pessoa, a cor para as
   /// máquinas.
   String playerName(Player player) =>
-      player.isLocalHuman ? you : colorName(player.color);
+      player.nickname ??
+      (player.isLocalHuman ? you : colorName(player.color));
 
   /// "A, B e C".
   String joinNames(List<String> names);

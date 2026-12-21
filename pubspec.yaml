@@ -12,13 +12,20 @@ dependencies:
     sdk: flutter
   material_ui: ^1.1.0
   shared_preferences: ^2.5.6
+  vludo_engine:
+    path: packages/vludo_engine
   web: ^1.1.2
+  web_socket_channel: ^3.0.3
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
   test: ^1.32.0
+  shelf: ^1.4.0
+  # Servidor de verdade nos testes do modo online.
+  vludo_server:
+    path: server
 
 flutter:
   uses-material-design: true

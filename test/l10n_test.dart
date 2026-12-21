@@ -81,7 +81,7 @@ void main() {
     Navigator.of(tester.element(find.text('Settings'))).pop();
     await tester.pumpAndSettle();
     expect(find.text('Play offline'), findsOneWidget);
-    expect(find.text('Online (coming soon)'), findsOneWidget);
+    expect(find.text('Online'), findsOneWidget);
   });
 
   testWidgets('celular em alemão abre em inglês', (tester) async {

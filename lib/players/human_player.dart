@@ -42,6 +42,13 @@ class HumanPlayer extends Player {
     request?.complete(move);
   }
 
+  /// Esquece os pedidos pendentes sem completá-los (a jogada veio por
+  /// outro caminho, como o servidor no modo online).
+  void abandon() {
+    _rollRequest = null;
+    _moveRequest = null;
+  }
+
   @override
   void cancel() {
     final roll = _rollRequest;

@@ -1,0 +1,85 @@
+/// Servidor do modo online do V-Ludo.
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:shelf/shelf.dart';
+import 'package:shelf_static/shelf_static.dart';
+import 'package:shelf_web_socket/shelf_web_socket.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
+
+import 'src/lobby.dart';
+import 'src/room.dart';
+
+export 'src/lobby.dart';
+export 'src/room.dart';
+
+/// Conexão WebSocket vista pela sala.
+class _SocketPeer implements Peer {
+  _SocketPeer(this.channel);
+  final WebSocketChannel channel;
+
+  @override
+  void send(Map<String, Object?> message) =>
+      channel.sink.add(jsonEncode(message));
+}
+
+/// Rotas do servidor:
+///
+/// * `/ws`: conexão WebSocket do jogo;
+/// * `/health`: responde `ok`, para o provedor saber que está no ar;
+/// * `/`: página simples para testar salas pelo navegador;
+/// * `/app/`: o app (build web), se [appDir] existir, para testar pelo
+///   celular no mesmo Wi-Fi.
+Handler buildHandler(Lobby lobby, {String? testPage, String? appDir}) {
+  final app = appDir != null && Directory(appDir).existsSync()
+      ? createStaticHandler(appDir, defaultDocument: 'index.html')
+      : null;
+  final ws = webSocketHandler((WebSocketChannel channel, String? _) {
+    final session = lobby.connect(_SocketPeer(channel));
+    channel.stream.listen(
+      (data) {
+        // Mensagens grandes demais não são do app: ignora.
+        if (data is String && data.length <= 4096) session.onText(data);
+      },
+      onDone: session.onClose,
+      onError: (_) => session.onClose(),
+      cancelOnError: true,
+    );
+  }, pingInterval: const Duration(seconds: 20));
+
+  return (Request request) {
+    final path = request.url.path;
+    if (app != null && (path == 'app' || path.startsWith('app/'))) {
+      if (path == 'app') return Response.movedPermanently('/app/');
+      return app(request.change(path: 'app'));
+    }
+    switch (path) {
+      case 'ws':
+        return ws(request);
+      case 'health':
+        return Response.ok('ok');
+      case '':
+        if (testPage != null) {
+          return Response.ok(
+            testPage,
+            headers: {'content-type': 'text/html; charset=utf-8'},
+          );
+        }
+    }
+    return Response.notFound('Não encontrado');
+  };
+}
+
+/// Pasta do build web do app (`build/web` na raiz do projeto), ou a da
+/// variável VLUDO_WEB.
+String appWebDir() =>
+    Platform.environment['VLUDO_WEB'] ??
+    File.fromUri(Platform.script.resolve('../../build/web')).path;
+
+/// Lê a página de teste que fica em `web/index.html`, se existir.
+String? loadTestPage() {
+  final file = File.fromUri(Platform.script.resolve('../web/index.html'));
+  return file.existsSync() ? file.readAsStringSync() : null;
+}

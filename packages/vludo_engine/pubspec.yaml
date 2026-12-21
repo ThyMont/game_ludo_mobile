@@ -1,0 +1,11 @@
+name: vludo_engine
+description: "Motor de regras do V-Ludo em Dart puro, usado pelo app e pelo servidor online."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.3
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.32.0

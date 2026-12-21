@@ -1,0 +1,44 @@
+/// Regras configuráveis da partida.
+///
+/// O padrão segue o ludo clássico. Cada opção pode ser trocada para testar
+/// variações sem mexer no motor.
+class RuleSet {
+  const RuleSet({
+    this.exitRolls = const {6},
+    this.extraTurnOnSix = true,
+    this.maxConsecutiveSixes = 3,
+    this.extraTurnOnCapture = true,
+    this.extraTurnOnFinish = true,
+    this.startSquaresAreSafe = true,
+    this.starSquaresAreSafe = true,
+    this.pairsAreSafe = true,
+  });
+
+  /// Valores do dado que tiram uma peça da base.
+  final Set<int> exitRolls;
+
+  /// Tirar 6 dá direito a jogar de novo.
+  final bool extraTurnOnSix;
+
+  /// Ao tirar 6 esta quantidade de vezes seguidas, o jogador perde a vez
+  /// (sem mover na última rolagem). Use 0 para desligar.
+  final int maxConsecutiveSixes;
+
+  /// Capturar uma peça dá direito a jogar de novo.
+  final bool extraTurnOnCapture;
+
+  /// Levar uma peça ao centro dá direito a jogar de novo.
+  final bool extraTurnOnFinish;
+
+  /// As casas de saída de todas as cores são seguras (sem captura).
+  final bool startSquaresAreSafe;
+
+  /// As casas estrela são seguras (sem captura).
+  final bool starSquaresAreSafe;
+
+  /// Duas ou mais peças da mesma cor na mesma casa ficam protegidas: quem
+  /// cai ali não captura nenhuma delas.
+  final bool pairsAreSafe;
+
+  static const classic = RuleSet();
+}

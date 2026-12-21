@@ -16,7 +16,8 @@ Protótipo de jogo de ludo em Flutter. Android primeiro; o iOS sai do mesmo cód
 
 Para rodar os testes: `flutter test`. Se o Windows bloquear o `flutter_tester.exe`
 (Smart App Control), rode os testes que não dependem da tela com
-`dart test test/engine test/players`.
+`dart test test/engine test/players`. Os testes do motor também rodam dentro de
+`packages/vludo_engine` com `dart test`.
 
 Para gerar um APK e instalar direto no celular: `flutter build apk --release`
 (o arquivo sai em `build/app/outputs/flutter-apk/app-release.apk`).
@@ -26,8 +27,11 @@ Versão para navegador: `flutter build web --no-web-resources-cdn`.
 ## Estrutura planejada
 
 ```
+packages/
+  vludo_engine/  regras do jogo em Dart puro (sem Flutter), usadas pelo app e pelo servidor
+server/     servidor do modo online (salas, dado, validação); ver server/README.md
 lib/
-  engine/   regras do jogo em Dart puro (sem Flutter): tabuleiro, peças, dado, movimentos
+  engine/   atalho para o pacote vludo_engine (mantido para os imports antigos)
   players/  interface Jogador: humano, bot e, no futuro, jogador remoto (online)
   game/     controlador da partida (turnos), independente de quem joga
   ui/       telas: inicial e tabuleiro

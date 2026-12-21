@@ -1,0 +1,89 @@
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ludo/main.dart';
+import 'package:ludo/storage/key_value_store.dart';
+import 'package:ludo/ui/game_screen.dart';
+import 'package:ludo/ui/online_screen.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shelf/shelf_io.dart' as io;
+import 'package:vludo_server/vludo_server.dart';
+
+/// Da tela inicial até a partida rápida, com o servidor de verdade.
+void main() {
+  testWidgets('Online > Partida rápida abre a partida com 4 jogadores', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 2.75;
+    tester.view.physicalSize = const Size(392, 850) * 2.75;
+    addTearDown(tester.view.reset);
+
+    final server = (await tester.runAsync(
+      () => io.serve(
+        buildHandler(
+          Lobby(
+            random: Random(5),
+            queueFill: const Duration(milliseconds: 30),
+            botNames: const ['Lulu', 'Biel', 'Duda'],
+            timings: const RoomTimings(botDelay: Duration(seconds: 30)),
+          ),
+        ),
+        InternetAddress.loopbackIPv4,
+        0,
+      ),
+    ))!;
+    addTearDown(() => server.close(force: true));
+    final store = MemoryStore({
+      'ludo.online.server': 'ws://127.0.0.1:${server.port}/ws',
+    });
+
+    Future<void> wait(bool Function() done) async {
+      for (var i = 0; i < 200 && !done(); i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+    }
+
+    Future<void> settle() async {
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+    }
+
+    await tester.pumpWidget(LudoApp(store: store));
+    await tester.tap(find.text('Online'));
+    await settle();
+    expect(find.byType(OnlineScreen), findsOneWidget);
+
+    await wait(() => find.text('Partida rápida').evaluate().isNotEmpty);
+    expect(find.text('Sala com amigos'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Partida rápida'));
+    await wait(() => find.byType(GameScreen).evaluate().isNotEmpty);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byType(GameScreen), findsOneWidget);
+    // Os bots aparecem com nome de gente.
+    for (final name in ['Lulu', 'Biel', 'Duda']) {
+      expect(find.text(name), findsOneWidget);
+    }
+    expect(store.read('ludo.online.session'), isNotNull);
+
+    // Sair pela bandeira: na partida rápida avisa que conta como derrota.
+    await tester.tap(find.byTooltip('Desistir da partida'));
+    await settle();
+    expect(find.textContaining('conta como derrota'), findsOneWidget);
+    await tester.tap(find.text('Sair'));
+    await settle();
+    expect(find.byType(GameScreen), findsNothing);
+    expect(store.read('ludo.online.session'), isNull);
+    // Volta ao menu e não pode haver nada pendente.
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+  });
+}

@@ -22,6 +22,7 @@ class GameController extends ChangeNotifier {
     this.autoPlaySingleMove = true,
     this.moveAnimation,
     this.rollAnimation = Duration.zero,
+    this.rollSource,
     GameState? initialState,
     List<HistoryEntry> history = const [],
     this._lastRoll,
@@ -49,6 +50,10 @@ class GameController extends ChangeNotifier {
   /// Quanto tempo o dado gira na tela. O resultado só é aplicado (e
   /// anunciado no histórico) depois disso.
   final Duration rollAnimation;
+
+  /// De onde vem o valor do dado. Sem ele, o dado deste aparelho; no modo
+  /// online, o servidor é quem sorteia.
+  final Future<int> Function(Player player)? rollSource;
   final Dice _dice;
 
   GameState _state;
@@ -137,7 +142,9 @@ class GameController extends ChangeNotifier {
           await rollRequest;
           if (_disposed) return;
 
-          value = _dice.roll();
+          final source = rollSource;
+          value = source == null ? _dice.roll() : await source(player);
+          if (_disposed) return;
           _lastRoll = value;
           _lastRollBy = player.color;
           _rollCount++;

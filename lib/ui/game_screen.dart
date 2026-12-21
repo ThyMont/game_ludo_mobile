@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +12,8 @@ import '../game/game_setup.dart';
 import '../progress/progress.dart';
 import '../game/saved_game.dart';
 import '../game/start_roll.dart';
+import '../online/online_match.dart';
+import '../online/online_strings.dart';
 import 'app_scope.dart';
 import 'board_geometry.dart';
 import 'board_view.dart';
@@ -22,6 +25,7 @@ import 'settings_sheet.dart';
 import 'style/style_backdrop.dart';
 import 'style/style_colors.dart';
 import 'fonts.dart';
+import 'profile_widgets.dart' show ProfileAvatar;
 
 /// Monta o controlador de uma partida local a partir da configuração.
 GameController createLocalGame(
@@ -74,9 +78,13 @@ class GameScreen extends StatefulWidget {
     this.resume,
     this.saves,
     this.createController,
+    this.online,
   });
 
   final LocalGameSetup setup;
+
+  /// Partida online: o servidor sorteia o dado e confirma cada jogada.
+  final OnlineMatch? online;
 
   /// Partida salva para continuar. "Jogar de novo" começa uma nova com o
   /// mesmo setup.
@@ -98,7 +106,13 @@ class _GameScreenState extends State<GameScreen> {
   GameState? _savedState;
 
   /// Giro do tabuleiro: a base da pessoa fica embaixo à direita.
-  late final int _turns = BoardGeometry.quarterTurnsFor(_setup.you);
+  late final int _turns = BoardGeometry.quarterTurnsFor(_you);
+
+  /// A cor de quem joga neste aparelho.
+  late final PlayerColor? _you = widget.online?.me ?? _setup.you;
+
+  /// Já avisou que a partida rápida contou como derrota.
+  bool _forfeitShown = false;
 
   /// Disputa de quem começa, mostrada antes de uma partida nova.
   StartRoll? _startRoll;
@@ -112,11 +126,24 @@ class _GameScreenState extends State<GameScreen> {
   void _recordMatch({bool resigned = false}) {
     if (_recorded) return;
     final progress = AppScope.maybeOf(context)?.progress;
-    final you = _setup.you;
+    final you = _you;
     if (progress == null || you == null) return;
     final state = _controller.state;
     if (!resigned && !state.isFinished) return;
     _recorded = true;
+    if (resigned && (widget.online?.quick ?? false)) {
+      // Partida rápida abandonada: derrota sem pontos.
+      _outcome = progress.record(
+        MatchResult(
+          players: state.players.length,
+          placement: state.players.length,
+          captures: 0,
+          piecesHome: 0,
+          resigned: true,
+        ),
+      );
+      return;
+    }
     _outcome = progress.record(
       MatchResult.of(
         state,
@@ -135,6 +162,13 @@ class _GameScreenState extends State<GameScreen> {
   GameController _create({bool resume = false}) {
     _startRoll = null;
     if (widget.createController != null) return widget.createController!();
+    final online = widget.online;
+    if (online != null) {
+      return online.createController(
+        moveAnimation: PieceMotion.of,
+        rollAnimation: DiceView.rollDuration,
+      );
+    }
     final saved = widget.resume;
     if (resume && saved != null) {
       return resumeLocalGame(
@@ -174,11 +208,101 @@ class _GameScreenState extends State<GameScreen> {
   void initState() {
     super.initState();
     _attach(_create(resume: true));
+    final online = widget.online;
+    if (online != null) {
+      online.onResync = _resync;
+      online.client.addListener(_onClient);
+    }
+  }
+
+  /// O estado daqui se perdeu do servidor: monta tudo de novo a partir dele.
+  void _resync() {
+    if (!mounted) return;
+    final recorded = _recorded;
+    final outcome = _outcome;
+    setState(() {
+      _controller
+        ..removeListener(_onChange)
+        ..dispose();
+      _attach(_create());
+      _recorded = recorded;
+      _outcome = outcome;
+    });
+  }
+
+  void _onClient() {
+    final client = widget.online!.client;
+    if (client.forfeited && !_forfeitShown && mounted) {
+      _forfeitShown = true;
+      _controller.removeListener(_onChange);
+      _recordMatch(resigned: true);
+      unawaited(_showForfeit());
+    }
+  }
+
+  Future<void> _showForfeit() async {
+    final o = context.s.online;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: Text(o.forfeitTitle),
+        content: Text(o.forfeitBody),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(context.s.backToMenu),
+          ),
+        ],
+      ),
+    );
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  /// Sair da partida online. Na partida rápida conta como derrota; na sala
+  /// com amigos a máquina joga até a pessoa voltar.
+  Future<void> _leaveOnline() async {
+    final online = widget.online!;
+    if (_controller.state.isFinished) {
+      Navigator.of(context).pop();
+      return;
+    }
+    final o = context.s.online;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(o.leaveQuestion),
+        content: Text(online.quick ? o.leaveQuickBody : o.leavePrivateBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(context.s.keepPlaying),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(o.leave),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    if (online.quick) {
+      _controller.removeListener(_onChange);
+      _recordMatch(resigned: true);
+      online.client.leave();
+    }
+    // Na sala com amigos o lugar fica guardado: dá para voltar depois.
+    Navigator.of(context).pop(OnlineExit.leave);
   }
 
   /// Desistir: pergunta antes; confirmando, encerra a partida, apaga o
   /// salvamento e volta ao menu.
   Future<void> _resign() async {
+    if (widget.online != null) return _leaveOnline();
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -208,6 +332,10 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _restart() {
+    if (widget.online != null) {
+      Navigator.of(context).pop(OnlineExit.again);
+      return;
+    }
     setState(() {
       _controller
         ..removeListener(_onChange)
@@ -218,6 +346,11 @@ class _GameScreenState extends State<GameScreen> {
 
   @override
   void dispose() {
+    final online = widget.online;
+    if (online != null) {
+      online.client.removeListener(_onClient);
+      online.onResync = null;
+    }
     _controller
       ..removeListener(_onChange)
       ..dispose();
@@ -226,6 +359,17 @@ class _GameScreenState extends State<GameScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Online, voltar pelo botão do sistema pergunta antes de sair.
+    return PopScope<Object?>(
+      canPop: widget.online == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_resign());
+      },
+      child: _scaffold(context),
+    );
+  }
+
+  Widget _scaffold(BuildContext context) {
     return Scaffold(
       body: StyleBackdrop(
         child: SafeArea(
@@ -234,6 +378,7 @@ class _GameScreenState extends State<GameScreen> {
             listenable: Listenable.merge([
               _controller,
               if (AppScope.maybeOf(context) case final scope?) scope.settings,
+              if (widget.online case final online?) online.client,
             ]),
             builder: (context, _) => Stack(
               children: [
@@ -241,21 +386,33 @@ class _GameScreenState extends State<GameScreen> {
                   _LandscapeLayout(
                     controller: _controller,
                     onResign: _resign,
+                    onBack: widget.online == null ? null : _resign,
                     quarterTurns: _turns,
+                    online: widget.online,
                   )
                 else
                   Padding(
                     padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
                     child: Column(
                       children: [
-                        _TopBar(title: context.s.localGame, onResign: _resign),
+                        _TopBar(
+                          title: widget.online == null
+                              ? context.s.localGame
+                              : context.s.online.title,
+                          onResign: _resign,
+                          onBack: widget.online == null ? null : _resign,
+                        ),
                         const SizedBox(height: 8),
                         _PlayersRow(
                           controller: _controller,
                           quarterTurns: _turns,
+                          online: widget.online,
                         ),
                         const SizedBox(height: 10),
-                        _StatusLine(controller: _controller),
+                        _StatusLine(
+                          controller: _controller,
+                          online: widget.online,
+                        ),
                         const SizedBox(height: 10),
                         Expanded(
                           child: Center(
@@ -289,7 +446,9 @@ class _GameScreenState extends State<GameScreen> {
                     winner: _controller.winner!,
                     outcome: _outcome,
                     onPlayAgain: _restart,
-                    onMenu: () => Navigator.of(context).maybePop(),
+                    onMenu: widget.online == null
+                        ? () => Navigator.of(context).maybePop()
+                        : () => Navigator.of(context).pop(),
                   ),
               ],
             ),
@@ -301,10 +460,13 @@ class _GameScreenState extends State<GameScreen> {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.title, required this.onResign});
+  const _TopBar({required this.title, required this.onResign, this.onBack});
 
   final String title;
   final VoidCallback onResign;
+
+  /// No lugar de só voltar (partida online pergunta antes).
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -326,7 +488,7 @@ class _TopBar extends StatelessWidget {
           children: [
             IconButton(
               tooltip: context.s.backToMenu,
-              onPressed: () => Navigator.of(context).maybePop(),
+              onPressed: onBack ?? () => Navigator.of(context).maybePop(),
               icon: const Icon(Icons.chevron_left),
             ),
             const Spacer(),
@@ -344,9 +506,14 @@ class _TopBar extends StatelessWidget {
 }
 
 class _PlayersRow extends StatelessWidget {
-  const _PlayersRow({required this.controller, this.quarterTurns = 0});
+  const _PlayersRow({
+    required this.controller,
+    this.quarterTurns = 0,
+    this.online,
+  });
 
   final GameController controller;
+  final OnlineMatch? online;
 
   /// Giro do tabuleiro: cada cartão fica do mesmo lado da sua base.
   final int quarterTurns;
@@ -358,6 +525,7 @@ class _PlayersRow extends StatelessWidget {
       for (final player in controller.players)
         _PlayerChip(
           player: player,
+          botPlaying: _botPlaying(online, player),
           active: !state.isFinished && state.currentPlayer == player.color,
           finished: state.pieces[player.color]!
               .where((p) => p == finishedProgress)
@@ -393,19 +561,27 @@ class _PlayerChip extends StatelessWidget {
     required this.player,
     required this.active,
     required this.finished,
+    this.botPlaying = false,
   });
 
   final Player player;
   final bool active;
   final int finished;
 
+  /// Partida online: a máquina joga no lugar dele agora.
+  final bool botPlaying;
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final s = context.s;
-    final info = active
+    final info = botPlaying
+        ? s.online.botPlaying
+        : active
         ? (player.isLocalHuman ? s.yourTurn : s.playing)
         : s.inCenter(finished);
+    final avatar = player.avatar;
+    final human = _looksHuman(player, botPlaying);
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -421,16 +597,32 @@ class _PlayerChip extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 20,
-            height: 20,
-            decoration: BoxDecoration(
-              color: context.playerColor(player.color),
-              shape: BoxShape.circle,
-              border: Border.all(color: palette.pieceBorder, width: 3),
-              boxShadow: [BoxShadow(color: palette.shadow, spreadRadius: 1)],
+          if (avatar != null)
+            Container(
+              width: 30,
+              height: 30,
+              padding: const EdgeInsets.all(1.5),
+              decoration: BoxDecoration(
+                color: palette.surface,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: context.playerColor(player.color),
+                  width: 2.5,
+                ),
+              ),
+              child: ProfileAvatar(color: avatar, size: 24),
+            )
+          else
+            Container(
+              width: 20,
+              height: 20,
+              decoration: BoxDecoration(
+                color: context.playerColor(player.color),
+                shape: BoxShape.circle,
+                border: Border.all(color: palette.pieceBorder, width: 3),
+                boxShadow: [BoxShadow(color: palette.shadow, spreadRadius: 1)],
+              ),
             ),
-          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -456,16 +648,30 @@ class _PlayerChip extends StatelessWidget {
             ),
           ),
           Icon(
-            seatIcon(player.isLocalHuman ? SeatType.human : SeatType.bot),
+            seatIcon(human ? SeatType.human : SeatType.bot),
             size: 18,
             color: palette.mutedInk,
-            semanticLabel: player.isLocalHuman ? s.human : s.bot,
+            semanticLabel: human ? s.human : s.bot,
           ),
         ],
       ),
     );
   }
 }
+
+/// Partida online: a máquina está jogando no lugar de [player] (caiu,
+/// ficou sem jogar ou saiu).
+bool _botPlaying(OnlineMatch? online, Player player) {
+  if (online == null) return false;
+  if (player is RemotePlayer) return player.replacedByBot;
+  final seat = online.seatOf(player.color);
+  return seat != null && (seat.away || seat.forfeited);
+}
+
+/// Mostra o ícone de pessoa? Online, todo mundo é pessoa, menos quem está
+/// com a máquina jogando no lugar.
+bool _looksHuman(Player player, bool botPlaying) =>
+    player.isLocalHuman || (player is RemotePlayer && !botPlaying);
 
 /// Com uma só pessoa no aparelho os textos falam com "você"; com várias,
 /// usam o nome da cor de quem está jogando.
@@ -495,23 +701,130 @@ String statusText(Strings s, GameController controller) {
 }
 
 class _StatusLine extends StatelessWidget {
-  const _StatusLine({required this.controller});
+  const _StatusLine({required this.controller, this.online});
 
   final GameController controller;
+  final OnlineMatch? online;
 
   @override
   Widget build(BuildContext context) {
-    final text = statusText(context.s, controller);
-    return Semantics(
-      liveRegion: true,
-      child: SizedBox(
-        height: 22,
-        child: Text(
-          text,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 15),
-        ),
+    final text = onlineStatus(context.s, controller, this.online);
+    final online = this.online;
+    return SizedBox(
+      height: 26,
+      child: Row(
+        children: [
+          if (online != null) const SizedBox(width: 34),
+          Expanded(
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                text,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 15),
+              ),
+            ),
+          ),
+          if (online != null)
+            SizedBox(
+              width: 34,
+              child: TurnCountdown(
+                deadline: online.client.turnDeadline,
+                color: controller.state.isFinished
+                    ? null
+                    : controller.state.currentPlayer,
+              ),
+            ),
+        ],
       ),
+    );
+  }
+}
+
+/// Texto da vez, com os avisos do online (conexão caiu, máquina jogando
+/// por você).
+String onlineStatus(Strings s, GameController controller, OnlineMatch? online) {
+  if (online != null && !controller.state.isFinished) {
+    if (online.client.room == null || online.client.channelDown) {
+      return s.online.reconnecting;
+    }
+    final me = online.seatOf(online.me);
+    if (me != null && me.away) return s.online.youAreAway;
+  }
+  return statusText(s, controller);
+}
+
+/// Contador dos últimos 10 segundos da jogada, na cor de quem joga. Nos
+/// primeiros 5 dos 15 segundos não aparece nada.
+class TurnCountdown extends StatefulWidget {
+  const TurnCountdown({super.key, required this.deadline, this.color});
+
+  final DateTime? deadline;
+  final PlayerColor? color;
+
+  /// A partir de quantos segundos o contador aparece.
+  static const visibleFrom = 10;
+
+  @override
+  State<TurnCountdown> createState() => _TurnCountdownState();
+}
+
+class _TurnCountdownState extends State<TurnCountdown> {
+  Timer? _tick;
+
+  int? get _seconds {
+    final deadline = widget.deadline;
+    if (deadline == null || widget.color == null) return null;
+    final ms = deadline.difference(DateTime.now()).inMilliseconds;
+    if (ms <= 0) return null;
+    final seconds = (ms / 1000).ceil();
+    return seconds > TurnCountdown.visibleFrom ? null : seconds;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(
+      const Duration(milliseconds: 200),
+      (_) => setState(() {}),
+    );
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final seconds = _seconds;
+    final color = widget.color;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 150),
+      child: seconds == null || color == null
+          ? const SizedBox(key: ValueKey(0))
+          : Container(
+              key: ValueKey(seconds),
+              width: 30,
+              height: 30,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: context.playerColor(color),
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                '$seconds',
+                style: TextStyle(
+                  fontFamily: AppFonts.title,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: context.onPlayerColor(color),
+                ),
+              ),
+            ),
     );
   }
 }
@@ -618,12 +931,16 @@ class _LandscapeLayout extends StatelessWidget {
   const _LandscapeLayout({
     required this.controller,
     required this.onResign,
+    this.onBack,
     this.quarterTurns = 0,
+    this.online,
   });
 
   final GameController controller;
   final VoidCallback onResign;
+  final VoidCallback? onBack;
   final int quarterTurns;
+  final OnlineMatch? online;
 
   /// Inclinação do tabuleiro (38°).
   static const tilt = 38 * math.pi / 180;
@@ -650,6 +967,7 @@ class _LandscapeLayout extends StatelessWidget {
         alignment: alignment,
         child: _CornerChip(
           player: player,
+          botPlaying: _botPlaying(this.online, player),
           active: !state.isFinished && state.currentPlayer == color,
           finished: state.pieces[color]!
               .where((p) => p == finishedProgress)
@@ -661,7 +979,8 @@ class _LandscapeLayout extends StatelessWidget {
 
     final corners = [for (final c in PlayerColor.values) corner(c)].nonNulls;
 
-    final text = statusText(context.s, controller);
+    final text = onlineStatus(context.s, controller, this.online);
+    final online = this.online;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
       child: Stack(
@@ -687,7 +1006,7 @@ class _LandscapeLayout extends StatelessWidget {
                 _RoundButton(
                   child: IconButton(
                     tooltip: context.s.backToMenu,
-                    onPressed: () => Navigator.of(context).maybePop(),
+                    onPressed: onBack ?? () => Navigator.of(context).maybePop(),
                     icon: const Icon(Icons.chevron_left),
                   ),
                 ),
@@ -708,27 +1027,42 @@ class _LandscapeLayout extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: SizedBox(
               width: _side - 16,
-              child: Semantics(
-                liveRegion: true,
-                child: AnimatedOpacity(
-                  opacity: text.isEmpty ? 0 : 1,
-                  duration: const Duration(milliseconds: 150),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: palette.surface.withValues(alpha: 0.85),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Text(
-                      text.isEmpty ? ' ' : text,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 13, height: 1.35),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Semantics(
+                    liveRegion: true,
+                    child: AnimatedOpacity(
+                      opacity: text.isEmpty ? 0 : 1,
+                      duration: const Duration(milliseconds: 150),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: palette.surface.withValues(alpha: 0.85),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          text.isEmpty ? ' ' : text,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 13, height: 1.35),
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                  if (online != null) ...[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 30,
+                      child: TurnCountdown(
+                        deadline: online.client.turnDeadline,
+                        color: state.isFinished ? null : state.currentPlayer,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
@@ -773,9 +1107,11 @@ class _CornerChip extends StatelessWidget {
     required this.active,
     required this.finished,
     required this.right,
+    this.botPlaying = false,
   });
 
   final Player player;
+  final bool botPlaying;
   final bool active;
   final int finished;
 
@@ -786,11 +1122,14 @@ class _CornerChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final color = context.playerColor(player.color);
-    final human = player.isLocalHuman;
+    final human = _looksHuman(player, botPlaying);
     final s = context.s;
-    final info = active
+    final info = botPlaying
+        ? s.online.botPlaying
+        : active
         ? (player.isLocalHuman ? s.yourTurn : s.playing)
         : s.inCenter(finished);
+    final mascot = player.avatar;
     final avatar = AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       width: 42,
@@ -808,12 +1147,17 @@ class _CornerChip extends StatelessWidget {
             ),
         ],
       ),
-      child: Icon(
-        seatIcon(human ? SeatType.human : SeatType.bot),
-        size: 20,
-        color: palette.ink,
-        semanticLabel: human ? s.human : s.bot,
-      ),
+      child: mascot != null && !botPlaying
+          ? Padding(
+              padding: const EdgeInsets.all(2),
+              child: ProfileAvatar(color: mascot, size: 32),
+            )
+          : Icon(
+              seatIcon(human ? SeatType.human : SeatType.bot),
+              size: 20,
+              color: palette.ink,
+              semanticLabel: human ? s.human : s.bot,
+            ),
     );
     final texts = Column(
       mainAxisSize: MainAxisSize.min,

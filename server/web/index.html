@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V-Ludo · teste do servidor</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 560px; margin: 24px auto; padding: 0 16px; color: #222; }
+  h1 { font-size: 20px; }
+  fieldset { border: 1px solid #ccc; border-radius: 8px; margin-bottom: 12px; }
+  input, select, button { font: inherit; padding: 6px 10px; margin: 4px 0; }
+  button { cursor: pointer; border-radius: 6px; border: 1px solid #888; background: #f4f4f4; }
+  button:disabled { opacity: .4; cursor: default; }
+  .seat { padding: 2px 0; }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+  .red { background: #d93b3b; } .green { background: #2e9e4f; } .yellow { background: #e6b800; } .blue { background: #2f6fd6; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+  .pieces button { min-width: 92px; }
+  #log { height: 180px; overflow: auto; background: #fafafa; border: 1px solid #ddd; border-radius: 8px; padding: 8px; font-size: 13px; }
+  .hidden { display: none; }
+  .turn { font-weight: 600; }
+  .error { color: #b00020; }
+</style>
+</head>
+<body>
+<h1>V-Ludo · teste do servidor online</h1>
+<p>Abra esta página em duas abas (ou no celular, no mesmo Wi-Fi) para jogar uma contra a outra.</p>
+
+<div id="entrar">
+  <fieldset>
+    <legend>Seu apelido</legend>
+    <input id="nome" maxlength="16" placeholder="Apelido">
+  </fieldset>
+  <fieldset>
+    <legend>Criar sala</legend>
+    <select id="lugares">
+      <option value="2">2 jogadores</option>
+      <option value="3">3 jogadores</option>
+      <option value="4" selected>4 jogadores</option>
+    </select>
+    <button id="criar">Criar</button>
+  </fieldset>
+  <fieldset>
+    <legend>Partida rápida (4 jogadores)</legend>
+    <button id="rapida">Procurar partida</button>
+    <span id="fila"></span>
+  </fieldset>
+  <fieldset>
+    <legend>Entrar com código</legend>
+    <input id="codigo" maxlength="4" placeholder="Código" style="text-transform:uppercase;width:90px">
+    <button id="entrarBtn">Entrar</button>
+  </fieldset>
+</div>
+
+<div id="sala" class="hidden">
+  <fieldset>
+    <legend>Sala <b id="salaCodigo"></b></legend>
+    <div id="lugaresLista"></div>
+    <div id="espera"></div>
+    <button id="comecar" class="hidden">Começar agora</button>
+    <button id="sair">Sair da sala</button>
+  </fieldset>
+  <fieldset id="jogo" class="hidden">
+    <legend>Partida</legend>
+    <div id="vez" class="turn"></div>
+    <button id="rolar">Rolar o dado</button>
+    <div id="tabuleiro"></div>
+  </fieldset>
+</div>
+
+<p id="erro" class="error"></p>
+<div id="log"></div>
+
+<script>
+const NOMES = { red: 'Vermelho', green: 'Verde', yellow: 'Amarelo', blue: 'Azul' };
+const $ = (id) => document.getElementById(id);
+let ws, eu = null, sala = null, jogo = null;
+
+function log(texto) {
+  const p = document.createElement('div');
+  p.textContent = texto;
+  $('log').prepend(p);
+}
+
+function nomeDe(cor) {
+  const s = sala && sala.seats.find((x) => x.color === cor);
+  return s ? `${s.name} (${NOMES[cor]})` : NOMES[cor];
+}
+
+function posicao(p) {
+  if (p === -1) return 'na base';
+  if (p === 56) return 'chegou';
+  if (p > 50) return `reta final ${p - 50}`;
+  return `casa ${p}`;
+}
+
+function conectar(primeira) {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws`);
+  ws.onopen = () => { log('Conectado ao servidor.'); primeira && primeira(); };
+  ws.onclose = () => { log('Conexão encerrada.'); };
+  ws.onmessage = (e) => receber(JSON.parse(e.data));
+}
+
+function enviar(msg) {
+  $('erro').textContent = '';
+  if (!ws || ws.readyState !== WebSocket.OPEN) {
+    conectar(() => ws.send(JSON.stringify(msg)));
+  } else {
+    ws.send(JSON.stringify(msg));
+  }
+}
+
+function receber(msg) {
+  switch (msg.type) {
+    case 'joined':
+      eu = msg.color;
+      sessionStorage.setItem('vludo', JSON.stringify({ code: msg.code, token: msg.token }));
+      log(`Você entrou na sala ${msg.code} como ${NOMES[msg.color]}.`);
+      break;
+    case 'queued':
+      $('fila').textContent = `Na fila: ${msg.waiting} de ${msg.players}. A máquina completa em até 15 s.`;
+      break;
+    case 'room':
+      sala = msg.room;
+      desenharSala();
+      break;
+    case 'game':
+      jogo = msg;
+      for (const ev of msg.events) log(descrever(ev));
+      desenharJogo();
+      break;
+    case 'error':
+      if (msg.code === 'bad_token' || (msg.code === 'no_room' && !sala)) {
+        // Lugar salvo de uma sala que já não existe: só esquece.
+        sessionStorage.removeItem('vludo');
+        if (msg.code === 'bad_token') break;
+      }
+      $('erro').textContent = msg.message;
+      break;
+  }
+}
+
+function descrever(ev) {
+  switch (ev.type) {
+    case 'diceRolled': return `${nomeDe(ev.color)} tirou ${ev.value}.`;
+    case 'pieceMoved': return `${nomeDe(ev.move.color)} moveu a peça ${ev.move.piece + 1}: ${posicao(ev.move.from)} → ${posicao(ev.move.to)}.`;
+    case 'pieceCaptured': return `${nomeDe(ev.by)} capturou uma peça de ${nomeDe(ev.color)}!`;
+    case 'noLegalMoves': return `${nomeDe(ev.color)} não tem jogada com ${ev.value}.`;
+    case 'tooManySixes': return `${nomeDe(ev.color)} tirou três 6 seguidos e perdeu a vez.`;
+    case 'extraTurn': return `${nomeDe(ev.color)} joga de novo.`;
+    case 'turnPassed': return `Vez de ${nomeDe(ev.to)}.`;
+    case 'gameWon': return `${nomeDe(ev.color)} venceu!`;
+  }
+  return JSON.stringify(ev);
+}
+
+function desenharSala() {
+  $('entrar').classList.add('hidden');
+  $('sala').classList.remove('hidden');
+  $('fila').textContent = '';
+  $('salaCodigo').textContent = sala.kind === 'quick' ? '(partida rápida)' : sala.code;
+  $('lugaresLista').innerHTML = '';
+  for (const s of sala.seats) {
+    const d = document.createElement('div');
+    d.className = 'seat';
+    d.innerHTML = `<span class="dot ${s.color}"></span>`;
+    const situacao = s.forfeited ? ' · saiu (derrota)' : !s.connected ? ' · desconectado, máquina jogando' : '';
+    d.append(`${s.name} (${NOMES[s.color]})${s.color === eu ? ' · você' : ''}${situacao}`);
+    $('lugaresLista').append(d);
+  }
+  const esperando = sala.phase === 'lobby';
+  $('espera').textContent = esperando ? `Esperando jogadores: ${sala.seats.length} de ${sala.capacity}. Passe o código ${sala.code}.` : '';
+  $('comecar').classList.toggle('hidden', !(esperando && sala.host === eu && sala.seats.length >= 2));
+}
+
+function desenharJogo() {
+  $('jogo').classList.remove('hidden');
+  const st = jogo.state;
+  const daVez = st.players[st.currentPlayerIndex];
+  const minhaVez = daVez === eu && st.phase !== 'finished';
+  if (st.phase === 'finished') {
+    $('vez').textContent = `Fim de jogo: ${nomeDe(st.winner)} venceu!`;
+  } else {
+    $('vez').textContent = minhaVez
+      ? (st.phase === 'awaitingRoll' ? 'Sua vez: role o dado.' : `Você tirou ${st.lastRoll}: escolha uma peça.`)
+      : `Vez de ${nomeDe(daVez)}.`;
+  }
+  $('rolar').disabled = !(minhaVez && st.phase === 'awaitingRoll');
+  $('tabuleiro').innerHTML = '';
+  for (const cor of st.players) {
+    const linha = document.createElement('div');
+    linha.className = 'row pieces';
+    linha.innerHTML = `<span class="dot ${cor}"></span>`;
+    st.pieces[cor].forEach((p, i) => {
+      const b = document.createElement('button');
+      b.textContent = `${i + 1}: ${posicao(p)}`;
+      b.disabled = !(minhaVez && cor === eu && st.phase === 'awaitingMove' && jogo.legal.includes(i));
+      b.onclick = () => enviar({ type: 'move', piece: i });
+      linha.append(b);
+    });
+    $('tabuleiro').append(linha);
+  }
+}
+
+$('criar').onclick = () => enviar({ type: 'create', name: $('nome').value, players: Number($('lugares').value) });
+$('rapida').onclick = () => enviar({ type: 'quick', name: $('nome').value });
+$('entrarBtn').onclick = () => enviar({ type: 'join', name: $('nome').value, code: $('codigo').value });
+$('comecar').onclick = () => enviar({ type: 'start' });
+$('rolar').onclick = () => enviar({ type: 'roll' });
+$('sair').onclick = () => {
+  enviar({ type: 'leave' });
+  sessionStorage.removeItem('vludo');
+  eu = sala = jogo = null;
+  $('sala').classList.add('hidden');
+  $('jogo').classList.add('hidden');
+  $('entrar').classList.remove('hidden');
+};
+
+// Se a página recarregar no meio da partida, volta ao mesmo lugar.
+const salvo = JSON.parse(sessionStorage.getItem('vludo') || 'null');
+conectar(() => { if (salvo) ws.send(JSON.stringify({ type: 'resume', ...salvo })); });
+</script>
+</body>
+</html>

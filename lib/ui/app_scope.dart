@@ -4,6 +4,7 @@ import '../audio/sound_effects.dart';
 import '../game/saved_game.dart';
 import '../progress/profile.dart';
 import '../progress/progress.dart';
+import '../storage/key_value_store.dart';
 import 'app_settings.dart';
 
 /// Disponibiliza as preferências e a partida salva para as telas.
@@ -15,6 +16,8 @@ class AppScope extends InheritedWidget {
     required this.sounds,
     this.progress,
     this.profile,
+    this.store,
+    this.serverProbe,
     required super.child,
   });
 
@@ -27,6 +30,12 @@ class AppScope extends InheritedWidget {
 
   /// Perfil de quem joga neste aparelho (null nas telas isoladas dos testes).
   final ProfileStore? profile;
+
+  /// Armazenamento do aparelho (para o modo online guardar a sala).
+  final KeyValueStore? store;
+
+  /// Confere se o servidor online responde (null: não confere, ex.: testes).
+  final Future<bool> Function()? serverProbe;
 
   static AppScope of(BuildContext context) => maybeOf(context)!;
 

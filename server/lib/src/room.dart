@@ -1,0 +1,445 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:clock/clock.dart';
+import 'package:vludo_engine/bot.dart';
+import 'package:vludo_engine/vludo_engine.dart';
+
+/// Quem recebe as mensagens de um lugar da sala. No servidor é a conexão
+/// WebSocket; nos testes pode ser uma lista.
+abstract interface class Peer {
+  void send(Map<String, Object?> message);
+}
+
+/// Erro de regra da sala, enviado de volta ao jogador que tentou a ação.
+class RoomError implements Exception {
+  RoomError(this.code, this.message);
+  final String code;
+  final String message;
+
+  @override
+  String toString() => 'RoomError($code: $message)';
+}
+
+enum RoomPhase { lobby, playing, finished }
+
+/// Sala privada (amigos, com código) ou partida rápida (desconhecidos).
+enum RoomKind { private, quick }
+
+/// Tempos da sala. Ficam juntos para os testes poderem encurtar.
+class RoomTimings {
+  const RoomTimings({
+    this.botDelay = const Duration(milliseconds: 1200),
+    this.turnTimeout = const Duration(seconds: 15),
+    this.awayAfter = 3,
+    this.reconnectGrace = const Duration(seconds: 20),
+  });
+
+  /// Pausa antes de cada ação da máquina, para dar para acompanhar.
+  final Duration botDelay;
+
+  /// Quanto tempo alguém conectado pode ficar sem jogar antes de a máquina
+  /// fazer a jogada por ele.
+  final Duration turnTimeout;
+
+  /// Jogadas automáticas seguidas por tempo esgotado até a pessoa ser
+  /// considerada ausente: a máquina passa a jogar sem esperar e, na
+  /// partida rápida, conta como derrota.
+  final int awayAfter;
+
+  /// Quanto tempo quem caiu tem para voltar antes de a máquina assumir
+  /// (sala privada) ou de contar como derrota (partida rápida).
+  final Duration reconnectGrace;
+}
+
+/// Um lugar na sala: a cor, o apelido e quem está conectado nele.
+class Seat {
+  Seat(this.color, this.name, this.token, {PlayerColor? avatar})
+    : avatar = avatar ?? color;
+
+  final PlayerColor color;
+  final String name;
+
+  /// Cor do mascote do perfil (a imagem do jogador).
+  final PlayerColor avatar;
+
+  /// Segredo do lugar, para voltar à partida depois de cair a conexão.
+  final String token;
+
+  Peer? peer;
+
+  /// Desistiu da partida rápida (saiu ou não voltou a tempo). A máquina
+  /// joga por ele até o fim e ele não pode voltar.
+  bool forfeited = false;
+
+  /// Quando a conexão caiu, para contar o tempo de volta.
+  DateTime? droppedAt;
+
+  /// Jogador da máquina que completou a partida rápida.
+  bool npc = false;
+
+  /// Jogadas seguidas que a máquina fez porque o tempo acabou.
+  int timeouts = 0;
+
+  /// Deixou o tempo acabar várias vezes seguidas: a máquina joga direto.
+  bool away = false;
+
+  bool get connected => npc || peer != null;
+
+  /// A máquina está jogando por este lugar.
+  bool get byBot => npc || forfeited || away || peer == null;
+
+  Map<String, Object?> toJson() => {
+    'color': color.name,
+    'name': name,
+    'avatar': avatar.name,
+    'connected': connected,
+    'bot': byBot,
+    'forfeited': forfeited,
+    'away': away,
+  };
+}
+
+/// Uma sala de 2 a 4 jogadores. O servidor é o juiz: ele rola o dado e
+/// só aceita jogadas que o motor de regras considera válidas.
+///
+/// Se alguém cai durante a partida, a máquina joga por ele. Na sala
+/// privada, a pessoa volta ao lugar quando reconectar. Na partida rápida,
+/// sair conta como derrota e não dá para voltar.
+class Room {
+  Room(
+    this.code,
+    this.capacity, {
+    this.kind = RoomKind.private,
+    this.timings = const RoomTimings(),
+    Random? random,
+    this.engine = const GameEngine(),
+    this.onFinished,
+  }) : _random = random ?? Random.secure(),
+       _bot = BotStrategy(engine) {
+    if (capacity < 2 || capacity > 4) {
+      throw RoomError('bad_capacity', 'Uma sala tem de 2 a 4 lugares.');
+    }
+  }
+
+  final String code;
+  final int capacity;
+  final RoomKind kind;
+  final RoomTimings timings;
+  final GameEngine engine;
+  final Random _random;
+  final BotStrategy _bot;
+
+  /// Avisado quando a partida termina (para o servidor registrar).
+  final void Function(Room room)? onFinished;
+
+  final List<Seat> seats = [];
+  RoomPhase phase = RoomPhase.lobby;
+  GameState? state;
+  Timer? _timer;
+
+  /// Quando acaba o tempo da jogada atual de quem está conectado.
+  DateTime? _deadline;
+
+  /// Cores em uso conforme o tamanho da sala. Com 2 jogadores, ficam em
+  /// cantos opostos, como no jogo local.
+  List<PlayerColor> get colors => switch (capacity) {
+    2 => const [PlayerColor.red, PlayerColor.yellow],
+    3 => const [PlayerColor.red, PlayerColor.green, PlayerColor.yellow],
+    _ => PlayerColor.values,
+  };
+
+  Seat? get host => seats.firstOrNull;
+
+  bool get isFull => seats.length == capacity;
+
+  /// Ninguém de verdade está conectado (só a máquina, ou ninguém).
+  bool get isEmpty =>
+      seats.every((s) => s.npc || s.peer == null || s.forfeited);
+
+  /// Entra na sala e recebe a próxima cor livre.
+  Seat join(String name, Peer peer, {PlayerColor? avatar}) {
+    if (phase != RoomPhase.lobby) {
+      throw RoomError('already_started', 'A partida desta sala já começou.');
+    }
+    final taken = {for (final s in seats) s.color};
+    final color = colors.where((c) => !taken.contains(c)).firstOrNull;
+    if (color == null) throw RoomError('room_full', 'A sala está cheia.');
+    final seat = Seat(
+      color,
+      _cleanName(name, color),
+      _newToken(),
+      avatar: avatar,
+    )..peer = peer;
+    seats.add(seat);
+    _broadcastRoom();
+    return seat;
+  }
+
+  /// Completa um lugar vazio com um jogador da máquina.
+  Seat addBot(String name) {
+    final avatar = PlayerColor.values[_random.nextInt(4)];
+    final seat = join(name, _NoPeer.instance, avatar: avatar)
+      ..peer = null
+      ..npc = true;
+    return seat;
+  }
+
+  /// Volta ao lugar depois de cair a conexão.
+  Seat resume(String token, Peer peer) {
+    final seat = seats.where((s) => !s.npc && s.token == token).firstOrNull;
+    if (seat == null) {
+      throw RoomError('bad_token', 'Lugar não encontrado nesta sala.');
+    }
+    final dropped = seat.droppedAt;
+    if (kind == RoomKind.quick &&
+        dropped != null &&
+        clock.now().difference(dropped) > timings.reconnectGrace) {
+      seat.forfeited = true; // demorou demais para voltar
+    }
+    if (seat.forfeited) {
+      throw RoomError(
+        'forfeited',
+        'Você saiu da partida rápida e ela contou como derrota.',
+      );
+    }
+    seat.peer = peer;
+    seat.droppedAt = null;
+    _broadcastRoom();
+    // Só rearma o relógio se a vez for dela ou se a partida estava parada,
+    // para não dar tempo extra a quem está jogando agora.
+    if (_isCurrent(seat) || _timer == null) _schedule();
+    return seat;
+  }
+
+  /// A conexão de um lugar caiu. Na espera, o lugar é liberado; durante a
+  /// partida, a máquina assume depois de [RoomTimings.reconnectGrace].
+  void disconnect(Peer peer) {
+    final seat = seats.where((s) => s.peer == peer).firstOrNull;
+    if (seat == null) return;
+    seat.peer = null;
+    if (phase == RoomPhase.lobby) {
+      seats.remove(seat);
+    } else if (phase == RoomPhase.playing) {
+      seat.droppedAt = clock.now();
+    }
+    _broadcastRoom();
+    if (_isCurrent(seat) || isEmpty) _schedule();
+  }
+
+  /// A pessoa saiu de propósito (tocou em Sair). Na partida rápida conta
+  /// como derrota na hora; na privada, a máquina assume até ela voltar.
+  void leave(Peer peer) {
+    final seat = seats.where((s) => s.peer == peer).firstOrNull;
+    if (seat != null && phase == RoomPhase.playing && kind == RoomKind.quick) {
+      seat.forfeited = true;
+    }
+    disconnect(peer);
+  }
+
+  /// Começa a partida. Só quem criou a sala pode começar antes de lotar.
+  void start(Seat by) {
+    if (phase != RoomPhase.lobby) {
+      throw RoomError('already_started', 'A partida já começou.');
+    }
+    if (by != host) {
+      throw RoomError('not_host', 'Só quem criou a sala pode começar.');
+    }
+    if (seats.length < 2) {
+      throw RoomError('not_enough_players', 'São precisos 2 jogadores.');
+    }
+    // Ordem dos turnos no sentido horário, começando por alguém sorteado.
+    final order = [
+      for (final c in PlayerColor.values)
+        if (seats.any((s) => s.color == c)) c,
+    ];
+    final first = _random.nextInt(order.length);
+    final players = [...order.skip(first), ...order.take(first)];
+    phase = RoomPhase.playing;
+    state = engine.newGame(players);
+    _schedule();
+    _broadcastRoom();
+    _broadcast(_gameMessage(const []));
+  }
+
+  /// O jogador da vez pede para rolar: o dado é sorteado aqui.
+  void roll(Seat by) {
+    final current = _requireTurn(by);
+    if (current.phase != TurnPhase.awaitingRoll) {
+      throw RoomError('not_roll_time', 'Agora é hora de mover uma peça.');
+    }
+    _apply(engine.roll(current, _random.nextInt(6) + 1));
+  }
+
+  /// O jogador da vez escolhe qual peça mover com o dado já rolado.
+  void move(Seat by, int pieceIndex) {
+    final current = _requireTurn(by);
+    final chosen = engine
+        .legalMoves(current)
+        .where((m) => m.pieceIndex == pieceIndex)
+        .firstOrNull;
+    if (chosen == null) {
+      throw RoomError('illegal_move', 'Essa peça não pode andar agora.');
+    }
+    _apply(engine.applyMove(current, chosen));
+  }
+
+  /// Para os relógios da sala (ao apagar a sala ou desligar o servidor).
+  void dispose() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  Map<String, Object?> toJson() => {
+    'code': code,
+    'kind': kind.name,
+    'capacity': capacity,
+    'phase': phase.name,
+    'host': host?.color.name,
+    'seats': [for (final s in seats) s.toJson()],
+  };
+
+  /// Estado atual da partida, sem eventos, para quem acabou de chegar.
+  Map<String, Object?>? snapshot() =>
+      state == null ? null : _gameMessage(const []);
+
+  bool _isCurrent(Seat seat) =>
+      phase == RoomPhase.playing && state?.currentPlayer == seat.color;
+
+  Seat _seatOf(PlayerColor color) => seats.firstWhere((s) => s.color == color);
+
+  GameState _requireTurn(Seat by) {
+    final current = state;
+    if (phase != RoomPhase.playing || current == null) {
+      throw RoomError('not_playing', 'A partida não está em andamento.');
+    }
+    if (by.forfeited) {
+      throw RoomError('forfeited', 'Você já saiu desta partida.');
+    }
+    if (current.currentPlayer != by.color) {
+      throw RoomError('not_your_turn', 'Não é a sua vez.');
+    }
+    by.timeouts = 0;
+    if (by.away) {
+      by.away = false; // voltou a jogar
+      _broadcastRoom();
+    }
+    return current;
+  }
+
+  void _apply(StepResult result) {
+    state = result.state;
+    if (result.state.isFinished) phase = RoomPhase.finished;
+    _schedule(); // antes de avisar, para o contador ir junto
+    _broadcast(_gameMessage(result.events));
+    if (phase == RoomPhase.finished) {
+      _broadcastRoom();
+      onFinished?.call(this);
+    }
+  }
+
+  /// Arma o relógio da vez: a máquina joga por quem caiu ou desistiu e,
+  /// se alguém conectado demorar demais, faz a jogada por ele.
+  void _schedule() {
+    _timer?.cancel();
+    _timer = null;
+    _deadline = null;
+    final current = state;
+    if (phase != RoomPhase.playing || current == null) return;
+    // Sem ninguém de verdade na sala, a partida fica parada esperando.
+    if (isEmpty) return;
+    final seat = _seatOf(current.currentPlayer);
+    Duration wait;
+    if (seat.npc) {
+      // Um pouco de variação, para não parecer um relógio.
+      wait = timings.botDelay * (1 + _random.nextDouble());
+    } else if (seat.forfeited || seat.away) {
+      wait = timings.botDelay;
+    } else if (seat.peer == null) {
+      final dropped = seat.droppedAt ?? clock.now();
+      final graceLeft =
+          timings.reconnectGrace - clock.now().difference(dropped);
+      wait = graceLeft > timings.botDelay ? graceLeft : timings.botDelay;
+    } else {
+      wait = timings.turnTimeout;
+      _deadline = clock.now().add(wait);
+    }
+    _timer = Timer(wait, () => _botStep(seat));
+  }
+
+  void _botStep(Seat seat) {
+    _timer = null;
+    final current = state;
+    if (phase != RoomPhase.playing || current == null) return;
+    if (current.currentPlayer != seat.color) return;
+    // Tempo esgotado com a pessoa conectada.
+    if (!seat.byBot) {
+      seat.timeouts++;
+      if (seat.timeouts >= timings.awayAfter) {
+        seat.away = true;
+        if (kind == RoomKind.quick) {
+          seat.forfeited = true;
+          seat.peer?.send({'type': 'forfeited', 'reason': 'away'});
+        }
+        _broadcastRoom();
+      }
+    }
+    // Na partida rápida, quem não voltou a tempo perde.
+    if (kind == RoomKind.quick &&
+        !seat.npc &&
+        seat.peer == null &&
+        !seat.forfeited) {
+      seat.forfeited = true;
+      _broadcastRoom();
+    }
+    if (current.phase == TurnPhase.awaitingRoll) {
+      _apply(engine.roll(current, _random.nextInt(6) + 1));
+    } else {
+      final moves = engine.legalMoves(current);
+      _apply(engine.applyMove(current, _bot.choose(current, moves)));
+    }
+  }
+
+  Map<String, Object?> _gameMessage(List<GameEvent> events) {
+    final current = state!;
+    return {
+      'type': 'game',
+      'state': current.toJson(),
+      'events': [for (final e in events) eventToJson(e)],
+      // Peças que o jogador da vez pode mover, para a interface destacar.
+      'legal': [for (final m in engine.legalMoves(current)) m.pieceIndex],
+      // Quanto falta para a máquina jogar por quem está na vez (só quando
+      // é uma pessoa conectada), para o app mostrar o contador.
+      'timeLeftMs': _deadline?.difference(clock.now()).inMilliseconds,
+    };
+  }
+
+  void _broadcastRoom() => _broadcast({'type': 'room', 'room': toJson()});
+
+  void _broadcast(Map<String, Object?> message) {
+    for (final seat in seats) {
+      if (!seat.forfeited) seat.peer?.send(message);
+    }
+  }
+
+  String _cleanName(String name, PlayerColor color) {
+    final clean = name.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (clean.isEmpty) return color.name;
+    return clean.length > 16 ? clean.substring(0, 16) : clean;
+  }
+
+  String _newToken() {
+    final secure = Random.secure();
+    return [
+      for (var i = 0; i < 16; i++)
+        secure.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ].join();
+  }
+}
+
+class _NoPeer implements Peer {
+  static final instance = _NoPeer();
+
+  @override
+  void send(Map<String, Object?> message) {}
+}

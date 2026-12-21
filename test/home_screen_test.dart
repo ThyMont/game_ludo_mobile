@@ -14,7 +14,34 @@ void main() {
 
     expect(find.text('V-Ludo'), findsOneWidget);
     expect(find.text('Jogo local'), findsOneWidget);
-    expect(find.text('Online (em breve)'), findsOneWidget);
+    expect(find.text('Online'), findsOneWidget);
+  });
+
+  testWidgets('avisa quando o servidor online não responde', (tester) async {
+    var up = false;
+    var checks = 0;
+    await tester.pumpWidget(
+      LudoApp(
+        serverProbe: (_) async {
+          checks++;
+          return up;
+        },
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Servidor indisponível no momento'), findsOneWidget);
+
+    // Confere de novo depois de um tempo; quando volta, o aviso some.
+    up = true;
+    await tester.pump(const Duration(seconds: 21));
+    expect(checks, 2);
+    expect(find.text('Servidor indisponível no momento'), findsNothing);
+
+    // Caiu de novo: aparece na conferida seguinte.
+    up = false;
+    await tester.pump(const Duration(seconds: 31));
+    expect(find.text('Servidor indisponível no momento'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('trocar o estilo muda o logo na hora', (tester) async {
@@ -62,7 +89,7 @@ void main() {
   void conferirQueNadaFicaSobAsBarras(WidgetTester tester, Size tamanhoDp) {
     final topoLivre = barraDeStatus / densidade;
     final baseLivre = tamanhoDp.height - barraDe3Botoes / densidade;
-    for (final texto in ['V-Ludo', 'Jogo local', 'Online (em breve)']) {
+    for (final texto in ['V-Ludo', 'Jogo local', 'Online']) {
       final caixa = tester.getRect(find.text(texto));
       expect(caixa.top, greaterThanOrEqualTo(topoLivre), reason: texto);
       expect(caixa.bottom, lessThanOrEqualTo(baseLivre), reason: texto);
@@ -85,10 +112,10 @@ void main() {
     await montarTela(tester, tela);
     expect(tester.takeException(), isNull);
 
-    await tester.scrollUntilVisible(find.text('Online (em breve)'), 50);
+    await tester.scrollUntilVisible(find.text('Online'), 50);
     final baseLivre = tela.height - barraDe3Botoes / densidade;
     expect(
-      tester.getRect(find.text('Online (em breve)')).bottom,
+      tester.getRect(find.text('Online')).bottom,
       lessThanOrEqualTo(baseLivre),
     );
   });

@@ -15,6 +15,12 @@ abstract class Player {
   /// libera o botão do dado e o toque nas peças).
   bool get isLocalHuman => false;
 
+  /// Apelido de quem joga pela rede (null: a tela usa "Você" ou a cor).
+  String? get nickname => null;
+
+  /// Cor do mascote do perfil, nas partidas online.
+  PlayerColor? get avatar => null;
+
   /// Completa quando o jogador quer rolar o dado.
   Future<void> waitForRoll(GameState state);
 
