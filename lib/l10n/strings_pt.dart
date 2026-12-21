@@ -313,4 +313,55 @@ class StringsPt extends Strings {
   @override
   String get backupBody =>
       'Para não perder o progresso ao trocar de celular, o perfil vai poder ser ligado a uma conta.';
+
+  // Política de privacidade
+  @override
+  String get privacyPolicy => 'Política de privacidade';
+  @override
+  String get privacySubtitle => 'Como o V-Ludo cuida dos seus dados';
+  @override
+  String get privacyUpdated => 'Atualizada em 19 de dezembro de 2026';
+  @override
+  List<(String, String)> privacySections({
+    required String app,
+    required String author,
+    required String email,
+  }) => [
+    (
+      'Resumo',
+      'O $app não coleta, não envia e não vende dados pessoais. Tudo o que o jogo guarda fica só no seu aparelho.',
+    ),
+    (
+      'O que fica salvo no aparelho',
+      'Suas preferências (tema, estilo do tabuleiro, idioma, volumes e tamanho do texto), a partida em andamento, o seu progresso (XP, nível, estatísticas e o histórico das últimas 200 partidas) e o seu perfil (apelido, cor do mascote e um código aleatório criado no próprio aparelho, que não identifica você). Esses dados não saem do aparelho. Na versão para navegador, ficam guardados só no navegador.',
+    ),
+    (
+      'Internet, anúncios e terceiros',
+      'Esta versão funciona sem internet. Ela não tem anúncios, não usa ferramentas de análise ou rastreamento e não compartilha nenhum dado com outras empresas.',
+    ),
+    (
+      'Permissões',
+      'O $app não pede acesso a contatos, localização, câmera, microfone, fotos ou arquivos.',
+    ),
+    (
+      'Crianças',
+      'O jogo pode ser usado por pessoas de todas as idades e não coleta dados de ninguém, inclusive de crianças.',
+    ),
+    (
+      'Como apagar seus dados',
+      'Para apagar tudo, desinstale o app ou limpe os dados dele nas configurações do celular. No navegador, basta limpar os dados do site.',
+    ),
+    (
+      'Seus direitos (LGPD)',
+      'Como não coletamos nem tratamos dados pessoais, não temos dados seus para consultar, corrigir ou excluir. Se tiver qualquer dúvida, fale com a gente pelo contato abaixo.',
+    ),
+    (
+      'Mudanças nesta política',
+      'Quando o jogo ganhar modo online, conta ou backup na nuvem, esta política será atualizada antes. Ela vai explicar quais dados passam a ser usados e por quê, e você poderá escolher se quer usar esses recursos.',
+    ),
+    (
+      'Contato',
+      'Responsável: $author.${email.isEmpty ? '' : ' E-mail: $email'}',
+    ),
+  ];
 }

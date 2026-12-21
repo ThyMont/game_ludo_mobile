@@ -203,6 +203,18 @@ abstract class Strings {
   String get defaultPlayer;
   String get backupTitle;
   String get backupBody;
+
+  // Política de privacidade
+  String get privacyPolicy;
+  String get privacySubtitle;
+  String get privacyUpdated;
+
+  /// Seções (título, texto). [email] vazio esconde a linha do e-mail.
+  List<(String, String)> privacySections({
+    required String app,
+    required String author,
+    required String email,
+  });
 }
 
 /// Os textos no idioma escolhido, para as telas.

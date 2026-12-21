@@ -6,6 +6,7 @@ import '../app_info.dart';
 import '../engine.dart';
 import 'colors.dart';
 import 'fonts.dart';
+import 'privacy_screen.dart';
 
 /// Tela "Sobre": o que é o jogo, como se joga e créditos.
 class AboutScreen extends StatelessWidget {
@@ -102,6 +103,23 @@ class AboutScreen extends StatelessWidget {
                                   ),
                                 ),
                             ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Material(
+                          color: palette.surface,
+                          borderRadius: BorderRadius.circular(16),
+                          clipBehavior: Clip.antiAlias,
+                          child: ListTile(
+                            leading: const Icon(Icons.privacy_tip_outlined),
+                            title: Text(s.privacyPolicy),
+                            subtitle: Text(s.privacySubtitle),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const PrivacyScreen(),
+                              ),
+                            ),
                           ),
                         ),
                         const SizedBox(height: 12),

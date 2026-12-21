@@ -316,4 +316,55 @@ class StringsFr extends Strings {
   @override
   String get backupBody =>
       'Pour ne jamais perdre ta progression en changeant de téléphone, ton profil pourra être lié à un compte.';
+
+  // Política de privacidade
+  @override
+  String get privacyPolicy => 'Politique de confidentialité';
+  @override
+  String get privacySubtitle => 'Comment V-Ludo traite tes données';
+  @override
+  String get privacyUpdated => 'Mise à jour le 19 décembre 2026';
+  @override
+  List<(String, String)> privacySections({
+    required String app,
+    required String author,
+    required String email,
+  }) => [
+    (
+      'Résumé',
+      '$app ne collecte, n’envoie et ne vend aucune donnée personnelle. Tout ce que le jeu enregistre reste uniquement sur ton appareil.',
+    ),
+    (
+      'Ce qui est enregistré sur l’appareil',
+      'Tes préférences (thème, style du plateau, langue, volumes et taille du texte), la partie en cours, ta progression (XP, niveau, statistiques et historique des 200 dernières parties) et ton profil (pseudo, couleur de la mascotte et un code aléatoire créé sur l’appareil, qui ne t’identifie pas). Ces données ne quittent jamais l’appareil. Dans la version navigateur, elles restent uniquement dans le navigateur.',
+    ),
+    (
+      'Internet, publicité et tiers',
+      'Cette version fonctionne sans internet. Elle n’a pas de publicité, n’utilise aucun outil d’analyse ou de suivi et ne partage aucune donnée avec d’autres entreprises.',
+    ),
+    (
+      'Autorisations',
+      '$app ne demande pas l’accès aux contacts, à la localisation, à l’appareil photo, au micro, aux photos ni aux fichiers.',
+    ),
+    (
+      'Enfants',
+      'Le jeu peut être utilisé à tout âge et ne collecte les données de personne, y compris des enfants.',
+    ),
+    (
+      'Supprimer tes données',
+      'Pour tout supprimer, désinstalle l’application ou efface ses données dans les réglages du téléphone. Dans le navigateur, efface les données du site.',
+    ),
+    (
+      'Tes droits',
+      'Comme nous ne collectons ni ne traitons de données personnelles, nous n’avons aucune donnée sur toi à consulter, corriger ou supprimer. Pour toute question, écris-nous au contact ci-dessous.',
+    ),
+    (
+      'Modifications de cette politique',
+      'Quand le jeu aura un mode en ligne, un compte ou une sauvegarde en ligne, cette politique sera mise à jour avant. Elle expliquera quelles données sont utilisées et pourquoi, et tu pourras choisir d’utiliser ou non ces fonctions.',
+    ),
+    (
+      'Contact',
+      'Responsable : $author.${email.isEmpty ? '' : ' E-mail : $email'}',
+    ),
+  ];
 }

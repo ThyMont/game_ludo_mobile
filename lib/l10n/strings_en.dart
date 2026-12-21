@@ -319,4 +319,55 @@ class StringsEn extends Strings {
   @override
   String get backupBody =>
       'So you never lose your progress when you change phones, your profile will be linkable to an account.';
+
+  // Política de privacidade
+  @override
+  String get privacyPolicy => 'Privacy policy';
+  @override
+  String get privacySubtitle => 'How V-Ludo handles your data';
+  @override
+  String get privacyUpdated => 'Last updated December 19, 2026';
+  @override
+  List<(String, String)> privacySections({
+    required String app,
+    required String author,
+    required String email,
+  }) => [
+    (
+      'Summary',
+      '$app does not collect, send or sell any personal data. Everything the game saves stays on your device.',
+    ),
+    (
+      'What is saved on your device',
+      'Your preferences (theme, board style, language, volume and text size), the game in progress, your progress (XP, level, statistics and the history of your last 200 games) and your profile (nickname, mascot color and a random code created on the device itself, which does not identify you). This data never leaves your device. In the browser version, it is stored only in your browser.',
+    ),
+    (
+      'Internet, ads and third parties',
+      'This version works offline. It has no ads, uses no analytics or tracking tools and shares no data with other companies.',
+    ),
+    (
+      'Permissions',
+      '$app does not ask for access to your contacts, location, camera, microphone, photos or files.',
+    ),
+    (
+      'Children',
+      'The game can be played by people of all ages and does not collect data from anyone, including children.',
+    ),
+    (
+      'How to delete your data',
+      'To delete everything, uninstall the app or clear its data in your phone settings. In the browser, clear the site data.',
+    ),
+    (
+      'Your rights',
+      'Since we do not collect or process personal data, we hold no data about you to access, correct or delete. If you have any questions, contact us below.',
+    ),
+    (
+      'Changes to this policy',
+      'When the game gets online play, accounts or cloud backup, this policy will be updated first. It will explain which data is used and why, and you will be able to choose whether to use those features.',
+    ),
+    (
+      'Contact',
+      'Responsible: $author.${email.isEmpty ? '' : ' Email: $email'}',
+    ),
+  ];
 }
