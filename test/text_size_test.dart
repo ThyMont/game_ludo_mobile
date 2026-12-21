@@ -84,7 +84,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Perfil.
-      await tester.tap(find.text('Jogador'));
+      await tester.tap(find.textContaining(RegExp(r'^\S+ \S+ \d\d$')));
       await tester.pumpAndSettle();
       expect(find.text('Perfil'), findsOneWidget);
       await tester.tap(find.byTooltip('Editar perfil'));

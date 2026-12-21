@@ -1,15 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../engine.dart';
+import '../l10n/nicknames.dart';
 import '../l10n/strings.dart';
 import '../progress/profile.dart';
 import 'brand/logo.dart';
 import 'colors.dart';
 import 'style/style_colors.dart';
 
-/// Nome para mostrar: o apelido ou, sem ele, "Jogador".
-String displayName(Strings s, PlayerProfile profile) =>
-    profile.nickname.isEmpty ? s.defaultPlayer : profile.nickname;
+/// Nome para mostrar: o apelido ou, sem ele, um apelido automático (como
+/// "Peão Veloz 48"), sempre o mesmo para este perfil.
+String displayName(Strings s, PlayerProfile profile) => profile.nickname.isEmpty
+    ? autoNickname(s.language, profile.id)
+    : profile.nickname;
 
 /// Mascote na cor do perfil, dentro do círculo do estilo.
 class ProfileAvatar extends StatelessWidget {
@@ -26,19 +29,31 @@ class ProfileAvatar extends StatelessWidget {
 
 /// Abre a caixa de editar apelido e cor; salva no [store] se confirmar.
 Future<void> showEditProfile(BuildContext context, ProfileStore store) async {
+  final s = context.s;
   final result = await showDialog<(String, PlayerColor)>(
     context: context,
-    builder: (_) => _EditProfileDialog(profile: store.profile),
+    builder: (_) => _EditProfileDialog(
+      profile: store.profile,
+      name: displayName(s, store.profile),
+    ),
   );
   if (result case (final nickname, final avatar)) {
-    store.update(nickname: nickname, avatar: avatar);
+    // Manteve o apelido automático: continua automático (segue o idioma).
+    final auto = autoNickname(s.language, store.profile.id);
+    store.update(
+      nickname: nickname.trim() == auto ? '' : nickname,
+      avatar: avatar,
+    );
   }
 }
 
 class _EditProfileDialog extends StatefulWidget {
-  const _EditProfileDialog({required this.profile});
+  const _EditProfileDialog({required this.profile, required this.name});
 
   final PlayerProfile profile;
+
+  /// Nome que já aparece no campo (o apelido ou o automático).
+  final String name;
 
   @override
   State<_EditProfileDialog> createState() => _EditProfileDialogState();
@@ -46,7 +61,7 @@ class _EditProfileDialog extends StatefulWidget {
 
 class _EditProfileDialogState extends State<_EditProfileDialog> {
   late final TextEditingController _name = TextEditingController(
-    text: widget.profile.nickname,
+    text: widget.name,
   );
   late PlayerColor _avatar = widget.profile.avatar;
 

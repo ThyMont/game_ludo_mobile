@@ -1,7 +1,10 @@
-# Para o build do servidor (server/Dockerfile) só interessam o motor e o
-# servidor.
+# Para o build do servidor (server/Dockerfile) só interessam o motor, o
+# servidor e o build web do app (servido em /app/).
 *
 !packages/vludo_engine/
 !server/
 **/.dart_tool/
 **/build/
+!build/web/
+!build/web/**
+**/*.symbols

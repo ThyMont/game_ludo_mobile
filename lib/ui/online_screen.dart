@@ -4,10 +4,12 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../engine.dart';
+import '../l10n/nicknames.dart';
 import '../l10n/strings.dart';
 import '../online/online_client.dart';
 import '../online/online_match.dart';
 import '../online/online_strings.dart';
+import '../progress/profile.dart';
 import '../progress/progress.dart';
 import '../storage/key_value_store.dart';
 import 'app_scope.dart';
@@ -51,6 +53,34 @@ class _OnlineScreenState extends State<OnlineScreen> {
       widget.client ??
           OnlineClient(url: OnlineConfig.read(_store), store: _store),
     );
+    if (_store.read(_namedKey) == null &&
+        AppScope.maybeOf(context)?.profile != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _askName());
+    }
+  }
+
+  /// Já perguntou o nome na primeira vez no Online.
+  static const _namedKey = 'ludo.online.named';
+
+  /// Na primeira vez no Online, pergunta como a pessoa quer ser chamada, já
+  /// com o apelido automático preenchido.
+  Future<void> _askName() async {
+    final profiles = AppScope.maybeOf(context)?.profile;
+    if (!mounted || profiles == null) return;
+    final s = context.s;
+    final current = displayName(s, profiles.profile);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => _AskNameDialog(initial: current),
+    );
+    unawaited(_store.write(_namedKey, '1'));
+    if (!mounted || name == null) return;
+    final auto = autoNickname(s.language, profiles.profile.id);
+    final clean = name.trim();
+    if (clean.isNotEmpty && clean != current) {
+      profiles.update(nickname: clean == auto ? '' : clean);
+      setState(() {});
+    }
   }
 
   void _use(OnlineClient client) {
@@ -517,6 +547,62 @@ class _OnlineScreenState extends State<OnlineScreen> {
         const SizedBox(height: 10),
         OutlinedButton(onPressed: client.leave, child: Text(o.leaveRoom)),
       ],
+    );
+  }
+}
+
+/// "Como quer ser chamado?", com o apelido já preenchido.
+class _AskNameDialog extends StatefulWidget {
+  const _AskNameDialog({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_AskNameDialog> createState() => _AskNameDialogState();
+}
+
+class _AskNameDialogState extends State<_AskNameDialog> {
+  late final _name = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _done() => Navigator.of(context).pop(_name.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final o = s.online;
+    return AlertDialog(
+      title: Text(o.askName),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            o.askNameInfo,
+            style: TextStyle(color: context.palette.mutedInk),
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            key: const Key('askNameField'),
+            controller: _name,
+            autofocus: true,
+            maxLength: PlayerProfile.maxNickname,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _done(),
+            decoration: InputDecoration(
+              labelText: s.nickname,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+        ],
+      ),
+      actions: [FilledButton(onPressed: _done, child: Text(o.done))],
     );
   }
 }

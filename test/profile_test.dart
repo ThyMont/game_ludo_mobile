@@ -3,10 +3,13 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ludo/engine.dart';
+import 'package:ludo/l10n/nicknames.dart';
+import 'package:ludo/l10n/strings.dart';
 import 'package:ludo/main.dart';
 import 'package:ludo/progress/profile.dart';
 import 'package:ludo/progress/progress.dart';
 import 'package:ludo/storage/key_value_store.dart';
+import 'package:ludo/ui/profile_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'game_screen_test.dart' show usePhone;
@@ -107,9 +110,10 @@ void main() {
     final store = MemoryStore();
     await tester.pumpWidget(LudoApp(store: store));
     await tester.pumpAndSettle();
-    expect(find.text('Jogador'), findsOneWidget);
+    // Apelido automático, como "Peão Veloz 48".
+    expect(find.textContaining(RegExp(r'^\S+ \S+ \d\d$')), findsOneWidget);
 
-    await tester.tap(find.text('Jogador'));
+    await tester.tap(find.textContaining(RegExp(r'^\S+ \S+ \d\d$')));
     await tester.pumpAndSettle();
     expect(find.text('Perfil'), findsOneWidget);
     expect(find.text('Backup na nuvem · Em breve'), findsOneWidget);
@@ -129,5 +133,37 @@ void main() {
     await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
     expect(find.text('Thyago'), findsOneWidget);
+  });
+
+  group('apelido automático', () {
+    test('é sempre o mesmo para o perfil e cabe em 16 letras', () {
+      for (var i = 0; i < 300; i++) {
+        final id = 'perfil-$i';
+        for (final lang in [
+          AppLanguage.pt,
+          AppLanguage.en,
+          AppLanguage.es,
+          AppLanguage.fr,
+        ]) {
+          final name = autoNickname(lang, id);
+          expect(name, autoNickname(lang, id));
+          expect(name.length, lessThanOrEqualTo(PlayerProfile.maxNickname));
+          expect(name, matches(RegExp(r'^\S+ \S+ \d\d$')));
+        }
+      }
+      expect(
+        autoNickname(AppLanguage.pt, 'a'),
+        isNot(autoNickname(AppLanguage.pt, 'b')),
+      );
+    });
+
+    test('perfil sem apelido mostra o automático', () {
+      final profile = ProfileStore(MemoryStore()).profile;
+      expect(profile.nickname, isEmpty);
+      expect(
+        displayName(AppLanguage.pt.strings, profile),
+        autoNickname(AppLanguage.pt, profile.id),
+      );
+    });
   });
 }

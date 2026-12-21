@@ -41,13 +41,17 @@ A porta muda com a variável `PORT`. Para parar: `Ctrl+C`.
 
 O servidor roda no Fly.io, região `iad` (EUA leste; São Paulo não aceita
 máquinas novas), com uma máquina só (as salas ficam na memória). O `fly.toml` fica na raiz do projeto e usa
-`server/Dockerfile`. Para publicar uma versão nova, na raiz:
+`server/Dockerfile`. A imagem leva junto o app (build web), servido em
+https://vludo-server.fly.dev/app/. Para publicar uma versão nova, na raiz:
 
 ```
+flutter build web --release --base-href /app/ --no-web-resources-cdn
 flyctl deploy --ha=false --depot=false
 ```
 
-O app usa `wss://vludo-server.fly.dev/ws` por padrão.
+O app usa `wss://vludo-server.fly.dev/ws` por padrão. Pelo link de teste do
+claude.ai o online não conecta (a página não pode abrir conexões com outros
+endereços); para testar o online no navegador, use o `/app/` do servidor.
 
 ## Testes
 

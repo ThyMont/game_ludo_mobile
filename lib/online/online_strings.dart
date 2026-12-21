@@ -5,6 +5,9 @@ abstract class OnlineStrings {
   const OnlineStrings();
 
   String get title;
+  String get askName;
+  String get askNameInfo;
+  String get done;
   String get serverDown;
   String get backToMatch;
   String get connecting;
@@ -51,6 +54,13 @@ extension OnlineStringsOf on Strings {
 
 class _Pt extends OnlineStrings {
   const _Pt();
+  @override
+  String get askName => 'Como quer ser chamado?';
+  @override
+  String get askNameInfo =>
+      'É assim que os outros jogadores vão ver você. Dá para trocar depois no Perfil.';
+  @override
+  String get done => 'Pronto';
   @override
   String get serverDown => 'Servidor indisponível no momento';
   @override
@@ -139,6 +149,13 @@ class _Pt extends OnlineStrings {
 class _En extends OnlineStrings {
   const _En();
   @override
+  String get askName => 'What should we call you?';
+  @override
+  String get askNameInfo =>
+      'This is how other players will see you. You can change it later in Profile.';
+  @override
+  String get done => 'Done';
+  @override
   String get serverDown => 'Server unavailable right now';
   @override
   String get copyCode => 'Copy code';
@@ -226,6 +243,13 @@ class _En extends OnlineStrings {
 class _Es extends OnlineStrings {
   const _Es();
   @override
+  String get askName => '¿Cómo quieres que te llamen?';
+  @override
+  String get askNameInfo =>
+      'Así te verán los demás jugadores. Puedes cambiarlo después en Perfil.';
+  @override
+  String get done => 'Listo';
+  @override
   String get serverDown => 'Servidor no disponible en este momento';
   @override
   String get copyCode => 'Copiar código';
@@ -312,6 +336,13 @@ class _Es extends OnlineStrings {
 
 class _Fr extends OnlineStrings {
   const _Fr();
+  @override
+  String get askName => 'Comment voulez-vous vous appeler ?';
+  @override
+  String get askNameInfo =>
+      'C’est ainsi que les autres joueurs vous verront. Vous pourrez le changer plus tard dans Profil.';
+  @override
+  String get done => 'OK';
   @override
   String get serverDown => 'Serveur indisponible pour le moment';
   @override

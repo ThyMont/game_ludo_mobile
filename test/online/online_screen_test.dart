@@ -2,7 +2,10 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ludo/l10n/nicknames.dart';
+import 'package:ludo/l10n/strings.dart';
 import 'package:ludo/main.dart';
+import 'package:ludo/progress/profile.dart';
 import 'package:ludo/storage/key_value_store.dart';
 import 'package:ludo/ui/game_screen.dart';
 import 'package:ludo/ui/online_screen.dart';
@@ -58,6 +61,21 @@ void main() {
     await settle();
     expect(find.byType(OnlineScreen), findsOneWidget);
 
+    // Na primeira vez pergunta o nome, já com o apelido automático.
+    expect(find.text('Como quer ser chamado?'), findsOneWidget);
+    final field = find.byKey(const ValueKey('askNameField'));
+    final auto = ProfileStore(store).profile.id;
+    expect(
+      tester.widget<TextField>(field).controller!.text,
+      autoNickname(AppLanguage.pt, auto),
+    );
+    await tester.enterText(field, 'Thy');
+    await tester.tap(find.text('Pronto'));
+    await settle();
+    expect(find.text('Como quer ser chamado?'), findsNothing);
+    expect(ProfileStore(store).profile.nickname, 'Thy');
+    expect(store.read('ludo.online.named'), '1');
+
     await wait(() => find.text('Partida rápida').evaluate().isNotEmpty);
     expect(find.text('Sala com amigos'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Partida rápida'));
@@ -90,7 +108,10 @@ void main() {
   testWidgets('sem servidor, a tela Online só avisa que está indisponível', (
     tester,
   ) async {
-    final store = MemoryStore({'ludo.online.server': 'ws://127.0.0.1:9/ws'});
+    final store = MemoryStore({
+      'ludo.online.server': 'ws://127.0.0.1:9/ws',
+      'ludo.online.named': '1',
+    });
     await tester.pumpWidget(LudoApp(store: store));
     await tester.tap(find.text('Online'));
     for (var i = 0; i < 50; i++) {
@@ -110,6 +131,8 @@ void main() {
     );
     expect(inScreen(TextField), findsNothing);
     expect(inScreen(FilledButton), findsNothing);
+    // Já respondeu o nome antes: não pergunta de novo.
+    expect(find.text('Como quer ser chamado?'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 }
