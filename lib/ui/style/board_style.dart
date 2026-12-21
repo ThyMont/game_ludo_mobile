@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../engine.dart';
 import '../colors.dart';
 import 'candy_style.dart';
+import 'elements_style.dart';
 import 'trail.dart';
 import 'classic_style.dart';
 import 'neon_style.dart';
@@ -12,17 +13,34 @@ export 'trail.dart' show TrailKind;
 
 /// Estilos de tabuleiro que a pessoa pode escolher nas configurações.
 enum BoardStyleId {
-  classic('Clássico', available: true),
-  wood('Madeira', available: true),
-  neon('Neon', available: true),
-  candy('Doce', available: true);
+  classic('Clássico', ready: true),
+  wood('Madeira', ready: true),
+  neon('Neon', ready: true),
+  candy('Doce', ready: true),
 
-  const BoardStyleId(this.label, {this.available = false});
+  /// Tema especial: some das configurações quando
+  /// [specialStylesEnabled] estiver desligado.
+  elements('Elementos', ready: true, special: true);
+
+  const BoardStyleId(this.label, {this.ready = false, this.special = false});
 
   final String label;
 
-  /// Já pode ser escolhido (os outros aparecem como "em breve").
-  final bool available;
+  /// Já está pronto (os não prontos aparecem como "em breve").
+  final bool ready;
+
+  /// Tema especial (fica fora da lista quando desligado).
+  final bool special;
+
+  /// Liga e desliga os temas especiais (por ora, só os Elementos). Desligado,
+  /// eles somem das configurações e quem estava com um volta ao Clássico.
+  static const specialStylesEnabled = true;
+
+  /// Aparece no seletor das configurações.
+  bool get listed => !special || specialStylesEnabled;
+
+  /// Pode ser escolhido agora.
+  bool get available => ready && listed;
 
   /// Quatro cores (vermelho, verde, amarelo, azul) para a miniatura do
   /// seletor e o fundo dela.
@@ -63,6 +81,15 @@ enum BoardStyleId {
       ],
       const Color(0xFFFFF4EA),
     ),
+    elements => (
+      const [
+        Color(0xFFD23F2C),
+        Color(0xFF4A8B3F),
+        Color(0xFFE9AE33),
+        Color(0xFF2E72C3),
+      ],
+      const Color(0xFFF6EEDF),
+    ),
   };
 }
 
@@ -81,11 +108,14 @@ abstract class BoardStyle {
   List<BoxShadow> boardShadow(LudoPalette palette);
 
   /// Desenha o tabuleiro vazio. [turn] é a cor da vez (a base dela brilha).
+  /// [quarterTurns] é quanto o tabuleiro está girado na tela (em quartos de
+  /// volta), para o estilo manter de pé o que tem lado certo (símbolos).
   void paintBoard(
     Canvas canvas,
     Size size,
     LudoPalette palette, {
     PlayerColor? turn,
+    int quarterTurns = 0,
   });
 
   /// Uma peça de diâmetro [diameter]. [lifted]: no ar, durante o pulo.
@@ -140,5 +170,6 @@ BoardStyle boardStyleFor(BoardStyleId id) => switch (id) {
   BoardStyleId.wood => const WoodStyle(),
   BoardStyleId.neon => const NeonStyle(),
   BoardStyleId.candy => const CandyStyle(),
+  BoardStyleId.elements => const ElementsStyle(),
   _ => const ClassicStyle(),
 };

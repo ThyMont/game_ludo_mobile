@@ -217,7 +217,13 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
       if (_markedSteps == 2) return;
       if (_markedSteps == 0) {
         _addMark(
-          TrailMark(at: cellAt(0), color: color, born: now, chain: _trailChain),
+          TrailMark(
+            at: cellAt(0),
+            color: color,
+            born: now,
+            chain: _trailChain,
+            owner: move.color,
+          ),
         );
         _markedSteps = 1;
       }
@@ -233,6 +239,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
           color: color,
           born: now,
           chain: _trailChain,
+          owner: move.color,
         ),
       );
       if (walk >= 1) _markedSteps = 2;
@@ -251,6 +258,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
           born: now,
           heading: d.distance == 0 ? Offset.zero : d / d.distance,
           seed: step,
+          owner: move.color,
         ),
       );
     }
@@ -474,6 +482,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
                     style,
                     palette,
                     turn: state.isFinished ? null : state.currentPlayer,
+                    quarterTurns: widget.quarterTurns,
                   ),
                 ),
               ),

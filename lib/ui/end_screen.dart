@@ -10,6 +10,7 @@ import 'colors.dart';
 import '../progress/progress.dart';
 import 'progress_widgets.dart';
 import 'style/board_style.dart';
+import 'style/elements_style.dart';
 import 'style/style_colors.dart';
 import 'fonts.dart';
 
@@ -282,78 +283,103 @@ class _EndLook {
 
   static List<Shadow>? _noGlow(Color _) => null;
 
-  static _EndLook of(BoardStyleId id, LudoPalette palette, BuildContext c) =>
-      switch (id) {
-        BoardStyleId.wood => _EndLook(
-          overlay: const Color(0xFF2A1A0E).withValues(alpha: 0.72),
-          ink: const Color(0xFF3B2414),
-          muted: const Color(0xFF7A5634),
-          line: const Color(0xFF9C7448),
-          card: (_) => BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFFF6E6C6), Color(0xFFE9C997)],
-            ),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFF9C7448), width: 3),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF3C230F).withValues(alpha: 0.4),
-                blurRadius: 20,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
+  static _EndLook of(
+    BoardStyleId id,
+    LudoPalette palette,
+    BuildContext c,
+  ) => switch (id) {
+    BoardStyleId.wood => _EndLook(
+      overlay: const Color(0xFF2A1A0E).withValues(alpha: 0.72),
+      ink: const Color(0xFF3B2414),
+      muted: const Color(0xFF7A5634),
+      line: const Color(0xFF9C7448),
+      card: (_) => BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFF6E6C6), Color(0xFFE9C997)],
         ),
-        BoardStyleId.neon => _EndLook(
-          overlay: const Color(0xFF050414).withValues(alpha: 0.86),
-          ink: const Color(0xFFF2F0FF),
-          muted: const Color(0xFFA9A4E0),
-          line: const Color(0xFF6C63D9),
-          card: (winner) => BoxDecoration(
-            color: const Color(0xFF0C0B20),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: winner, width: 2),
-            boxShadow: [
-              BoxShadow(color: winner.withValues(alpha: 0.6), blurRadius: 26),
-            ],
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFF9C7448), width: 3),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF3C230F).withValues(alpha: 0.4),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
           ),
-          titleGlow: (winner) => [Shadow(color: winner, blurRadius: 16)],
-        ),
-        BoardStyleId.candy => _EndLook(
-          overlay:
-              (palette.isDark
-                      ? const Color(0xFF2B1D24)
-                      : const Color(0xFFFFE3EC))
-                  .withValues(alpha: 0.82),
-          ink: const Color(0xFF6B3F2A),
-          muted: const Color(0xFFA07A68),
-          line: const Color(0xFFF0BFCD),
-          card: (_) => BoxDecoration(
-            color: const Color(0xFFFFF4EA),
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: Colors.white, width: 4),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFFE77FA0).withValues(alpha: 0.45),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
-              ),
-            ],
+        ],
+      ),
+    ),
+    BoardStyleId.neon => _EndLook(
+      overlay: const Color(0xFF050414).withValues(alpha: 0.86),
+      ink: const Color(0xFFF2F0FF),
+      muted: const Color(0xFFA9A4E0),
+      line: const Color(0xFF6C63D9),
+      card: (winner) => BoxDecoration(
+        color: const Color(0xFF0C0B20),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: winner, width: 2),
+        boxShadow: [
+          BoxShadow(color: winner.withValues(alpha: 0.6), blurRadius: 26),
+        ],
+      ),
+      titleGlow: (winner) => [Shadow(color: winner, blurRadius: 16)],
+    ),
+    BoardStyleId.candy => _EndLook(
+      overlay:
+          (palette.isDark ? const Color(0xFF2B1D24) : const Color(0xFFFFE3EC))
+              .withValues(alpha: 0.82),
+      ink: const Color(0xFF6B3F2A),
+      muted: const Color(0xFFA07A68),
+      line: const Color(0xFFF0BFCD),
+      card: (_) => BoxDecoration(
+        color: const Color(0xFFFFF4EA),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: Colors.white, width: 4),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFE77FA0).withValues(alpha: 0.45),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
           ),
+        ],
+      ),
+    ),
+    BoardStyleId.elements => _EndLook(
+      overlay:
+          (palette.isDark ? const Color(0xFF1F1A1E) : const Color(0xFFF2E8D8))
+              .withValues(alpha: 0.84),
+      ink: const Color(0xFF4A3424),
+      muted: const Color(0xFF8A6E54),
+      line: const Color(0xFFD8C6A6),
+      card: (winner) => BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFFBF3), Color(0xFFF3E7D2)],
         ),
-        BoardStyleId.classic => _EndLook(
-          overlay: palette.overlay,
-          ink: palette.ink,
-          muted: palette.mutedInk,
-          line: palette.gridLine,
-          card: (_) => BoxDecoration(
-            color: palette.surface,
-            borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: winner, width: 3),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF5A3A1E).withValues(alpha: 0.35),
+            blurRadius: 22,
+            offset: const Offset(0, 8),
           ),
-        ),
-      };
+        ],
+      ),
+    ),
+    BoardStyleId.classic => _EndLook(
+      overlay: palette.overlay,
+      ink: palette.ink,
+      muted: palette.mutedInk,
+      line: palette.gridLine,
+      card: (_) => BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(22),
+      ),
+    ),
+  };
 }
 
 /// O efeito de cada estilo. [time] em segundos, num ciclo de 12 s.
@@ -388,6 +414,12 @@ class EndEffectPainter extends CustomPainter {
       case BoardStyleId.candy:
         _fall(canvas, size, count: won ? 110 : 24, draw: _candy, slow: !won);
         if (!won) _drips(canvas, size);
+      case BoardStyleId.elements:
+        if (won) {
+          _fall(canvas, size, count: 70, draw: _elementBit);
+        } else {
+          _rain(canvas, size);
+        }
     }
   }
 
@@ -443,6 +475,39 @@ class EndEffectPainter extends CustomPainter {
       ..quadraticBezierTo(0, w * 0.18, -w / 2, 0)
       ..close();
     canvas.drawPath(chip, Paint()..color = color.withValues(alpha: alpha));
+  }
+
+  /// Os quatro símbolos dos elementos, cada um na sua cor.
+  void _elementBit(Canvas canvas, math.Random rng, double alpha) {
+    final e = LudoElement.values[rng.nextInt(LudoElement.values.length)];
+    paintElementSymbol(
+      canvas,
+      e,
+      Offset.zero,
+      7 + rng.nextDouble() * 6,
+      ElementsStyle.tones(e).$1.withValues(alpha: alpha),
+    );
+  }
+
+  /// Chuva fina e calma, caindo reto (derrota nos Elementos).
+  void _rain(Canvas canvas, Size size) {
+    for (var i = 0; i < 70; i++) {
+      final rng = math.Random(i * 6007 + 11);
+      final span = size.height + 60;
+      final speed = 0.9 + rng.nextDouble() * 0.6;
+      final laps = math.max(1, (speed * _cycle * 60 / span).round());
+      final y = ((rng.nextDouble() + laps * time / _cycle) % 1) * span - 30;
+      final x = rng.nextDouble() * size.width;
+      final len = 10 + rng.nextDouble() * 10;
+      canvas.drawLine(
+        Offset(x, y - len / 2),
+        Offset(x - len * 0.12, y + len / 2),
+        Paint()
+          ..color = const Color(0xFF4FA8DC).withValues(alpha: 0.45)
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round,
+      );
+    }
   }
 
   void _candy(Canvas canvas, math.Random rng, double alpha) {

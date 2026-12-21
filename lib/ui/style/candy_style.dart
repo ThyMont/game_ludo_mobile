@@ -96,6 +96,7 @@ class CandyStyle extends BoardStyle {
     Size size,
     LudoPalette palette, {
     PlayerColor? turn,
+    int quarterTurns = 0,
   }) {
     final cell = size.width / BoardGeometry.gridSize;
     canvas.drawRect(Offset.zero & size, Paint()..color = _frosting);

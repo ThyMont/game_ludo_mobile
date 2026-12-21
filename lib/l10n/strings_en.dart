@@ -75,6 +75,7 @@ class StringsEn extends Strings {
     BoardStyleId.wood => 'Wood',
     BoardStyleId.neon => 'Neon',
     BoardStyleId.candy => 'Candy',
+    BoardStyleId.elements => 'Elements',
   };
   @override
   String get theme => 'Theme';

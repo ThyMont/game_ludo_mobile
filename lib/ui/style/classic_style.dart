@@ -42,6 +42,7 @@ class ClassicStyle extends BoardStyle {
     Size size,
     LudoPalette palette, {
     PlayerColor? turn,
+    int quarterTurns = 0,
   }) {
     final cell = size.width / BoardGeometry.gridSize;
     final bevel = cell * 0.07;

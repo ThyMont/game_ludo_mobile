@@ -61,6 +61,20 @@ void main() {
     expect(boardStyleFor(BoardStyleId.neon).trail, TrailKind.light);
     expect(boardStyleFor(BoardStyleId.wood).trail, TrailKind.footprints);
     expect(boardStyleFor(BoardStyleId.candy).trail, TrailKind.sprinkles);
+    expect(boardStyleFor(BoardStyleId.elements).trail, TrailKind.elements);
+  });
+
+  testWidgets('nos Elementos, cada marca sabe de quem é a peça', (
+    tester,
+  ) async {
+    final marks = await _play(tester, BoardStyleId.elements);
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(marks(), isNotEmpty);
+    expect(marks().every((m) => m.owner == PlayerColor.red), isTrue);
+    await tester.pumpAndSettle();
+    expect(marks(), isEmpty);
   });
 
   testWidgets('o Neon deixa uma faixa de luz que apaga sozinha', (

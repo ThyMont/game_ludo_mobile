@@ -2,9 +2,11 @@
 
 Sons sintetizados aqui mesmo (sem gravações de terceiros), mono, 16 bits,
 22050 Hz. Rodar da raiz do projeto: python3 tool/sounds/make_sounds.py
+Para gerar só alguns estilos: python3 tool/sounds/make_sounds.py elements
 O Clássico usa os arquivos de assets/sounds/ e não é gerado por aqui.
 """
 import os
+import sys
 import wave
 
 import numpy as np
@@ -146,7 +148,78 @@ def candy():
     save(d + 'dice.wav', taps, 0.6)
 
 
+# ---------- Elementos: bloco de pedra, sopro de vento, chamas e água ----------
+
+erng = np.random.default_rng(21)
+
+
+def breath(dur, f0, f1, decay, k=6):
+    """Sopro: ruído filtrado com o brilho subindo de f0 a f1 (vento)."""
+    tt = t(dur)
+    noise = erng.standard_normal(len(tt))
+    out = np.zeros(len(tt))
+    # Filtro passa-banda simples variando no tempo (ressonador de 2 polos).
+    f = f0 * (f1 / f0) ** (tt / dur)
+    y1 = y2 = 0.0
+    r = 0.985
+    for i in range(len(tt)):
+        w = 2 * np.pi * f[i] / SR
+        y = noise[i] * (1 - r) + 2 * r * np.cos(w) * y1 - r * r * y2
+        y2, y1 = y1, y
+        out[i] = y
+    return env(lowpass(out, k), 0.03, decay)
+
+
+def stone(freq=520, dur=0.14, decay=0.03):
+    """Batida em pedra lisa: tom curto com parciais inarmônicos."""
+    tt = t(dur)
+    tone = (np.sin(2 * np.pi * freq * tt) + 0.5 * np.sin(2 * np.pi * freq * 2.71 * tt)
+            + 0.25 * np.sin(2 * np.pi * freq * 4.9 * tt))
+    click = lowpass(erng.standard_normal(len(tt)), 2) * np.exp(-tt / 0.003)
+    return env(tone, 0.001, decay) + 0.35 * click
+
+
+def chime(freq, dur=0.9, decay=0.35):
+    tt = t(dur)
+    x = (np.sin(2 * np.pi * freq * tt) + 0.3 * np.sin(2 * np.pi * freq * 3.01 * tt) * np.exp(-tt / 0.1)
+         + 0.15 * np.sin(2 * np.pi * freq * 5.2 * tt) * np.exp(-tt / 0.05))
+    return env(x, 0.002, decay)
+
+
+def crackle(dur, rate=60):
+    """Estalos de fogueira."""
+    tt = t(dur)
+    x = np.zeros(len(tt))
+    for _ in range(int(rate * dur)):
+        i = erng.integers(0, len(tt) - 200)
+        x[i:i + 200] += lowpass(erng.standard_normal(200), 2) * np.exp(-np.arange(200) / 25) * erng.uniform(0.3, 1)
+    return x
+
+
+def elements():
+    d = 'assets/sounds/elements/'
+    # Passo: toque de pedra com um fiozinho de vento.
+    save(d + 'step.wav', stone(560, 0.14, 0.035) + 0.25 * place(0.14, breath(0.12, 1500, 2600, 0.04), 0))
+    # Sair da base: rajada de vento subindo e um sino.
+    gust = breath(0.38, 500, 3200, 0.16)
+    save(d + 'leave.wav', gust + 0.5 * place(0.38, chime(1174.7, 0.3, 0.12), 0.12))
+    # Captura: estouro de chama (ruído grave), estalos e um baque de pedra.
+    tt = t(0.45)
+    burst = lowpass(erng.standard_normal(len(tt)), 8) * np.exp(-tt / 0.09)
+    thud = np.sin(2 * np.pi * np.cumsum(170 * np.exp(-tt * 5) + 50) / SR) * np.exp(-tt / 0.12)
+    save(d + 'capture.wav', 0.9 * burst + thud + 0.5 * crackle(0.45, 40) * np.exp(-tt / 0.2))
+    # Chegada: os quatro elementos num arpejo pentatônico, com gongo baixo.
+    notes = [587.33, 698.46, 880.0, 1046.5, 1174.7]
+    gong = chime(146.8, 1.0, 0.5) * 0.6
+    save(d + 'finish.wav', place(1.0, gong, 0) + sum(place(1.0, chime(f, 0.6, 0.25), 0.05 + i * 0.08)
+                                                      for i, f in enumerate(notes)))
+    # Dado: pedrinhas rolando.
+    clicks = sum(place(0.5, stone(erng.uniform(1300, 2200), 0.04, 0.008) * erng.uniform(0.4, 1),
+                       0.02 + i * (0.03 + 0.012 * i)) for i in range(10))
+    save(d + 'dice.wav', clicks, 0.65)
+
+
 if __name__ == '__main__':
-    wood()
-    neon()
-    candy()
+    styles = {'wood': wood, 'neon': neon, 'candy': candy, 'elements': elements}
+    for name in sys.argv[1:] or styles:
+        styles[name]()

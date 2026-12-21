@@ -2,6 +2,9 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../engine.dart';
+import 'elements_style.dart';
+
 /// O rastro que a peça deixa ao andar, em cada estilo.
 enum TrailKind {
   /// Sem rastro (Clássico).
@@ -17,7 +20,11 @@ enum TrailKind {
   leaves,
 
   /// Confeitos espalhados em cada casa, que vão sumindo (Doce).
-  sprinkles;
+  sprinkles,
+
+  /// O elemento da peça em cada casa: brasas subindo (Fogo), redemoinho
+  /// (Ar), pedrinhas (Terra) e ondinha com gotas (Água).
+  elements;
 
   /// Quanto tempo uma marca fica na tela.
   Duration get lifetime => switch (this) {
@@ -26,6 +33,7 @@ enum TrailKind {
     footprints => const Duration(milliseconds: 1500),
     leaves => const Duration(milliseconds: 1500),
     sprinkles => const Duration(milliseconds: 1200),
+    elements => const Duration(milliseconds: 1100),
   };
 
   /// A marca nasce a cada quadro (faixa contínua) e não só no pouso.
@@ -41,7 +49,12 @@ class TrailMark {
     this.heading = Offset.zero,
     this.seed = 0,
     this.chain = 0,
+    this.owner,
   });
+
+  /// De quem é a peça que deixou a marca (os Elementos desenham o elemento
+  /// dela).
+  final PlayerColor? owner;
 
   final Offset at;
   final Color color;
@@ -94,6 +107,10 @@ void paintTrail(
     case TrailKind.sprinkles:
       for (final m in marks) {
         _paintSprinkles(canvas, cell, m, m.age(now, kind));
+      }
+    case TrailKind.elements:
+      for (final m in marks) {
+        _paintElement(canvas, cell, m, m.age(now, kind), down);
       }
   }
 }
@@ -255,5 +272,127 @@ void _paintSprinkles(Canvas canvas, double cell, TrailMark m, double age) {
       ..strokeCap = StrokeCap.round;
     canvas.drawLine(Offset(-len / 2, 0), Offset(len / 2, 0), paint);
     canvas.restore();
+  }
+}
+
+void _paintElement(
+  Canvas canvas,
+  double cell,
+  TrailMark m,
+  double age,
+  Offset down,
+) {
+  final element = LudoElement.of(m.owner ?? PlayerColor.red);
+  final (main, light, dark, accent) = ElementsStyle.tones(element);
+  final rnd = math.Random(m.seed * 6151 + 29);
+  final center = m.at * cell;
+  switch (element) {
+    case LudoElement.fire:
+      // Brasas que sobem balançando e apagam.
+      for (var k = 0; k < 5; k++) {
+        final start = (rnd.nextDouble() - 0.5) * 0.6;
+        final speed = 0.5 + rnd.nextDouble() * 0.5;
+        final rise = Curves.easeOut.transform(age) * speed;
+        final across = Offset(-down.dy, down.dx);
+        final sway = math.sin(age * 9 + k * 1.7) * 0.08;
+        final at = m.at + across * (start + sway) - down * (rise - 0.1 * k / 5);
+        final fade = (1 - age).clamp(0.0, 1.0);
+        final r = cell * (0.06 + 0.05 * rnd.nextDouble()) * (1 - age * 0.6);
+        final color = Color.lerp(
+          light,
+          const Color(0xFFFFE08A),
+          rnd.nextDouble(),
+        )!;
+        canvas.drawCircle(
+          at * cell,
+          r * 2.2,
+          Paint()
+            ..color = main.withValues(alpha: 0.25 * fade)
+            ..maskFilter = MaskFilter.blur(BlurStyle.normal, r),
+        );
+        canvas.drawCircle(
+          at * cell,
+          r,
+          Paint()..color = color.withValues(alpha: fade),
+        );
+      }
+    case LudoElement.air:
+      // Um redemoinho que gira, abre e some.
+      final fade = _fadeOut(age, 0.35);
+      if (fade <= 0) return;
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.rotate(age * 5 + m.seed);
+      final grow = 0.25 + 0.3 * Curves.easeOut.transform(age);
+      final spiral = Path();
+      for (var i = 0; i <= 24; i++) {
+        final t = i / 24;
+        final a = t * math.pi * 3;
+        final rad = cell * grow * (0.15 + 0.85 * t);
+        final q = Offset(math.cos(a), math.sin(a)) * rad;
+        i == 0 ? spiral.moveTo(q.dx, q.dy) : spiral.lineTo(q.dx, q.dy);
+      }
+      canvas.drawPath(
+        spiral,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = cell * 0.07
+          ..color = accent.withValues(alpha: 0.8 * fade),
+      );
+      canvas.restore();
+    case LudoElement.earth:
+      // Pedrinhas que saltam para os lados e assentam.
+      final pop = Curves.easeOutBack.transform((age / 0.25).clamp(0.0, 1.0));
+      final fade = _fadeOut(age, 0.5);
+      if (fade <= 0) return;
+      for (var k = 0; k < 5; k++) {
+        final a = rnd.nextDouble() * math.pi * 2;
+        final dist = (0.25 + 0.2 * rnd.nextDouble()) * pop;
+        final at = (m.at + Offset(math.cos(a), math.sin(a)) * dist) * cell;
+        final r = cell * (0.06 + 0.05 * rnd.nextDouble());
+        final path = Path();
+        for (var j = 0; j < 5; j++) {
+          final b = j * math.pi * 2 / 5 + rnd.nextDouble() * 0.5;
+          final q =
+              at +
+              Offset(math.cos(b), math.sin(b)) *
+                  r *
+                  (0.8 + 0.4 * rnd.nextDouble());
+          j == 0 ? path.moveTo(q.dx, q.dy) : path.lineTo(q.dx, q.dy);
+        }
+        final color = k.isEven ? accent : dark;
+        canvas.drawPath(
+          path..close(),
+          Paint()..color = color.withValues(alpha: 0.85 * fade),
+        );
+      }
+    case LudoElement.water:
+      // Uma ondinha que se abre em anel e duas gotas.
+      final fade = (1 - age).clamp(0.0, 1.0);
+      final grow = Curves.easeOut.transform(age);
+      for (var k = 0; k < 2; k++) {
+        final rad = cell * (0.15 + 0.4 * grow - 0.12 * k);
+        if (rad <= 0) continue;
+        canvas.drawCircle(
+          center,
+          rad,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = cell * 0.05
+            ..color = accent.withValues(alpha: 0.8 * fade),
+        );
+      }
+      for (var k = 0; k < 2; k++) {
+        final side = k == 0 ? -1.0 : 1.0;
+        final across = Offset(-down.dy, down.dx);
+        final hop = math.sin(math.min(1, age * 1.4) * math.pi) * 0.35;
+        final at = m.at + across * side * (0.15 + 0.25 * grow) - down * hop;
+        canvas.drawCircle(
+          at * cell,
+          cell * 0.06,
+          Paint()..color = light.withValues(alpha: fade),
+        );
+      }
   }
 }

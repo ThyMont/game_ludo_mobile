@@ -82,6 +82,7 @@ class WoodStyle extends BoardStyle {
     Size size,
     LudoPalette palette, {
     PlayerColor? turn,
+    int quarterTurns = 0,
   }) {
     final cell = size.width / BoardGeometry.gridSize;
     final rect = Offset.zero & size;

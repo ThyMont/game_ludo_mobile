@@ -3,7 +3,8 @@
 Tudo sintetizado aqui (sem samples de terceiros). Cada faixa tem um número
 inteiro de compassos e as caudas das notas que passam do fim voltam para o
 começo, então o loop emenda sem clique. Rodar da raiz do projeto:
-python3 tool/music/make_music.py [pasta de saída]
+python3 tool/music/make_music.py [pasta de saída] [estilos...]
+Ex.: python3 tool/music/make_music.py assets/music elements
 """
 import os
 import sys
@@ -122,6 +123,30 @@ def woodblock(f=900, dur=0.08):
 def shaker(dur=0.06):
     t = tt(dur)
     return lp(rng.standard_normal(len(t)), 2) * np.sin(np.pi * np.clip(t / dur, 0, 1)) * 0.4
+
+
+def flute(f, dur):
+    """Flauta suave: senoide com vibrato que entra devagar e um sopro."""
+    t = tt(dur)
+    vib = 1 + 0.006 * np.sin(2 * np.pi * 5.2 * t) * np.clip(t / 0.4, 0, 1)
+    phase = 2 * np.pi * np.cumsum(f * vib) / SR
+    x = np.sin(phase) + 0.18 * np.sin(2 * phase) + 0.06 * np.sin(3 * phase)
+    air = lp(rng.standard_normal(len(t)), 6) * 0.05
+    return (x + air) * adsr(len(t), 0.08, 0.3, 0.75, 0.25)
+
+
+def taiko(f=70, dur=0.6):
+    """Tambor grande e grave, com pele."""
+    t = tt(dur)
+    fr = f + 40 * np.exp(-t * 25)
+    body = np.sin(2 * np.pi * np.cumsum(fr) / SR) * np.exp(-t * 6)
+    skin = lp(rng.standard_normal(len(t)), 10) * np.exp(-t * 30) * 0.4
+    return body + skin
+
+
+def rim(dur=0.06):
+    t = tt(dur)
+    return (np.sin(2 * np.pi * 1700 * t) * 0.5 + lp(rng.standard_normal(len(t)), 2) * 0.5) * np.exp(-t * 70)
 
 
 # ---------- montagem ----------
@@ -267,8 +292,46 @@ def candy():
     return tr.buf
 
 
+def elements():
+    """Aventura serena: dedilhado pentatônico, flauta, pad e tambores graves,
+    D menor (pentatônica). Melodia própria."""
+    tr = Track(96, 16)
+    prog = [('D', 'm'), ('Bb', 'M'), ('F', 'M'), ('C', 'M')] * 2 + [('G', 'm'), ('D', 'm'), ('Bb', 'M'), ('A', 'm'),
+                                                                  ('G', 'm'), ('Bb', 'M'), ('C', 'M'), ('A', 'm')]
+    # Frases de dois tempos cada (nota longa + resposta curta).
+    mel = [('A4', 'C5'), ('D5', 'C5'), ('F5', 'E5'), ('D5', 'A4'),
+           ('G4', 'A4'), ('C5', 'D5'), ('E5', 'G5'), ('E5', 'D5'),
+           ('D5', 'F5'), ('G5', 'F5'), ('D5', 'C5'), ('A4', 'G4'),
+           ('G4', 'Bb4'), ('D5', 'F5'), ('E5', 'C5'), ('E5', 'A4')]
+    for bar, (root, kind) in enumerate(prog):
+        b0 = bar * 4
+        notes = chord_notes(root, kind, 3)
+        for i, p in enumerate([0, 1, 2, 1, 2, 1, 0, 2]):
+            tr.at(b0 + i * 0.5, kalimba(notes[p] * 2, 0.4), 0.16 if i % 2 else 0.2)
+        tr.at(b0, lp(pad([n * 2 for n in notes], 4.2), 8), 0.12)
+        tr.at(b0, sine_bass(notes[0] / 2, 1.9), 0.32)
+        tr.at(b0 + 2, sine_bass(notes[0] / 2, 1.4), 0.24)
+        tr.at(b0, taiko(), 0.5)
+        tr.at(b0 + 2.5, taiko(85, 0.4), 0.3)
+        if bar % 4 == 3:
+            tr.at(b0 + 3.5, taiko(95, 0.3), 0.28)
+            tr.at(b0 + 3.75, taiko(95, 0.3), 0.22)
+        for i in range(4):
+            tr.at(b0 + i + 0.5, rim(), 0.08)
+        if 4 <= bar < 14:
+            for k in range(2):
+                a, b = mel[(bar * 2 + k) % len(mel)]
+                tr.at(b0 + k * 2, flute(hz(a), 1.35), 0.2)
+                tr.at(b0 + k * 2 + 1.5, flute(hz(b), 0.5), 0.14)
+    return tr.buf
+
+
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else 'assets/music'
-    for name, fn in [('classic', classic), ('wood', wood), ('neon', neon), ('candy', candy)]:
+    only = sys.argv[2:]
+    for name, fn in [('classic', classic), ('wood', wood), ('neon', neon), ('candy', candy),
+                     ('elements', elements)]:
+        if only and name not in only:
+            continue
         save(f'{out}/{name}.wav', fn())
         print(name)

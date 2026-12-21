@@ -8,6 +8,7 @@ import 'app_scope.dart';
 import 'app_settings.dart';
 import 'colors.dart';
 import 'flag.dart';
+import 'board_painter.dart';
 import 'style/board_style.dart';
 import 'fonts.dart';
 
@@ -119,7 +120,10 @@ class SettingsSheet extends StatelessWidget {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    for (final (i, id) in BoardStyleId.values.indexed) ...[
+                    for (final (i, id)
+                        in BoardStyleId.values
+                            .where((id) => id.listed)
+                            .indexed) ...[
                       if (i > 0) const SizedBox(width: 8),
                       Expanded(
                         child: _StyleOption(
@@ -200,7 +204,6 @@ class _StyleOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final (colors, background) = id.preview;
     final card = Container(
       padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
       decoration: BoxDecoration(
@@ -213,46 +216,39 @@ class _StyleOption extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // Miniatura do tabuleiro de verdade, com as texturas do estilo.
           AspectRatio(
             aspectRatio: 1,
-            child: Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: background,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: GridView.count(
-                crossAxisCount: 2,
-                mainAxisSpacing: 3,
-                crossAxisSpacing: 3,
-                physics: const NeverScrollableScrollPhysics(),
-                children: [
-                  for (final c in [colors[0], colors[1], colors[3], colors[2]])
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: c,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                ],
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: BoardPainter(boardStyleFor(id), palette),
+                ),
               ),
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            context.s.styleLabel(id),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              context.s.styleLabel(id),
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
             ),
           ),
-          Text(
-            id.available
-                ? (selected ? context.s.inUse : ' ')
-                : context.s.comingSoon,
-            style: TextStyle(fontSize: 11, color: palette.mutedInk),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              id.available
+                  ? (selected ? context.s.inUse : ' ')
+                  : context.s.comingSoon,
+              maxLines: 1,
+              style: TextStyle(fontSize: 11, color: palette.mutedInk),
+            ),
           ),
         ],
       ),
