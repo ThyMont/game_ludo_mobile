@@ -10,6 +10,7 @@ import 'colors.dart';
 import '../progress/progress.dart';
 import 'progress_widgets.dart';
 import 'style/board_style.dart';
+import 'style/dogs_style.dart';
 import 'style/elements_style.dart';
 import 'style/style_colors.dart';
 import 'fonts.dart';
@@ -345,6 +346,26 @@ class _EndLook {
         ],
       ),
     ),
+    BoardStyleId.dogs => _EndLook(
+      overlay:
+          (palette.isDark ? const Color(0xFF221B18) : const Color(0xFFF5ECDD))
+              .withValues(alpha: 0.84),
+      ink: const Color(0xFF4B3526),
+      muted: const Color(0xFF8C6E56),
+      line: const Color(0xFFE6D6BC),
+      card: (winner) => BoxDecoration(
+        color: const Color(0xFFFFFCF6),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: winner, width: 4),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF5A3A1E).withValues(alpha: 0.32),
+            blurRadius: 22,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+    ),
     BoardStyleId.elements => _EndLook(
       overlay:
           (palette.isDark ? const Color(0xFF1F1A1E) : const Color(0xFFF2E8D8))
@@ -414,6 +435,8 @@ class EndEffectPainter extends CustomPainter {
       case BoardStyleId.candy:
         _fall(canvas, size, count: won ? 110 : 24, draw: _candy, slow: !won);
         if (!won) _drips(canvas, size);
+      case BoardStyleId.dogs:
+        _fall(canvas, size, count: won ? 80 : 26, draw: _dogBit, slow: !won);
       case BoardStyleId.elements:
         if (won) {
           _fall(canvas, size, count: 70, draw: _elementBit);
@@ -475,6 +498,24 @@ class EndEffectPainter extends CustomPainter {
       ..quadraticBezierTo(0, w * 0.18, -w / 2, 0)
       ..close();
     canvas.drawPath(chip, Paint()..color = color.withValues(alpha: alpha));
+  }
+
+  /// Ossinhos e patinhas (Cães). Na derrota, só patinhas apagadas.
+  void _dogBit(Canvas canvas, math.Random rng, double alpha) {
+    final base = colors[rng.nextInt(colors.length)];
+    final color = won ? base : Color.lerp(base, Colors.grey, 0.7)!;
+    final paint = Paint()..color = color.withValues(alpha: alpha);
+    if (won && rng.nextDouble() < 0.45) {
+      paintBone(
+        canvas,
+        Offset.zero,
+        18 + rng.nextDouble() * 10,
+        0,
+        Paint()..color = const Color(0xFFF3DDB8).withValues(alpha: alpha),
+      );
+    } else {
+      paintPaw(canvas, Offset.zero, 7 + rng.nextDouble() * 5, paint);
+    }
   }
 
   /// Os quatro símbolos dos elementos, cada um na sua cor.

@@ -118,23 +118,30 @@ class SettingsSheet extends StatelessWidget {
                 const SizedBox(height: 20),
                 _SectionTitle(s.boardStyle, color: palette.mutedInk),
                 const SizedBox(height: 8),
-                Row(
-                  children: [
-                    for (final (i, id)
-                        in BoardStyleId.values
-                            .where((id) => id.listed)
-                            .indexed) ...[
-                      if (i > 0) const SizedBox(width: 8),
-                      Expanded(
-                        child: _StyleOption(
-                          id: id,
-                          selected: settings.boardStyle == id,
-                          onTap: () => settings.boardStyle = id,
+                // Três por linha, para as miniaturas não ficarem
+                // pequenas demais com muitos estilos.
+                for (final (r, row) in _rows(
+                  BoardStyleId.values.where((id) => id.listed).toList(),
+                  3,
+                ).indexed) ...[
+                  if (r > 0) const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      for (final (i, id) in row.indexed) ...[
+                        if (i > 0) const SizedBox(width: 8),
+                        Expanded(
+                          child: id == null
+                              ? const SizedBox()
+                              : _StyleOption(
+                                  id: id,
+                                  selected: settings.boardStyle == id,
+                                  onTap: () => settings.boardStyle = id,
+                                ),
                         ),
-                      ),
+                      ],
                     ],
-                  ],
-                ),
+                  ),
+                ],
                 const SizedBox(height: 20),
                 _SectionTitle(s.sound, color: palette.mutedInk),
                 const SizedBox(height: 4),
@@ -413,3 +420,9 @@ Future<void> _pickLanguage(BuildContext context, AppSettings settings) =>
         );
       },
     );
+
+/// Divide [items] em linhas de [perRow], completando a última com null.
+List<List<T?>> _rows<T>(List<T> items, int perRow) => [
+  for (var i = 0; i < items.length; i += perRow)
+    [for (var k = i; k < i + perRow; k++) k < items.length ? items[k] : null],
+];

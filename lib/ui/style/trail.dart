@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../engine.dart';
+import 'dogs_style.dart' show paintPaw;
 import 'elements_style.dart';
 
 /// O rastro que a peça deixa ao andar, em cada estilo.
@@ -24,7 +25,10 @@ enum TrailKind {
 
   /// O elemento da peça em cada casa: brasas subindo (Fogo), redemoinho
   /// (Ar), pedrinhas (Terra) e ondinha com gotas (Água).
-  elements;
+  elements,
+
+  /// Patinhas de cachorro alternadas em cada casa (Cães).
+  paws;
 
   /// Quanto tempo uma marca fica na tela.
   Duration get lifetime => switch (this) {
@@ -34,6 +38,7 @@ enum TrailKind {
     leaves => const Duration(milliseconds: 1500),
     sprinkles => const Duration(milliseconds: 1200),
     elements => const Duration(milliseconds: 1100),
+    paws => const Duration(milliseconds: 1500),
   };
 
   /// A marca nasce a cada quadro (faixa contínua) e não só no pouso.
@@ -112,6 +117,10 @@ void paintTrail(
       for (final m in marks) {
         _paintElement(canvas, cell, m, m.age(now, kind), down);
       }
+    case TrailKind.paws:
+      for (final m in marks) {
+        _paintPawPrint(canvas, cell, m, m.age(now, kind));
+      }
   }
 }
 
@@ -188,6 +197,28 @@ void _paintFootprint(Canvas canvas, double cell, TrailMark m, double age) {
   ]) {
     canvas.drawCircle(Offset(left ? -dx : dx, dy), r, paint);
   }
+  canvas.restore();
+}
+
+void _paintPawPrint(Canvas canvas, double cell, TrailMark m, double age) {
+  // Aparece com um pulinho e apaga devagar.
+  final alpha = _fadeOut(age) * 0.6;
+  if (alpha <= 0) return;
+  final heading = m.heading == Offset.zero ? const Offset(0, -1) : m.heading;
+  final angle = math.atan2(heading.dy, heading.dx) + math.pi / 2;
+  final left = m.seed.isEven;
+  final side = Offset(-heading.dy, heading.dx) * (left ? -0.14 : 0.14);
+  final pop = Curves.easeOutBack.transform((age / 0.15).clamp(0.0, 1.0));
+  final ink = Color.lerp(m.color, const Color(0xFF3A2414), 0.35)!;
+  canvas.save();
+  canvas.translate((m.at.dx + side.dx) * cell, (m.at.dy + side.dy) * cell);
+  canvas.rotate(angle + (left ? -0.15 : 0.15));
+  paintPaw(
+    canvas,
+    Offset.zero,
+    cell * 0.17 * (0.6 + 0.4 * pop),
+    Paint()..color = ink.withValues(alpha: alpha),
+  );
   canvas.restore();
 }
 
