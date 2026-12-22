@@ -337,7 +337,7 @@ class StringsFr extends Strings {
   @override
   String get privacySubtitle => 'Comment V-Ludo traite tes données';
   @override
-  String get privacyUpdated => 'Mise à jour le 19 décembre 2026';
+  String get privacyUpdated => 'Mise à jour le 22 décembre 2026';
   @override
   List<(String, String)> privacySections({
     required String app,
@@ -346,35 +346,43 @@ class StringsFr extends Strings {
   }) => [
     (
       'Résumé',
-      '$app ne collecte, n’envoie et ne vend aucune donnée personnelle. Tout ce que le jeu enregistre reste uniquement sur ton appareil.',
+      '$app ne vend aucune donnée personnelle et n’a pas de publicité. Contre l’ordinateur, tout reste uniquement sur ton appareil. En mode en ligne, le jeu envoie à notre serveur uniquement ce qu’il faut pour que la partie ait lieu.',
     ),
     (
       'Ce qui est enregistré sur l’appareil',
-      'Tes préférences (thème, style du plateau, langue, volumes et taille du texte), la partie en cours, ta progression (XP, niveau, statistiques et historique des 200 dernières parties) et ton profil (pseudo, couleur de la mascotte et un code aléatoire créé sur l’appareil, qui ne t’identifie pas). Ces données ne quittent jamais l’appareil. Dans la version navigateur, elles restent uniquement dans le navigateur.',
+      'Tes préférences (thème, style du plateau, langue, volumes et taille du texte), la partie en cours, ta progression (XP, niveau, statistiques et historique des 200 dernières parties) et ton profil (pseudo, couleur de la mascotte et un code aléatoire créé sur l’appareil). Si tu joues en ligne, l’appareil garde aussi le code du salon et une clé pour revenir dans la partie si la connexion coupe. Dans la version navigateur, tout cela reste uniquement dans le navigateur.',
     ),
     (
-      'Internet, publicité et tiers',
-      'Cette version fonctionne sans internet. Elle n’a pas de publicité, n’utilise aucun outil d’analyse ou de suivi et ne partage aucune donnée avec d’autres entreprises.',
+      'Mode en ligne',
+      'Quand tu joues en ligne, l’application envoie au serveur ton pseudo, la couleur de ta mascotte et tes coups. Ton pseudo et ta couleur sont visibles par les autres joueurs du même salon. Le serveur garde le salon uniquement en mémoire pendant la partie et le supprime au plus tard 10 minutes après le départ de tous. Nous ne demandons pas d’inscription et ne gardons pas l’historique des parties en ligne.',
+    ),
+    (
+      'Où se trouve le serveur',
+      'Le serveur est hébergé par Fly.io, aux États-Unis. Comme tout service sur internet, il reçoit l’adresse IP de ton appareil pour pouvoir répondre, et Fly.io peut conserver des journaux techniques pendant une durée limitée, pour la sécurité et le fonctionnement. Nous n’utilisons pas l’adresse IP pour t’identifier.',
+    ),
+    (
+      'Publicité et tiers',
+      'Il n’y a ni publicité ni outil d’analyse ou de suivi. À part l’hébergement du serveur, nous ne partageons aucune donnée avec d’autres entreprises.',
     ),
     (
       'Autorisations',
-      '$app ne demande pas l’accès aux contacts, à la localisation, à l’appareil photo, au micro, aux photos ni aux fichiers.',
+      '$app utilise uniquement l’accès à internet, pour le mode en ligne. Il ne demande pas l’accès aux contacts, à la localisation, à l’appareil photo, au micro, aux photos ni aux fichiers.',
     ),
     (
       'Enfants',
-      'Le jeu peut être utilisé à tout âge et ne collecte les données de personne, y compris des enfants.',
+      'Le jeu peut être utilisé à tout âge. Nous ne demandons ni âge ni inscription, et le mode en ligne affiche uniquement le pseudo choisi. Nous conseillons de ne pas utiliser son vrai nom comme pseudo.',
     ),
     (
       'Supprimer tes données',
-      'Pour tout supprimer, désinstalle l’application ou efface ses données dans les réglages du téléphone. Dans le navigateur, efface les données du site.',
+      'Pour tout supprimer de l’appareil, désinstalle l’application ou efface ses données dans les réglages du téléphone. Dans le navigateur, efface les données du site. Les données d’une partie en ligne disparaissent seules du serveur à la fin du salon.',
     ),
     (
       'Tes droits',
-      'Comme nous ne collectons ni ne traitons de données personnelles, nous n’avons aucune donnée sur toi à consulter, corriger ou supprimer. Pour toute question, écris-nous au contact ci-dessous.',
+      'Comme nous ne gardons aucune donnée personnelle après la fin d’une partie, nous n’avons aucune donnée sur toi à consulter, corriger ou supprimer. Pour toute question ou pour exercer tes droits, écris-nous au contact ci-dessous.',
     ),
     (
       'Modifications de cette politique',
-      'Quand le jeu aura un mode en ligne, un compte ou une sauvegarde en ligne, cette politique sera mise à jour avant. Elle expliquera quelles données sont utilisées et pourquoi, et tu pourras choisir d’utiliser ou non ces fonctions.',
+      'Quand le jeu aura un compte, une sauvegarde en ligne, un classement ou de la publicité, cette politique sera mise à jour avant. Elle expliquera quelles données sont utilisées et pourquoi, et tu pourras choisir d’utiliser ou non ces fonctions.',
     ),
     (
       'Contact',

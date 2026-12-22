@@ -341,7 +341,7 @@ class StringsEs extends Strings {
   @override
   String get privacySubtitle => 'Cómo V-Ludo cuida tus datos';
   @override
-  String get privacyUpdated => 'Actualizada el 19 de diciembre de 2026';
+  String get privacyUpdated => 'Actualizada el 22 de diciembre de 2026';
   @override
   List<(String, String)> privacySections({
     required String app,
@@ -350,35 +350,43 @@ class StringsEs extends Strings {
   }) => [
     (
       'Resumen',
-      '$app no recopila, no envía y no vende datos personales. Todo lo que guarda el juego se queda solo en tu dispositivo.',
+      '$app no vende datos personales y no tiene anuncios. Contra la máquina, todo se queda solo en tu dispositivo. En el modo en línea, el juego envía a nuestro servidor solo lo necesario para que la partida funcione.',
     ),
     (
       'Qué se guarda en el dispositivo',
-      'Tus preferencias (tema, estilo del tablero, idioma, volúmenes y tamaño del texto), la partida en curso, tu progreso (XP, nivel, estadísticas y el historial de las últimas 200 partidas) y tu perfil (apodo, color de la mascota y un código aleatorio creado en el propio dispositivo, que no te identifica). Estos datos no salen del dispositivo. En la versión para navegador, se guardan solo en el navegador.',
+      'Tus preferencias (tema, estilo del tablero, idioma, volúmenes y tamaño del texto), la partida en curso, tu progreso (XP, nivel, estadísticas y el historial de las últimas 200 partidas) y tu perfil (apodo, color de la mascota y un código aleatorio creado en el propio dispositivo). Si juegas en línea, el dispositivo también guarda el código de la sala y una clave para volver a la partida si se cae la conexión. En la versión para navegador, todo esto se guarda solo en el navegador.',
     ),
     (
-      'Internet, anuncios y terceros',
-      'Esta versión funciona sin internet. No tiene anuncios, no usa herramientas de análisis ni de rastreo y no comparte ningún dato con otras empresas.',
+      'Modo en línea',
+      'Cuando juegas en línea, la app envía al servidor tu apodo, el color de la mascota y tus jugadas. El apodo y el color se muestran a los demás jugadores de la misma sala. El servidor guarda la sala solo en memoria mientras dura la partida y la borra hasta 10 minutos después de que todos salen. No pedimos registro y no guardamos el historial de las partidas en línea.',
+    ),
+    (
+      'Dónde está el servidor',
+      'El servidor está alojado en Fly.io, en Estados Unidos. Como cualquier servicio de internet, recibe la dirección IP de tu dispositivo para poder responder, y Fly.io puede guardar registros técnicos durante un tiempo limitado, por seguridad y funcionamiento. No usamos la dirección IP para identificarte.',
+    ),
+    (
+      'Anuncios y terceros',
+      'No hay anuncios ni herramientas de análisis o rastreo. Aparte del alojamiento del servidor, no compartimos datos con otras empresas.',
     ),
     (
       'Permisos',
-      '$app no pide acceso a contactos, ubicación, cámara, micrófono, fotos ni archivos.',
+      '$app usa solo el acceso a internet, para el modo en línea. No pide acceso a contactos, ubicación, cámara, micrófono, fotos ni archivos.',
     ),
     (
       'Niños',
-      'El juego puede usarlo gente de todas las edades y no recopila datos de nadie, tampoco de niños.',
+      'El juego puede usarlo gente de todas las edades. No pedimos edad ni registro, y el modo en línea muestra solo el apodo elegido. Recomendamos no usar el nombre real como apodo.',
     ),
     (
       'Cómo borrar tus datos',
-      'Para borrarlo todo, desinstala la app o borra sus datos en los ajustes del móvil. En el navegador, borra los datos del sitio.',
+      'Para borrarlo todo del dispositivo, desinstala la app o borra sus datos en los ajustes del móvil. En el navegador, borra los datos del sitio. Los datos de una partida en línea desaparecen del servidor solos cuando termina la sala.',
     ),
     (
       'Tus derechos',
-      'Como no recopilamos ni tratamos datos personales, no tenemos datos tuyos para consultar, corregir o eliminar. Si tienes cualquier duda, escríbenos al contacto de abajo.',
+      'Como no guardamos datos personales después de que termina la partida, no tenemos datos tuyos para consultar, corregir o eliminar. Si tienes dudas o quieres ejercer tus derechos, escríbenos al contacto de abajo.',
     ),
     (
       'Cambios en esta política',
-      'Cuando el juego tenga modo en línea, cuenta o copia en la nube, esta política se actualizará antes. Explicará qué datos se usan y por qué, y podrás elegir si quieres usar esas funciones.',
+      'Cuando el juego tenga cuenta, copia en la nube, ranking o anuncios, esta política se actualizará antes. Explicará qué datos se usan y por qué, y podrás elegir si quieres usar esas funciones.',
     ),
     (
       'Contacto',
