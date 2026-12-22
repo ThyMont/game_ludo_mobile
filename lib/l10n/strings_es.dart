@@ -354,11 +354,11 @@ class StringsEs extends Strings {
     ),
     (
       'Qué se guarda en el dispositivo',
-      'Tus preferencias (tema, estilo del tablero, idioma, volúmenes y tamaño del texto), la partida en curso, tu progreso (XP, nivel, estadísticas y el historial de las últimas 200 partidas) y tu perfil (apodo, color de la mascota y un código aleatorio creado en el propio dispositivo). Si juegas en línea, el dispositivo también guarda el código de la sala y una clave para volver a la partida si se cae la conexión. En la versión para navegador, todo esto se guarda solo en el navegador.',
+      'Tus preferencias (tema, estilo del tablero, idioma, volúmenes y tamaño del texto), la partida en curso, tu progreso (XP, nivel, estadísticas y el historial de las últimas 200 partidas) y tu perfil (apodo, color preferido y un código aleatorio creado en el propio dispositivo). Si juegas en línea, el dispositivo también guarda el código de la sala y una clave para volver a la partida si se cae la conexión. En la versión para navegador, todo esto se guarda solo en el navegador.',
     ),
     (
       'Modo en línea',
-      'Cuando juegas en línea, la app envía al servidor tu apodo, el color de la mascota y tus jugadas. El apodo y el color se muestran a los demás jugadores de la misma sala. El servidor guarda la sala solo en memoria mientras dura la partida y la borra hasta 10 minutos después de que todos salen. No pedimos registro y no guardamos el historial de las partidas en línea.',
+      'Cuando juegas en línea, la app envía al servidor tu apodo, tu color preferido y tus jugadas. El apodo se muestra a los demás jugadores de la misma sala. El servidor guarda la sala solo en memoria mientras dura la partida y la borra hasta 10 minutos después de que todos salen. No pedimos registro y no guardamos el historial de las partidas en línea.',
     ),
     (
       'Dónde está el servidor',

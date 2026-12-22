@@ -353,11 +353,11 @@ class StringsEn extends Strings {
     ),
     (
       'What is saved on your device',
-      'Your preferences (theme, board style, language, volume and text size), the game in progress, your progress (XP, level, statistics and the history of your last 200 games) and your profile (nickname, mascot color and a random code created on the device itself). If you play online, the device also keeps the room code and a key to rejoin the match if your connection drops. In the browser version, all of this stays only in your browser.',
+      'Your preferences (theme, board style, language, volume and text size), the game in progress, your progress (XP, level, statistics and the history of your last 200 games) and your profile (nickname, favorite color and a random code created on the device itself). If you play online, the device also keeps the room code and a key to rejoin the match if your connection drops. In the browser version, all of this stays only in your browser.',
     ),
     (
       'Online mode',
-      'When you play online, the app sends the server your nickname, your mascot color and your moves. Your nickname and color are shown to the other players in the same room. The server keeps the room only in memory while the match is on, and deletes it within 10 minutes after everyone leaves. We do not ask you to sign up and we do not keep a history of online matches.',
+      'When you play online, the app sends the server your nickname, your favorite color and your moves. Your nickname is shown to the other players in the same room. The server keeps the room only in memory while the match is on, and deletes it within 10 minutes after everyone leaves. We do not ask you to sign up and we do not keep a history of online matches.',
     ),
     (
       'Where the server is',

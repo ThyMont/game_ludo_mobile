@@ -350,11 +350,11 @@ class StringsFr extends Strings {
     ),
     (
       'Ce qui est enregistré sur l’appareil',
-      'Tes préférences (thème, style du plateau, langue, volumes et taille du texte), la partie en cours, ta progression (XP, niveau, statistiques et historique des 200 dernières parties) et ton profil (pseudo, couleur de la mascotte et un code aléatoire créé sur l’appareil). Si tu joues en ligne, l’appareil garde aussi le code du salon et une clé pour revenir dans la partie si la connexion coupe. Dans la version navigateur, tout cela reste uniquement dans le navigateur.',
+      'Tes préférences (thème, style du plateau, langue, volumes et taille du texte), la partie en cours, ta progression (XP, niveau, statistiques et historique des 200 dernières parties) et ton profil (pseudo, couleur préférée et un code aléatoire créé sur l’appareil). Si tu joues en ligne, l’appareil garde aussi le code du salon et une clé pour revenir dans la partie si la connexion coupe. Dans la version navigateur, tout cela reste uniquement dans le navigateur.',
     ),
     (
       'Mode en ligne',
-      'Quand tu joues en ligne, l’application envoie au serveur ton pseudo, la couleur de ta mascotte et tes coups. Ton pseudo et ta couleur sont visibles par les autres joueurs du même salon. Le serveur garde le salon uniquement en mémoire pendant la partie et le supprime au plus tard 10 minutes après le départ de tous. Nous ne demandons pas d’inscription et ne gardons pas l’historique des parties en ligne.',
+      'Quand tu joues en ligne, l’application envoie au serveur ton pseudo, ta couleur préférée et tes coups. Ton pseudo est visible par les autres joueurs du même salon. Le serveur garde le salon uniquement en mémoire pendant la partie et le supprime au plus tard 10 minutes après le départ de tous. Nous ne demandons pas d’inscription et ne gardons pas l’historique des parties en ligne.',
     ),
     (
       'Où se trouve le serveur',
