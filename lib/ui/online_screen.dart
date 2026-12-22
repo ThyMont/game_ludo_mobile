@@ -51,7 +51,11 @@ class _OnlineScreenState extends State<OnlineScreen> {
     _store = AppScope.maybeOf(context)?.store ?? MemoryStore();
     _use(
       widget.client ??
-          OnlineClient(url: OnlineConfig.read(_store), store: _store),
+          OnlineClient(
+            url: OnlineConfig.read(_store),
+            store: _store,
+            preferredColor: () => _me.avatar,
+          ),
     );
     if (_store.read(_namedKey) == null &&
         AppScope.maybeOf(context)?.profile != null) {

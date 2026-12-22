@@ -37,21 +37,57 @@ build pode ser indicada pela variável `VLUDO_WEB`.
 
 A porta muda com a variável `PORT`. Para parar: `Ctrl+C`.
 
-## Na nuvem (Fly.io)
+## Na nuvem (Fly.io): testes e produção
 
-O servidor roda no Fly.io, região `iad` (EUA leste; São Paulo não aceita
-máquinas novas), com uma máquina só (as salas ficam na memória). O `fly.toml` fica na raiz do projeto e usa
-`server/Dockerfile`. A imagem leva junto o app (build web), servido em
-https://vludo-server.fly.dev/app/. Para publicar uma versão nova, na raiz:
+São dois servidores iguais, cada um com uma máquina só (as salas ficam na
+memória), na região `iad` (EUA leste; São Paulo não aceita máquinas novas). A
+máquina desliga sozinha quando ninguém está jogando, então o de testes quase
+não custa nada.
+
+| Ambiente | App no Fly | Config | Endereço |
+| --- | --- | --- | --- |
+| Testes | `vludo-server-dev` | `fly.dev.toml` | https://vludo-server-dev.fly.dev/app/ |
+| Produção (jogadores) | `vludo-server` | `fly.toml` | https://vludo-server.fly.dev/app/ |
+
+Os dois usam `server/Dockerfile`, e a imagem leva junto o app (build web),
+servido em `/app/`. O app aberto em `/app/` conversa com o servidor que o
+entregou.
+
+**Fluxo:** o trabalho do dia a dia vai para a branch `dev` e é publicado no
+servidor de testes. Depois de aprovado, junta na `main` e vai para produção.
+
+Publicar, na raiz do projeto (o build web vale para os dois):
 
 ```
 flutter build web --release --base-href /app/ --no-web-resources-cdn
-flyctl deploy --ha=false --depot=false
+flyctl deploy -c fly.dev.toml --ha=false --depot=false   # testes
+flyctl deploy --ha=false --depot=false                   # produção
 ```
 
-O app usa `wss://vludo-server.fly.dev/ws` por padrão. Pelo link de teste do
-claude.ai o online não conecta (a página não pode abrir conexões com outros
-endereços); para testar o online no navegador, use o `/app/` do servidor.
+### Apps de celular (Android)
+
+O Android tem dois sabores, que podem ficar instalados lado a lado:
+
+| Sabor | Nome no celular | Pacote | Servidor |
+| --- | --- | --- | --- |
+| `dev` | V-Ludo Dev | `com.thymont.ludo.dev` | `wss://vludo-server-dev.fly.dev/ws` |
+| `prod` | V-Ludo | `com.thymont.ludo` | `wss://vludo-server.fly.dev/ws` |
+
+No Android o sabor é obrigatório:
+
+```
+flutter run --flavor dev
+flutter build apk --release --flavor dev
+flutter build appbundle --release --flavor prod   # loja
+```
+
+Ainda falta configurar os sabores no iOS (precisa de um Mac); por enquanto o
+iOS e a web sem `/app/` usam o servidor de produção. Para apontar para outro
+servidor, use `--dart-define=VLUDO_SERVER=ws://...`.
+
+Pelo link de teste do claude.ai o online não conecta (a página não pode abrir
+conexões com outros endereços); para testar o online no navegador, use o
+`/app/` de um dos servidores.
 
 ## Testes
 

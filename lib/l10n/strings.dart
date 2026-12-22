@@ -66,8 +66,7 @@ abstract class Strings {
   /// Nome mostrado para [player]: "Você" para a pessoa, a cor para as
   /// máquinas.
   String playerName(Player player) =>
-      player.nickname ??
-      (player.isLocalHuman ? you : colorName(player.color));
+      player.nickname ?? (player.isLocalHuman ? you : colorName(player.color));
 
   /// "A, B e C".
   String joinNames(List<String> names);
@@ -91,7 +90,6 @@ abstract class Strings {
   String textSizeLabel(TextSize size);
   String styleLabel(BoardStyleId id);
   String get theme;
-  String get boardStyle;
   String get sound;
   String get music;
   String get soundEffects;
@@ -102,7 +100,19 @@ abstract class Strings {
   String versionRulesCredits(String version);
   String get inUse;
   String get comingSoon;
-  String styleSemantics(String label, {required bool available});
+
+  // Personalizar
+  String get customize;
+  String themeNamed(String name);
+  String styleAbout(BoardStyleId id);
+  String get useTheme;
+  String get freeTheme;
+  String get specialTheme;
+  String get specialThemes;
+  String get specialThemesBeta;
+  String get specialThemesTester;
+  String get specialThemesLocked;
+
   String get muted;
   String volumeOf(int value, int max);
   String decrease(String what);
@@ -138,6 +148,9 @@ abstract class Strings {
   String get bot;
   String get gameOver;
   String turnOf(String name);
+
+  /// Como [turnOf], para um apelido (sem supor o gênero da pessoa).
+  String turnOfNickname(String nickname) => turnOf(nickname);
   String rolled(String who, int value, {required bool isYou});
   String get yourTurnRoll;
   String turnOfRoll(String name);
@@ -198,7 +211,14 @@ abstract class Strings {
   String get editProfile;
   String get nickname;
   String get nicknameHint;
-  String get avatarColor;
+  String get preferredColor;
+  String get preferredColorInfo;
+  String playsAs(PlayerColor color);
+  String get preferredSelected;
+  String get onlyThisGame;
+
+  /// Marca da cor preferida, para leitores de tela.
+  String get preferred;
   String get save;
   String get cancel;
   String get defaultPlayer;

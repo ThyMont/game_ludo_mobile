@@ -89,7 +89,8 @@ void main() {
       expect(find.text('Perfil'), findsOneWidget);
       await tester.tap(find.byTooltip('Editar perfil'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Cancelar'));
+      expect(find.text('Cor preferida'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Cor preferida'))).pop();
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Voltar'));
       await tester.pumpAndSettle();
@@ -102,7 +103,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Iniciar partida'));
       await tester.pumpAndSettle();
-      expect(find.text('Você'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^\S+ \S+ \d\d$')), findsWidgets);
     });
   }
 }

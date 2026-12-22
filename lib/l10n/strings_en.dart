@@ -75,12 +75,11 @@ class StringsEn extends Strings {
     BoardStyleId.wood => 'Wood',
     BoardStyleId.neon => 'Neon',
     BoardStyleId.candy => 'Candy',
+    BoardStyleId.dogs => 'Dogs',
     BoardStyleId.elements => 'Elements',
   };
   @override
-  String get theme => 'Theme';
-  @override
-  String get boardStyle => 'Board style';
+  String get theme => 'Light or dark';
   @override
   String get sound => 'Sound';
   @override
@@ -103,8 +102,33 @@ class StringsEn extends Strings {
   @override
   String get comingSoon => 'Coming soon';
   @override
-  String styleSemantics(String label, {required bool available}) =>
-      '$label style${available ? '' : ', coming soon'}';
+  String get customize => 'Customize';
+  @override
+  String themeNamed(String name) => '$name theme';
+  @override
+  String styleAbout(BoardStyleId id) => switch (id) {
+    BoardStyleId.classic => 'The ludo you know, with depth',
+    BoardStyleId.wood => 'A carved board and footprints along the way',
+    BoardStyleId.neon => 'Lights that leave a trail in the dark',
+    BoardStyleId.candy => 'Sprinkles wherever the piece goes',
+    BoardStyleId.dogs => 'Every color is a dog',
+    BoardStyleId.elements => 'Fire, earth, air and water',
+  };
+  @override
+  String get useTheme => 'Use';
+  @override
+  String get freeTheme => 'Free';
+  @override
+  String get specialTheme => 'Special';
+  @override
+  String get specialThemes => 'Special themes';
+  @override
+  String get specialThemesBeta =>
+      'A gift for our testers: they stay yours, even after launch.';
+  @override
+  String get specialThemesTester => 'A gift for testing the game. Thank you!';
+  @override
+  String get specialThemesLocked => 'Almost here. Tap to take a peek.';
   @override
   String get muted => 'muted';
   @override
@@ -308,7 +332,20 @@ class StringsEn extends Strings {
   @override
   String get nicknameHint => 'What should we call you';
   @override
-  String get avatarColor => 'Mascot color';
+  String get preferredColor => 'Favorite color';
+  @override
+  String get preferredColorInfo =>
+      'You always play with it, online too. Everyone sees their own color on their phone.';
+  @override
+  String playsAs(PlayerColor color) =>
+      'Plays as ${colorName(color).toLowerCase()}';
+  @override
+  String get preferredSelected => 'Your favorite color is already selected.';
+  @override
+  String get onlyThisGame =>
+      'Just for this game. Your favorite stays the same.';
+  @override
+  String get preferred => 'Favorite';
   @override
   String get save => 'Save';
   @override
@@ -327,7 +364,7 @@ class StringsEn extends Strings {
   @override
   String get privacySubtitle => 'How V-Ludo handles your data';
   @override
-  String get privacyUpdated => 'Last updated December 19, 2026';
+  String get privacyUpdated => 'Last updated December 22, 2026';
   @override
   List<(String, String)> privacySections({
     required String app,
@@ -336,35 +373,43 @@ class StringsEn extends Strings {
   }) => [
     (
       'Summary',
-      '$app does not collect, send or sell any personal data. Everything the game saves stays on your device.',
+      '$app does not sell personal data and has no ads. Against the computer, everything stays on your device. In online mode, the game sends our server only what is needed for the match to happen.',
     ),
     (
       'What is saved on your device',
-      'Your preferences (theme, board style, language, volume and text size), the game in progress, your progress (XP, level, statistics and the history of your last 200 games) and your profile (nickname, mascot color and a random code created on the device itself, which does not identify you). This data never leaves your device. In the browser version, it is stored only in your browser.',
+      'Your preferences (theme, board style, language, volume and text size), the game in progress, your progress (XP, level, statistics and the history of your last 200 games), your profile (nickname, favorite color and a random code created on the device itself) and, if it applies, a mark showing that you took part in testing the game. If you play online, the device also keeps the room code and a key to rejoin the match if your connection drops. In the browser version, all of this stays only in your browser. If Android backup is on, Google may keep a copy of this data in your account, to restore it when you reinstall the app.',
     ),
     (
-      'Internet, ads and third parties',
-      'This version works offline. It has no ads, uses no analytics or tracking tools and shares no data with other companies.',
+      'Online mode',
+      'When you play online, the app sends the server your nickname, your favorite color and your moves. Your nickname is shown to the other players in the same room. The server keeps the room only in memory while the match is on, and deletes it within 10 minutes after everyone leaves. We do not ask you to sign up and we do not keep a history of online matches.',
+    ),
+    (
+      'Where the server is',
+      'The server is hosted by Fly.io in the United States. Like any internet service, it receives your device’s IP address so it can reply, and Fly.io may keep technical logs for a limited time for security and operation. We do not use your IP address to identify you.',
+    ),
+    (
+      'Ads and third parties',
+      'There are no ads and no analytics or tracking tools. Apart from the server hosting, we share no data with other companies.',
     ),
     (
       'Permissions',
-      '$app does not ask for access to your contacts, location, camera, microphone, photos or files.',
+      '$app only uses internet access, for online mode. It does not ask for access to your contacts, location, camera, microphone, photos or files.',
     ),
     (
       'Children',
-      'The game can be played by people of all ages and does not collect data from anyone, including children.',
+      'The game can be played by people of all ages. We do not ask for age or sign-up, and online mode shows only the chosen nickname. We recommend not using your real name as a nickname.',
     ),
     (
       'How to delete your data',
-      'To delete everything, uninstall the app or clear its data in your phone settings. In the browser, clear the site data.',
+      'To delete everything from your device, uninstall the app or clear its data in your phone settings. In the browser, clear the site data. Online match data disappears from the server on its own when the room ends.',
     ),
     (
       'Your rights',
-      'Since we do not collect or process personal data, we hold no data about you to access, correct or delete. If you have any questions, contact us below.',
+      'Since we keep no personal data after a match ends, we hold no data about you to access, correct or delete. If you have questions or want to exercise your rights, contact us below.',
     ),
     (
       'Changes to this policy',
-      'When the game gets online play, accounts or cloud backup, this policy will be updated first. It will explain which data is used and why, and you will be able to choose whether to use those features.',
+      'When the game gets accounts, cloud backup, rankings or ads, this policy will be updated first. It will explain which data is used and why, and you will be able to choose whether to use those features.',
     ),
     (
       'Contact',

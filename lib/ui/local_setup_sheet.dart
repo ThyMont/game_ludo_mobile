@@ -4,6 +4,7 @@ import '../l10n/strings.dart';
 
 import '../engine.dart';
 import '../game/game_setup.dart';
+import 'app_scope.dart';
 import 'colors.dart';
 import 'style/style_colors.dart';
 import 'fonts.dart';
@@ -22,7 +23,8 @@ Future<LocalGameSetup?> showLocalSetupSheet(
   );
 }
 
-/// Nova partida: a pessoa escolhe a sua cor e contra quantas máquinas joga.
+/// Nova partida: a pessoa confirma a sua cor (a preferida já vem marcada;
+/// trocar aqui vale só para esta partida) e contra quantas máquinas joga.
 class LocalSetupSheet extends StatefulWidget {
   const LocalSetupSheet({super.key, required this.initial});
 
@@ -42,6 +44,7 @@ class _LocalSetupSheetState extends State<LocalSetupSheet> {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final setup = _setup;
+    final preferred = AppScope.maybeOf(context)?.profile?.profile.avatar;
     final s = context.s;
     final rivals = [
       for (final c in setup.activeColors)
@@ -77,12 +80,21 @@ class _LocalSetupSheetState extends State<LocalSetupSheet> {
                         child: _ColorOption(
                           color: color,
                           selected: color == _you,
+                          preferred: color == preferred,
                           onTap: () => setState(() => _you = color),
                         ),
                       ),
                   ],
                 ),
-                const SizedBox(height: 22),
+                if (preferred != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    _you == preferred ? s.preferredSelected : s.onlyThisGame,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, color: palette.mutedInk),
+                  ),
+                ],
+                const SizedBox(height: 18),
                 _Title(s.bots, color: palette.mutedInk),
                 const SizedBox(height: 10),
                 SegmentedButton<int>(
@@ -157,11 +169,13 @@ class _ColorOption extends StatelessWidget {
   const _ColorOption({
     required this.color,
     required this.selected,
+    required this.preferred,
     required this.onTap,
   });
 
   final PlayerColor color;
   final bool selected;
+  final bool preferred;
   final VoidCallback onTap;
 
   @override
@@ -170,7 +184,9 @@ class _ColorOption extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: context.s.colorName(color),
+      label: preferred
+          ? '${context.s.colorName(color)}, ${context.s.preferred}'
+          : context.s.colorName(color),
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,
@@ -226,12 +242,20 @@ class _ColorOption extends StatelessWidget {
             const SizedBox(height: 6),
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(
-                context.s.colorName(color),
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                ),
+              child: Row(
+                children: [
+                  if (preferred) ...[
+                    Icon(Icons.star_rounded, size: 15, color: palette.mutedInk),
+                    const SizedBox(width: 2),
+                  ],
+                  Text(
+                    context.s.colorName(color),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

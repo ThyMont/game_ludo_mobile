@@ -1,8 +1,19 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// ID do app no AdMob: fica no android/local.properties, que não vai para o
+// git. Sem ele, usa o ID de teste do Google. Veja docs/anuncios.md.
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val admobAppId: String = localProperties.getProperty("admob.appId")
+    ?: "ca-app-pub-3940256099942544~3347511713"
 
 android {
     namespace = "com.thymont.ludo"
@@ -27,6 +38,24 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["admobAppId"] = admobAppId
+    }
+
+    // Dois apps que convivem no mesmo celular: "V-Ludo Dev", ligado ao
+    // servidor de testes, e "V-Ludo", o dos jogadores. Escolha no build:
+    // flutter run --flavor dev | flutter build apk --flavor prod
+    flavorDimensions += "ambiente"
+    productFlavors {
+        create("dev") {
+            dimension = "ambiente"
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+            manifestPlaceholders["appName"] = "V-Ludo Dev"
+        }
+        create("prod") {
+            dimension = "ambiente"
+            manifestPlaceholders["appName"] = "V-Ludo"
+        }
     }
 
     buildTypes {

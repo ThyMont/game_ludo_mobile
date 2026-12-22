@@ -19,6 +19,7 @@ import 'progress_widgets.dart';
 import '../progress/profile.dart';
 import '../progress/progress.dart';
 import 'colors.dart';
+import 'customize_screen.dart';
 import 'style/style_backdrop.dart';
 
 /// Tela inicial: escolha do modo de jogo.
@@ -75,7 +76,7 @@ class _MenuDeModos extends StatefulWidget {
 }
 
 class _MenuDeModosState extends State<_MenuDeModos> {
-  /// Última configuração usada, para abrir a janela já como estava.
+  /// Última configuração usada, para lembrar o número de máquinas.
   LocalGameSetup? _setup;
 
   /// O servidor online respondeu na última conferida? (null: ainda não sabe)
@@ -137,7 +138,13 @@ class _MenuDeModosState extends State<_MenuDeModos> {
   Widget build(BuildContext context) {
     final saves = AppScope.of(context).saves;
     final saved = saves.load();
-    final initial = _setup ?? saved?.setup ?? LocalGameSetup.standard;
+    // Abre sempre na cor preferida; da última partida, só o número de
+    // máquinas.
+    final last = _setup ?? saved?.setup ?? LocalGameSetup.standard;
+    final preferred = AppScope.of(context).profile?.profile.avatar;
+    final initial = preferred == null
+        ? last
+        : LocalGameSetup.solo(preferred, opponents: last.botCount.clamp(1, 3));
     final store = AppScope.of(context).store;
     final onlineSaved = store != null && OnlineClient.hasSavedSession(store);
     return Column(
@@ -196,6 +203,17 @@ class _MenuDeModosState extends State<_MenuDeModos> {
                   ? context.s.online.backToMatch
                   : context.s.online.title,
             ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 48,
+          child: TextButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const CustomizeScreen()),
+            ),
+            icon: const Icon(Icons.palette_outlined),
+            label: Text(context.s.customize),
           ),
         ),
         if (_serverUp == false) ...[
@@ -269,6 +287,7 @@ class _LevelChip extends StatelessWidget {
                       ProfileAvatar(color: me.avatar, size: 32),
                       const SizedBox(width: 8),
                       Flexible(
+                        flex: 3,
                         child: Text(
                           displayName(s, me),
                           maxLines: 1,
@@ -286,11 +305,19 @@ class _LevelChip extends StatelessWidget {
                         color: palette.gridLine,
                       ),
                     ],
-                    Text(
-                      name,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: palette.ink,
+                    // Nível comprido com letra grande encolhe em vez de
+                    // estourar a linha.
+                    Flexible(
+                      flex: 2,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          name,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: palette.ink,
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 6),

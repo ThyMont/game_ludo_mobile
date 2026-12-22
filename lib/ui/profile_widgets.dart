@@ -4,9 +4,24 @@ import '../engine.dart';
 import '../l10n/nicknames.dart';
 import '../l10n/strings.dart';
 import '../progress/profile.dart';
+import '../players/player.dart';
+import 'app_scope.dart';
 import 'brand/logo.dart';
+import 'board_geometry.dart';
+import 'board_view.dart';
 import 'colors.dart';
+import 'fonts.dart';
 import 'style/style_colors.dart';
+
+/// Nome de um jogador na partida: quem joga neste aparelho aparece com o
+/// próprio apelido em vez de "Você".
+String playerLabel(BuildContext context, Player player) {
+  final profile = AppScope.maybeOf(context)?.profile?.profile;
+  if (player.isLocalHuman && player.nickname == null && profile != null) {
+    return displayName(context.s, profile);
+  }
+  return context.s.playerName(player);
+}
 
 /// Nome para mostrar: o apelido ou, sem ele, um apelido automático (como
 /// "Peão Veloz 48"), sempre o mesmo para este perfil.
@@ -27,12 +42,15 @@ class ProfileAvatar extends StatelessWidget {
   );
 }
 
-/// Abre a caixa de editar apelido e cor; salva no [store] se confirmar.
+/// Abre a folha de editar o perfil: apelido e cor preferida, com o
+/// tabuleiro mostrando como a pessoa vai aparecer nas partidas.
 Future<void> showEditProfile(BuildContext context, ProfileStore store) async {
   final s = context.s;
-  final result = await showDialog<(String, PlayerColor)>(
+  final result = await showModalBottomSheet<(String, PlayerColor)>(
     context: context,
-    builder: (_) => _EditProfileDialog(
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (_) => _EditProfileSheet(
       profile: store.profile,
       name: displayName(s, store.profile),
     ),
@@ -47,23 +65,21 @@ Future<void> showEditProfile(BuildContext context, ProfileStore store) async {
   }
 }
 
-class _EditProfileDialog extends StatefulWidget {
-  const _EditProfileDialog({required this.profile, required this.name});
+class _EditProfileSheet extends StatefulWidget {
+  const _EditProfileSheet({required this.profile, required this.name});
 
   final PlayerProfile profile;
-
-  /// Nome que já aparece no campo (o apelido ou o automático).
   final String name;
 
   @override
-  State<_EditProfileDialog> createState() => _EditProfileDialogState();
+  State<_EditProfileSheet> createState() => _EditProfileSheetState();
 }
 
-class _EditProfileDialogState extends State<_EditProfileDialog> {
+class _EditProfileSheetState extends State<_EditProfileSheet> {
   late final TextEditingController _name = TextEditingController(
     text: widget.name,
   );
-  late PlayerColor _avatar = widget.profile.avatar;
+  late PlayerColor _color = widget.profile.avatar;
 
   @override
   void dispose() {
@@ -71,20 +87,28 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
     super.dispose();
   }
 
-  void _save() => Navigator.of(context).pop((_name.text, _avatar));
+  void _save() => Navigator.of(context).pop((_name.text, _color));
 
   @override
   Widget build(BuildContext context) {
     final s = context.s;
     final palette = context.palette;
-    return AlertDialog(
-      title: Text(s.editProfile),
-      content: SingleChildScrollView(
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(child: ProfileAvatar(color: _avatar, size: 96)),
+            Text(
+              s.editProfile,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: AppFonts.title,
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
             const SizedBox(height: 16),
             TextField(
               key: const Key('nicknameField'),
@@ -92,46 +116,86 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
               maxLength: PlayerProfile.maxNickname,
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _save(),
+              onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 labelText: s.nickname,
                 hintText: s.nicknameHint,
                 border: const OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Text(
-              s.avatarColor,
-              style: TextStyle(fontSize: 13, color: palette.mutedInk),
+              s.preferredColor,
+              style: TextStyle(
+                fontFamily: AppFonts.title,
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: palette.ink,
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
+            Text(
+              s.preferredColorInfo,
+              style: TextStyle(fontSize: 14, color: palette.mutedInk),
+            ),
+            const SizedBox(height: 14),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
                 for (final c in PlayerColor.values)
-                  _ColorDot(
-                    color: c,
-                    selected: c == _avatar,
-                    onTap: () => setState(() => _avatar = c),
+                  Expanded(
+                    child: _PawnOption(
+                      color: c,
+                      selected: c == _color,
+                      onTap: () => setState(() => _color = c),
+                    ),
                   ),
               ],
+            ),
+            const SizedBox(height: 18),
+            Center(
+              child: SizedBox.square(
+                dimension: 212,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  child: BoardView(
+                    key: ValueKey(_color),
+                    state: GameState.initial(PlayerColor.values)
+                        .copyWith(currentPlayerIndex: _color.index),
+                    selectableMoves: const [],
+                    onPick: (_) {},
+                    quarterTurns: BoardGeometry.quarterTurnsFor(_color),
+                    names: {_color: _name.text.trim()},
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              height: 56,
+              child: FilledButton(
+                onPressed: _save,
+                style: FilledButton.styleFrom(
+                  backgroundColor: context.playerColor(_color),
+                  foregroundColor: context.onPlayerColor(_color),
+                  textStyle: const TextStyle(
+                    fontFamily: AppFonts.title,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                child: Text(s.save),
+              ),
             ),
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(s.cancel),
-        ),
-        FilledButton(onPressed: _save, child: Text(s.save)),
-      ],
     );
   }
 }
 
-class _ColorDot extends StatelessWidget {
-  const _ColorDot({
+/// O mascote numa das cores; o escolhido ganha um anel e o nome em negrito.
+class _PawnOption extends StatelessWidget {
+  const _PawnOption({
     required this.color,
     required this.selected,
     required this.onTap,
@@ -143,29 +207,40 @@ class _ColorDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fill = context.playerColor(color);
+    final name = context.s.colorName(color);
     return Semantics(
       button: true,
       selected: selected,
-      label: context.s.colorName(color),
-      child: InkResponse(
+      label: name,
+      excludeSemantics: true,
+      child: GestureDetector(
         onTap: onTap,
-        radius: 26,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: fill,
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: selected ? context.palette.ink : Colors.transparent,
-              width: 3,
+        behavior: HitTestBehavior.opaque,
+        child: Column(
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: selected
+                      ? context.playerColor(color)
+                      : Colors.transparent,
+                  width: 4,
+                ),
+              ),
+              child: ProfileAvatar(color: color, size: 60),
             ),
-          ),
-          child: selected
-              ? Icon(Icons.check, color: context.onPlayerColor(color), size: 22)
-              : null,
+            const SizedBox(height: 4),
+            Text(
+              name,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -2,22 +2,31 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show appFlavor;
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../engine.dart';
 import '../storage/key_value_store.dart';
+import 'relative_colors.dart';
 
 /// Endereço do servidor online.
 ///
 /// Ordem: o que a pessoa digitou na tela Online (guardado no aparelho), o
 /// valor passado no build (`--dart-define=VLUDO_SERVER=ws://...`) e, na web
 /// aberta pelo próprio servidor (em `/app/`), o mesmo endereço da página.
-/// Fora isso, o servidor na nuvem.
+/// Fora isso, o servidor na nuvem: o de testes no app "V-Ludo Dev"
+/// (`--flavor dev`) e o dos jogadores nos outros casos.
 abstract final class OnlineConfig {
   static const _fromBuild = String.fromEnvironment('VLUDO_SERVER');
 
-  /// Servidor na nuvem (Fly.io, São Paulo).
+  /// Servidor dos jogadores (Fly.io, app vludo-server).
   static const cloudServer = 'wss://vludo-server.fly.dev/ws';
+
+  /// Servidor de testes (Fly.io, app vludo-server-dev).
+  static const devServer = 'wss://vludo-server-dev.fly.dev/ws';
+
+  /// O servidor na nuvem deste build.
+  static String get buildServer => appFlavor == 'dev' ? devServer : cloudServer;
 
   /// Servidor de testes no PC, na rede Wi-Fi.
   static const localTestServer = 'ws://192.168.1.16:8080/ws';
@@ -36,7 +45,7 @@ abstract final class OnlineConfig {
         return '$scheme://${base.authority}/ws';
       }
     }
-    return cloudServer;
+    return buildServer;
   }
 
   static String read(KeyValueStore store) => store.read(_key) ?? defaultUrl();
@@ -55,18 +64,22 @@ class OnlineSeat {
   const OnlineSeat({
     required this.color,
     required this.name,
-    required this.avatar,
     this.connected = true,
     this.away = false,
     this.forfeited = false,
   });
 
-  factory OnlineSeat.fromJson(Map json) {
-    final color = PlayerColor.values.byName(json['color'] as String);
+  /// [colors] troca as cores do servidor pelas que aparecem na tela daqui.
+  factory OnlineSeat.fromJson(
+    Map json, [
+    RelativeColors colors = RelativeColors.none,
+  ]) {
+    final color = colors.color(
+      PlayerColor.values.byName(json['color'] as String),
+    );
     return OnlineSeat(
       color: color,
       name: json['name'] as String? ?? '',
-      avatar: PlayerColor.values.asNameMap()[json['avatar']] ?? color,
       connected: json['connected'] as bool? ?? true,
       away: json['away'] as bool? ?? false,
       forfeited: json['forfeited'] as bool? ?? false,
@@ -76,8 +89,8 @@ class OnlineSeat {
   final PlayerColor color;
   final String name;
 
-  /// Cor do mascote do perfil.
-  final PlayerColor avatar;
+  /// O mascote segue a cor em que a pessoa aparece nesta tela.
+  PlayerColor get avatar => color;
   final bool connected;
   final bool away;
   final bool forfeited;
@@ -97,15 +110,21 @@ class OnlineRoom {
     required this.seats,
   });
 
-  factory OnlineRoom.fromJson(Map json) => OnlineRoom(
+  factory OnlineRoom.fromJson(
+    Map json, [
+    RelativeColors colors = RelativeColors.none,
+  ]) => OnlineRoom(
     code: json['code'] as String,
     quick: json['kind'] == 'quick',
     capacity: json['capacity'] as int,
     phase: json['phase'] as String,
-    host: PlayerColor.values.asNameMap()[json['host']],
+    host: switch (PlayerColor.values.asNameMap()[json['host']]) {
+      final host? => colors.color(host),
+      null => null,
+    },
     seats: [
       for (final s in (json['seats'] as List).cast<Map>())
-        OnlineSeat.fromJson(s),
+        OnlineSeat.fromJson(s, colors),
     ],
   );
 
@@ -131,13 +150,18 @@ class OnlineRoom {
 class OnlineGameUpdate {
   OnlineGameUpdate(this.state, this.events, this.timeLeft);
 
-  factory OnlineGameUpdate.fromJson(Map json) {
+  factory OnlineGameUpdate.fromJson(
+    Map json, [
+    RelativeColors colors = RelativeColors.none,
+  ]) {
     final ms = json['timeLeftMs'] as int?;
     return OnlineGameUpdate(
-      GameState.fromJson((json['state'] as Map).cast<String, Object?>()),
+      colors.state(
+        GameState.fromJson((json['state'] as Map).cast<String, Object?>()),
+      ),
       [
         for (final e in (json['events'] as List).cast<Map>())
-          eventFromJson(e.cast<String, Object?>()),
+          colors.event(eventFromJson(e.cast<String, Object?>())),
       ],
       ms == null ? null : Duration(milliseconds: ms),
     );
@@ -177,6 +201,7 @@ class OnlineClient extends ChangeNotifier {
   OnlineClient({
     required this.url,
     required this.store,
+    this.preferredColor,
     SocketConnector? connector,
     this.retryDelays = const [
       Duration(seconds: 1),
@@ -189,6 +214,16 @@ class OnlineClient extends ChangeNotifier {
   final String url;
   final KeyValueStore store;
   final SocketConnector _connector;
+
+  /// A cor preferida de quem joga aqui, lida ao entrar ou voltar para uma
+  /// sala. Sem ela, valem as cores do servidor.
+  final PlayerColor Function()? preferredColor;
+
+  /// Cores do servidor → cores desta tela, na sala atual.
+  RelativeColors _colors = RelativeColors.none;
+
+  /// Última descrição da sala, como veio do servidor.
+  Map? _rawRoom;
 
   /// Esperas entre as tentativas de reconectar (a última se repete).
   final List<Duration> retryDelays;
@@ -208,6 +243,8 @@ class OnlineClient extends ChangeNotifier {
   bool unreachable = false;
 
   OnlineRoom? room;
+
+  /// A cor de quem joga aqui, como aparece nesta tela.
   PlayerColor? me;
 
   /// Esperando na fila da partida rápida: quantos já estão nela.
@@ -349,6 +386,8 @@ class OnlineClient extends ChangeNotifier {
 
   void _forgetRoom() {
     room = null;
+    _rawRoom = null;
+    _colors = RelativeColors.none;
     me = null;
     game = null;
     queueWaiting = null;
@@ -372,7 +411,11 @@ class OnlineClient extends ChangeNotifier {
       case 'joined':
         queueWaiting = null;
         forfeited = false;
-        me = PlayerColor.values.byName(msg['color'] as String);
+        final seat = PlayerColor.values.byName(msg['color'] as String);
+        _colors = RelativeColors.forSeat(seat, preferredColor?.call() ?? seat);
+        me = _colors.color(seat);
+        // O servidor pode descrever a sala antes de dizer qual é o lugar.
+        if (_rawRoom case final raw?) room = OnlineRoom.fromJson(raw, _colors);
         unawaited(
           store.write(
             _sessionKey,
@@ -384,11 +427,12 @@ class OnlineClient extends ChangeNotifier {
           ),
         );
       case 'room':
-        room = OnlineRoom.fromJson(msg['room'] as Map);
+        final raw = _rawRoom = msg['room'] as Map;
+        room = OnlineRoom.fromJson(raw, _colors);
         // Partida terminada não tem para onde voltar.
         if (room!.phase == 'finished') unawaited(store.remove(_sessionKey));
       case 'game':
-        final update = OnlineGameUpdate.fromJson(msg);
+        final update = OnlineGameUpdate.fromJson(msg, _colors);
         game = update;
         final left = update.timeLeft;
         turnDeadline = left == null ? null : DateTime.now().add(left);

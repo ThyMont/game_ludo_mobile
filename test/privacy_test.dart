@@ -22,7 +22,7 @@ void main() {
         author: 'Autor',
         email: '',
       );
-      expect(withEmail, hasLength(9), reason: lang.name);
+      expect(withEmail, hasLength(11), reason: lang.name);
       expect(withEmail.first.$2, contains('V-Ludo'), reason: lang.name);
       expect(withEmail.last.$2, contains('a@b.c'), reason: lang.name);
       expect(without.last.$2, isNot(contains('@')), reason: lang.name);
@@ -53,7 +53,7 @@ void main() {
     await tester.tap(find.text('Política de privacidade'));
     await tester.pumpAndSettle();
     expect(find.text('Resumo'), findsOneWidget);
-    expect(find.textContaining('não coleta, não envia'), findsOneWidget);
+    expect(find.textContaining('não vende dados pessoais'), findsOneWidget);
     await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
     expect(find.text('Política de privacidade'), findsOneWidget);

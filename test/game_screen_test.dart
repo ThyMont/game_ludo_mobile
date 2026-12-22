@@ -82,14 +82,17 @@ void main() {
 
     await tester.pumpAndSettle();
     expect(find.text('Quem começa?'), findsNothing);
-    expect(find.text('Você'), findsOneWidget);
-    expect(find.text('Verde'), findsOneWidget);
+    // No cartão e na base de cada um no tabuleiro.
+    expect(find.textContaining(RegExp(r'^\S+ \S+ \d\d$')), findsNWidgets(2));
+    expect(find.text('Verde'), findsNWidgets(2));
     // Quem começou já jogou (a máquina joga sozinha); agora é a sua vez.
     expect(find.text('Rolar dado'), findsOneWidget);
 
     // Seu cartão fica embaixo à direita, como a sua base no tabuleiro.
-    final you = tester.getCenter(find.text('Você'));
-    final rival = tester.getCenter(find.text('Verde'));
+    final you = tester.getCenter(
+      find.textContaining(RegExp(r'^\S+ \S+ \d\d$')).first,
+    );
+    final rival = tester.getCenter(find.text('Verde').first);
     expect(you.dx, greaterThan(rival.dx));
     expect(you.dy, greaterThan(rival.dy));
     await tester.tap(find.byTooltip('Voltar ao menu'));

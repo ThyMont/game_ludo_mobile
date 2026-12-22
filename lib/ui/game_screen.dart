@@ -25,7 +25,7 @@ import 'settings_sheet.dart';
 import 'style/style_backdrop.dart';
 import 'style/style_colors.dart';
 import 'fonts.dart';
-import 'profile_widgets.dart' show ProfileAvatar;
+import 'profile_widgets.dart' show ProfileAvatar, playerLabel;
 
 /// Monta o controlador de uma partida local a partir da configuração.
 GameController createLocalGame(
@@ -369,6 +369,11 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
+  /// Nomes nas bases do tabuleiro, iguais aos dos cartões.
+  Map<PlayerColor, String> _boardNames(BuildContext context) => {
+    for (final p in _controller.players) p.color: playerLabel(context, p),
+  };
+
   Widget _scaffold(BuildContext context) {
     return Scaffold(
       body: StyleBackdrop(
@@ -421,6 +426,7 @@ class _GameScreenState extends State<GameScreen> {
                               selectableMoves: _controller.selectableMoves,
                               onPick: _controller.pick,
                               quarterTurns: _turns,
+                              names: _boardNames(context),
                             ),
                           ),
                         ),
@@ -629,7 +635,7 @@ class _PlayerChip extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  s.playerName(player),
+                  playerLabel(context, player),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -685,7 +691,9 @@ String statusText(Strings s, GameController controller) {
   if (state.isFinished) return s.gameOver;
   final player = controller.currentPlayer;
   final name = s.playerName(player);
-  if (!player.isLocalHuman) return s.turnOf(name);
+  if (!player.isLocalHuman) {
+    return player.nickname == null ? s.turnOf(name) : s.turnOfNickname(name);
+  }
   final single = _singleHuman(controller);
   if (controller.selectableMoves.isNotEmpty) {
     return s.rolled(
@@ -1166,7 +1174,7 @@ class _CornerChip extends StatelessWidget {
           : CrossAxisAlignment.start,
       children: [
         Text(
-          s.playerName(player),
+          playerLabel(context, player),
           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         ),
         Text(
@@ -1309,7 +1317,7 @@ class _StartRollOverlayState extends State<_StartRollOverlay>
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                s.playerName(player),
+                playerLabel(context, player),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: win ? FontWeight.w700 : FontWeight.w500,

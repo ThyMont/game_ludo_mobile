@@ -75,12 +75,11 @@ class StringsFr extends Strings {
     BoardStyleId.wood => 'Bois',
     BoardStyleId.neon => 'Néon',
     BoardStyleId.candy => 'Bonbon',
+    BoardStyleId.dogs => 'Chiens',
     BoardStyleId.elements => 'Éléments',
   };
   @override
-  String get theme => 'Thème';
-  @override
-  String get boardStyle => 'Style du plateau';
+  String get theme => 'Clair ou sombre';
   @override
   String get sound => 'Son';
   @override
@@ -103,8 +102,35 @@ class StringsFr extends Strings {
   @override
   String get comingSoon => 'Bientôt';
   @override
-  String styleSemantics(String label, {required bool available}) =>
-      'Style $label${available ? '' : ', bientôt'}';
+  String get customize => 'Personnaliser';
+  @override
+  String themeNamed(String name) => 'Thème $name';
+  @override
+  String styleAbout(BoardStyleId id) => switch (id) {
+    BoardStyleId.classic => 'Le ludo de toujours, en relief',
+    BoardStyleId.wood => 'Plateau sculpté et empreintes en chemin',
+    BoardStyleId.neon => 'Des lumières qui laissent une traînée',
+    BoardStyleId.candy => 'Des bonbons au passage du pion',
+    BoardStyleId.dogs => 'Chaque couleur est un chien',
+    BoardStyleId.elements => 'Feu, terre, air et eau',
+  };
+  @override
+  String get useTheme => 'Utiliser';
+  @override
+  String get freeTheme => 'Gratuit';
+  @override
+  String get specialTheme => 'Spécial';
+  @override
+  String get specialThemes => 'Thèmes spéciaux';
+  @override
+  String get specialThemesBeta =>
+      'Un cadeau pour nos testeurs : ils restent à vous, même après le lancement.';
+  @override
+  String get specialThemesTester =>
+      'Un cadeau pour avoir testé le jeu. Merci !';
+  @override
+  String get specialThemesLocked =>
+      'Ils arrivent bientôt. Touchez pour y jeter un œil.';
   @override
   String get muted => 'muet';
   @override
@@ -305,7 +331,20 @@ class StringsFr extends Strings {
   @override
   String get nicknameHint => 'Comment veux-tu être appelé';
   @override
-  String get avatarColor => 'Couleur de la mascotte';
+  String get preferredColor => 'Couleur préférée';
+  @override
+  String get preferredColorInfo =>
+      'Tu joues toujours avec elle, en ligne aussi. Chacun voit sa propre couleur sur son téléphone.';
+  @override
+  String playsAs(PlayerColor color) =>
+      'Joue en ${colorName(color).toLowerCase()}';
+  @override
+  String get preferredSelected => 'Ta couleur préférée est déjà choisie.';
+  @override
+  String get onlyThisGame =>
+      'Seulement pour cette partie. Ta préférée ne change pas.';
+  @override
+  String get preferred => 'Préférée';
   @override
   String get save => 'Enregistrer';
   @override
@@ -324,7 +363,7 @@ class StringsFr extends Strings {
   @override
   String get privacySubtitle => 'Comment V-Ludo traite tes données';
   @override
-  String get privacyUpdated => 'Mise à jour le 19 décembre 2026';
+  String get privacyUpdated => 'Mise à jour le 22 décembre 2026';
   @override
   List<(String, String)> privacySections({
     required String app,
@@ -333,35 +372,43 @@ class StringsFr extends Strings {
   }) => [
     (
       'Résumé',
-      '$app ne collecte, n’envoie et ne vend aucune donnée personnelle. Tout ce que le jeu enregistre reste uniquement sur ton appareil.',
+      '$app ne vend aucune donnée personnelle et n’a pas de publicité. Contre l’ordinateur, tout reste uniquement sur ton appareil. En mode en ligne, le jeu envoie à notre serveur uniquement ce qu’il faut pour que la partie ait lieu.',
     ),
     (
       'Ce qui est enregistré sur l’appareil',
-      'Tes préférences (thème, style du plateau, langue, volumes et taille du texte), la partie en cours, ta progression (XP, niveau, statistiques et historique des 200 dernières parties) et ton profil (pseudo, couleur de la mascotte et un code aléatoire créé sur l’appareil, qui ne t’identifie pas). Ces données ne quittent jamais l’appareil. Dans la version navigateur, elles restent uniquement dans le navigateur.',
+      'Tes préférences (thème, style du plateau, langue, volumes et taille du texte), la partie en cours, ta progression (XP, niveau, statistiques et historique des 200 dernières parties), ton profil (pseudo, couleur préférée et un code aléatoire créé sur l’appareil) et, le cas échéant, la marque de ta participation aux tests du jeu. Si tu joues en ligne, l’appareil garde aussi le code du salon et une clé pour revenir dans la partie si la connexion coupe. Dans la version navigateur, tout cela reste uniquement dans le navigateur. Si la sauvegarde Android est activée, Google peut garder une copie de ces données dans ton compte, pour les restaurer quand tu réinstalles l’application.',
     ),
     (
-      'Internet, publicité et tiers',
-      'Cette version fonctionne sans internet. Elle n’a pas de publicité, n’utilise aucun outil d’analyse ou de suivi et ne partage aucune donnée avec d’autres entreprises.',
+      'Mode en ligne',
+      'Quand tu joues en ligne, l’application envoie au serveur ton pseudo, ta couleur préférée et tes coups. Ton pseudo est visible par les autres joueurs du même salon. Le serveur garde le salon uniquement en mémoire pendant la partie et le supprime au plus tard 10 minutes après le départ de tous. Nous ne demandons pas d’inscription et ne gardons pas l’historique des parties en ligne.',
+    ),
+    (
+      'Où se trouve le serveur',
+      'Le serveur est hébergé par Fly.io, aux États-Unis. Comme tout service sur internet, il reçoit l’adresse IP de ton appareil pour pouvoir répondre, et Fly.io peut conserver des journaux techniques pendant une durée limitée, pour la sécurité et le fonctionnement. Nous n’utilisons pas l’adresse IP pour t’identifier.',
+    ),
+    (
+      'Publicité et tiers',
+      'Il n’y a ni publicité ni outil d’analyse ou de suivi. À part l’hébergement du serveur, nous ne partageons aucune donnée avec d’autres entreprises.',
     ),
     (
       'Autorisations',
-      '$app ne demande pas l’accès aux contacts, à la localisation, à l’appareil photo, au micro, aux photos ni aux fichiers.',
+      '$app utilise uniquement l’accès à internet, pour le mode en ligne. Il ne demande pas l’accès aux contacts, à la localisation, à l’appareil photo, au micro, aux photos ni aux fichiers.',
     ),
     (
       'Enfants',
-      'Le jeu peut être utilisé à tout âge et ne collecte les données de personne, y compris des enfants.',
+      'Le jeu peut être utilisé à tout âge. Nous ne demandons ni âge ni inscription, et le mode en ligne affiche uniquement le pseudo choisi. Nous conseillons de ne pas utiliser son vrai nom comme pseudo.',
     ),
     (
       'Supprimer tes données',
-      'Pour tout supprimer, désinstalle l’application ou efface ses données dans les réglages du téléphone. Dans le navigateur, efface les données du site.',
+      'Pour tout supprimer de l’appareil, désinstalle l’application ou efface ses données dans les réglages du téléphone. Dans le navigateur, efface les données du site. Les données d’une partie en ligne disparaissent seules du serveur à la fin du salon.',
     ),
     (
       'Tes droits',
-      'Comme nous ne collectons ni ne traitons de données personnelles, nous n’avons aucune donnée sur toi à consulter, corriger ou supprimer. Pour toute question, écris-nous au contact ci-dessous.',
+      'Comme nous ne gardons aucune donnée personnelle après la fin d’une partie, nous n’avons aucune donnée sur toi à consulter, corriger ou supprimer. Pour toute question ou pour exercer tes droits, écris-nous au contact ci-dessous.',
     ),
     (
       'Modifications de cette politique',
-      'Quand le jeu aura un mode en ligne, un compte ou une sauvegarde en ligne, cette politique sera mise à jour avant. Elle expliquera quelles données sont utilisées et pourquoi, et tu pourras choisir d’utiliser ou non ces fonctions.',
+      'Quand le jeu aura un compte, une sauvegarde en ligne, un classement ou de la publicité, cette politique sera mise à jour avant. Elle expliquera quelles données sont utilisées et pourquoi, et tu pourras choisir d’utiliser ou non ces fonctions.',
     ),
     (
       'Contact',

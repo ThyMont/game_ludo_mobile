@@ -75,12 +75,11 @@ class StringsPt extends Strings {
     BoardStyleId.wood => 'Madeira',
     BoardStyleId.neon => 'Neon',
     BoardStyleId.candy => 'Doce',
+    BoardStyleId.dogs => 'Cães',
     BoardStyleId.elements => 'Elementos',
   };
   @override
-  String get theme => 'Tema';
-  @override
-  String get boardStyle => 'Estilo do tabuleiro';
+  String get theme => 'Claro ou escuro';
   @override
   String get sound => 'Som';
   @override
@@ -103,8 +102,35 @@ class StringsPt extends Strings {
   @override
   String get comingSoon => 'Em breve';
   @override
-  String styleSemantics(String label, {required bool available}) =>
-      'Estilo $label${available ? '' : ', em breve'}';
+  String get customize => 'Personalizar';
+  @override
+  String themeNamed(String name) => 'Tema $name';
+  @override
+  String styleAbout(BoardStyleId id) => switch (id) {
+    BoardStyleId.classic => 'O ludo de sempre, com relevo',
+    BoardStyleId.wood => 'Tabuleiro entalhado e pegadas pelo caminho',
+    BoardStyleId.neon => 'Luzes que deixam rastro no escuro',
+    BoardStyleId.candy => 'Confeitos por onde a peça passa',
+    BoardStyleId.dogs => 'Cada cor é um cachorro',
+    BoardStyleId.elements => 'Fogo, terra, ar e água',
+  };
+  @override
+  String get useTheme => 'Usar';
+  @override
+  String get freeTheme => 'Grátis';
+  @override
+  String get specialTheme => 'Especial';
+  @override
+  String get specialThemes => 'Temas especiais';
+  @override
+  String get specialThemesBeta =>
+      'Um presente para quem testa o jogo: são seus, mesmo depois do lançamento.';
+  @override
+  String get specialThemesTester =>
+      'Um presente por ter testado o jogo. Obrigado!';
+  @override
+  String get specialThemesLocked =>
+      'Estão quase chegando. Toque para dar uma espiada.';
   @override
   String get muted => 'sem som';
   @override
@@ -182,6 +208,8 @@ class StringsPt extends Strings {
   String get gameOver => 'Fim de jogo';
   @override
   String turnOf(String name) => 'Vez do $name…';
+  @override
+  String turnOfNickname(String nickname) => 'Vez de $nickname…';
   @override
   String rolled(String who, int value, {required bool isYou}) =>
       '$who tirou $value! Toque em uma peça destacada.';
@@ -302,7 +330,20 @@ class StringsPt extends Strings {
   @override
   String get nicknameHint => 'Como você quer ser chamado';
   @override
-  String get avatarColor => 'Cor do mascote';
+  String get preferredColor => 'Cor preferida';
+  @override
+  String get preferredColorInfo =>
+      'Você joga sempre com ela, também no online. Cada pessoa vê a própria cor no celular dela.';
+  @override
+  String playsAs(PlayerColor color) =>
+      'Joga de ${colorName(color).toLowerCase()}';
+  @override
+  String get preferredSelected => 'Sua cor preferida já vem escolhida.';
+  @override
+  String get onlyThisGame =>
+      'Só nesta partida. Sua preferida continua a mesma.';
+  @override
+  String get preferred => 'Preferida';
   @override
   String get save => 'Salvar';
   @override
@@ -321,7 +362,7 @@ class StringsPt extends Strings {
   @override
   String get privacySubtitle => 'Como o V-Ludo cuida dos seus dados';
   @override
-  String get privacyUpdated => 'Atualizada em 19 de dezembro de 2026';
+  String get privacyUpdated => 'Atualizada em 22 de dezembro de 2026';
   @override
   List<(String, String)> privacySections({
     required String app,
@@ -330,35 +371,43 @@ class StringsPt extends Strings {
   }) => [
     (
       'Resumo',
-      'O $app não coleta, não envia e não vende dados pessoais. Tudo o que o jogo guarda fica só no seu aparelho.',
+      'O $app não vende dados pessoais e não tem anúncios. Contra a máquina, tudo fica só no seu aparelho. No modo online, o jogo envia ao nosso servidor apenas o necessário para a partida acontecer.',
     ),
     (
       'O que fica salvo no aparelho',
-      'Suas preferências (tema, estilo do tabuleiro, idioma, volumes e tamanho do texto), a partida em andamento, o seu progresso (XP, nível, estatísticas e o histórico das últimas 200 partidas) e o seu perfil (apelido, cor do mascote e um código aleatório criado no próprio aparelho, que não identifica você). Esses dados não saem do aparelho. Na versão para navegador, ficam guardados só no navegador.',
+      'Suas preferências (tema, estilo do tabuleiro, idioma, volumes e tamanho do texto), a partida em andamento, o seu progresso (XP, nível, estatísticas e o histórico das últimas 200 partidas), o seu perfil (apelido, cor preferida e um código aleatório criado no próprio aparelho) e, se for o caso, a marca de que você participou dos testes do jogo. Se você jogar online, o aparelho também guarda o código da sala e uma chave para voltar à partida se a conexão cair. Na versão para navegador, tudo isso fica guardado só no navegador. Se o backup do Android estiver ligado no seu celular, o Google pode guardar uma cópia desses dados na sua conta, para restaurá-los quando você reinstalar o app.',
     ),
     (
-      'Internet, anúncios e terceiros',
-      'Esta versão funciona sem internet. Ela não tem anúncios, não usa ferramentas de análise ou rastreamento e não compartilha nenhum dado com outras empresas.',
+      'Modo online',
+      'Quando você joga online, o app envia ao servidor o seu apelido, a sua cor preferida e as suas jogadas. O apelido aparece para os outros jogadores da mesma sala. O servidor guarda a sala só na memória, enquanto a partida acontece, e a apaga até 10 minutos depois que todos saem. Não pedimos cadastro e não guardamos o histórico das partidas online.',
+    ),
+    (
+      'Onde fica o servidor',
+      'O servidor está hospedado na Fly.io, nos Estados Unidos. Como em qualquer serviço na internet, ele recebe o endereço IP do seu aparelho para conseguir responder, e a Fly.io pode manter registros técnicos por um tempo limitado, para segurança e funcionamento. Nós não usamos o endereço IP para identificar você.',
+    ),
+    (
+      'Anúncios e terceiros',
+      'Não há anúncios nem ferramentas de análise ou rastreamento. Além da hospedagem do servidor, não compartilhamos dados com outras empresas.',
     ),
     (
       'Permissões',
-      'O $app não pede acesso a contatos, localização, câmera, microfone, fotos ou arquivos.',
+      'O $app usa só o acesso à internet, para o modo online. Ele não pede acesso a contatos, localização, câmera, microfone, fotos ou arquivos.',
     ),
     (
       'Crianças',
-      'O jogo pode ser usado por pessoas de todas as idades e não coleta dados de ninguém, inclusive de crianças.',
+      'O jogo pode ser usado por pessoas de todas as idades. Não pedimos idade nem cadastro, e o modo online mostra só o apelido escolhido. Recomendamos não usar o nome verdadeiro como apelido.',
     ),
     (
       'Como apagar seus dados',
-      'Para apagar tudo, desinstale o app ou limpe os dados dele nas configurações do celular. No navegador, basta limpar os dados do site.',
+      'Para apagar tudo do aparelho, desinstale o app ou limpe os dados dele nas configurações do celular. No navegador, basta limpar os dados do site. Os dados de uma partida online somem do servidor sozinhos quando a sala termina.',
     ),
     (
       'Seus direitos (LGPD)',
-      'Como não coletamos nem tratamos dados pessoais, não temos dados seus para consultar, corrigir ou excluir. Se tiver qualquer dúvida, fale com a gente pelo contato abaixo.',
+      'Como não guardamos dados pessoais depois que a partida termina, não temos dados seus para consultar, corrigir ou excluir. Se tiver dúvidas ou quiser exercer seus direitos, fale com a gente pelo contato abaixo.',
     ),
     (
       'Mudanças nesta política',
-      'Quando o jogo ganhar modo online, conta ou backup na nuvem, esta política será atualizada antes. Ela vai explicar quais dados passam a ser usados e por quê, e você poderá escolher se quer usar esses recursos.',
+      'Quando o jogo ganhar conta, backup na nuvem, ranking ou anúncios, esta política será atualizada antes. Ela vai explicar quais dados passam a ser usados e por quê, e você poderá escolher se quer usar esses recursos.',
     ),
     (
       'Contato',

@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# IDs do AdMob (veja docs/anuncios.md)
+/config/ads.json
+/ios/Flutter/Secrets.xcconfig
