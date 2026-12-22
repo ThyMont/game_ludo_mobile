@@ -458,8 +458,8 @@ class _ThemeList extends StatelessWidget {
         _SectionNote(
           title: 'Temas especiais',
           note: beta
-              ? 'Livres durante os testes. No lançamento, ficam com cadeado.'
-              : 'Toque para ver como são. Chegam em breve.',
+              ? 'Um presente para quem testa o jogo: são seus, mesmo depois do lançamento.'
+              : 'Estão quase chegando. Toque para dar uma espiada.',
         ),
         const SizedBox(height: 8),
         grid(listed.where((id) => id.special)),
