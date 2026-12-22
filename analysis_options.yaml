@@ -9,3 +9,5 @@ analyzer:
     # Pacotes com análise própria (rode `dart analyze` dentro de cada um).
     - packages/**
     - server/**
+    # Só compila com google_mobile_ads no pubspec (veja docs/anuncios.md).
+    - lib/ads/admob_ad_service.dart

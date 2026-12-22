@@ -1,1 +1,6 @@
 #include "Generated.xcconfig"
+
+// ID do app no AdMob. Padrão: ID de teste do Google. O real fica em
+// Secrets.xcconfig, fora do git (veja docs/anuncios.md).
+ADMOB_APP_ID = ca-app-pub-3940256099942544~1458002511
+#include? "Secrets.xcconfig"
