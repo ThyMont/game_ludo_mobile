@@ -4,12 +4,24 @@ import '../engine.dart';
 import '../l10n/nicknames.dart';
 import '../l10n/strings.dart';
 import '../progress/profile.dart';
+import '../players/player.dart';
+import 'app_scope.dart';
 import 'brand/logo.dart';
 import 'board_geometry.dart';
 import 'board_view.dart';
 import 'colors.dart';
 import 'fonts.dart';
 import 'style/style_colors.dart';
+
+/// Nome de um jogador na partida: quem joga neste aparelho aparece com o
+/// próprio apelido em vez de "Você".
+String playerLabel(BuildContext context, Player player) {
+  final profile = AppScope.maybeOf(context)?.profile?.profile;
+  if (player.isLocalHuman && player.nickname == null && profile != null) {
+    return displayName(context.s, profile);
+  }
+  return context.s.playerName(player);
+}
 
 /// Nome para mostrar: o apelido ou, sem ele, um apelido automático (como
 /// "Peão Veloz 48"), sempre o mesmo para este perfil.

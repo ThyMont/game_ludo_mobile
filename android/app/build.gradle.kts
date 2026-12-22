@@ -29,6 +29,23 @@ android {
         versionName = flutter.versionName
     }
 
+    // Dois apps que convivem no mesmo celular: "V-Ludo Dev", ligado ao
+    // servidor de testes, e "V-Ludo", o dos jogadores. Escolha no build:
+    // flutter run --flavor dev | flutter build apk --flavor prod
+    flavorDimensions += "ambiente"
+    productFlavors {
+        create("dev") {
+            dimension = "ambiente"
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+            manifestPlaceholders["appName"] = "V-Ludo Dev"
+        }
+        create("prod") {
+            dimension = "ambiente"
+            manifestPlaceholders["appName"] = "V-Ludo"
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

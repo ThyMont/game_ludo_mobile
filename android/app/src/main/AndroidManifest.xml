@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Modo online: conexão com o servidor (WebSocket). -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
-        android:label="V-Ludo"
+        android:label="${appName}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round">
