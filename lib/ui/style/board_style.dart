@@ -16,8 +16,8 @@ export 'trail.dart' show TrailKind;
 enum BoardStyleId {
   classic('Clássico'),
   wood('Madeira'),
-  neon('Neon'),
   candy('Doce'),
+  neon('Neon', special: true),
   dogs('Cães', special: true),
   elements('Elementos', special: true);
 

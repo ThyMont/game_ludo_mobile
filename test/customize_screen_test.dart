@@ -13,7 +13,6 @@ const _launch = ReleasePhase.launch;
 const _free = [
   BoardStyleId.classic,
   BoardStyleId.wood,
-  BoardStyleId.neon,
   BoardStyleId.candy,
 ];
 
@@ -97,13 +96,13 @@ void main() {
     usePhone(tester);
     final store = MemoryStore();
     await _open(tester, store, _launch);
-    expect(find.byIcon(Icons.lock), findsNWidgets(2));
+    expect(find.byIcon(Icons.lock), findsNWidgets(3));
     expect(find.textContaining('quase chegando'), findsOneWidget);
 
     await _tapTheme(tester, 'Elementos');
     expect(find.text('Fogo, terra, ar e água'), findsOneWidget);
     expect(find.text('Usar'), findsNothing);
-    expect(find.text('Em breve'), findsNWidgets(3));
+    expect(find.text('Em breve'), findsNWidgets(4));
     expect(store.read('ludo.boardStyle'), isNull);
   });
 
