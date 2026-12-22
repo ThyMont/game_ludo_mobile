@@ -39,7 +39,7 @@ String _about(BoardStyleId id) => switch (id) {
 };
 
 /// Personalizar: em cima, o tema em tamanho grande; embaixo, a lista.
-/// Tocar num tema liberado já troca; num fechado, só mostra como é.
+/// Tocar num tema mostra a prévia; o botão da prévia passa a usá-lo.
 class CustomizeScreen extends StatefulWidget {
   const CustomizeScreen({super.key});
 
@@ -50,12 +50,12 @@ class CustomizeScreen extends StatefulWidget {
 class _CustomizeScreenState extends State<CustomizeScreen> {
   var _category = CustomizeCategory.themes;
 
-  /// Tema fechado que a pessoa está espiando (null: mostra o em uso).
+  /// Tema que a pessoa está vendo na prévia (null: mostra o em uso).
   BoardStyleId? _peek;
 
-  void _tap(AppSettings settings, BoardStyleId id) {
-    if (id.available) settings.boardStyle = id;
-    setState(() => _peek = id.available ? null : id);
+  void _use(AppSettings settings, BoardStyleId id) {
+    settings.boardStyle = id;
+    setState(() => _peek = null);
   }
 
   @override
@@ -74,19 +74,20 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
               final category = categories.contains(_category)
                   ? _category
                   : CustomizeCategory.themes;
-              final peek = _peek;
-              final shown = peek != null && peek.locked
-                  ? peek
-                  : settings.boardStyle;
+              final shown = _peek ?? settings.boardStyle;
               final themes = category == CustomizeCategory.themes;
               final preview = themes
-                  ? _ThemePreview(id: shown, inUse: shown == settings.boardStyle)
+                  ? _ThemePreview(
+                      id: shown,
+                      inUse: shown == settings.boardStyle,
+                      onUse: () => _use(settings, shown),
+                    )
                   : const _DicePreview();
               final list = themes
                   ? _ThemeList(
                       inUse: settings.boardStyle,
                       shown: shown,
-                      onTap: (id) => _tap(settings, id),
+                      onTap: (id) => setState(() => _peek = id),
                     )
                   : const _DiceList();
               return Column(
@@ -153,7 +154,10 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
                                     12,
                                   ),
                                   child: SizedBox(
-                                    height: (c.maxHeight * 0.44).clamp(200, 400),
+                                    height: (c.maxHeight * 0.44).clamp(
+                                      200,
+                                      400,
+                                    ),
                                     child: preview,
                                   ),
                                 ),
@@ -286,21 +290,20 @@ class _PreviewFrame extends StatelessWidget {
 }
 
 class _Status extends StatelessWidget {
-  const _Status(this.icon, this.text, {this.strong = false});
+  const _Status(this.icon, this.text);
 
   final IconData icon;
   final String text;
-  final bool strong;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final fg = strong ? Colors.white : palette.ink;
+    final fg = palette.ink;
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
       decoration: ShapeDecoration(
         shape: const StadiumBorder(),
-        color: strong ? palette.accent : palette.baseSlot,
+        color: palette.baseSlot,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -345,10 +348,15 @@ final _scene = GameState(
 );
 
 class _ThemePreview extends StatefulWidget {
-  const _ThemePreview({required this.id, required this.inUse});
+  const _ThemePreview({
+    required this.id,
+    required this.inUse,
+    required this.onUse,
+  });
 
   final BoardStyleId id;
   final bool inUse;
+  final VoidCallback onUse;
 
   @override
   State<_ThemePreview> createState() => _ThemePreviewState();
@@ -372,7 +380,17 @@ class _ThemePreviewState extends State<_ThemePreview> {
       title: context.s.styleLabel(id),
       subtitle: _about(id),
       status: widget.inUse
-          ? _Status(Icons.check, context.s.inUse, strong: true)
+          ? _Status(Icons.check, context.s.inUse)
+          : id.available
+          ? FilledButton(
+              onPressed: widget.onUse,
+              style: FilledButton.styleFrom(
+                backgroundColor: palette.accent,
+                foregroundColor: Colors.white,
+                minimumSize: const Size(88, 44),
+              ),
+              child: const Text('Usar'),
+            )
           : _Status(Icons.lock_outline, context.s.comingSoon),
       scene: AnimatedSwitcher(
         duration: const Duration(milliseconds: 260),
@@ -685,7 +703,7 @@ class _DicePreview extends StatelessWidget {
     return _PreviewFrame(
       title: 'Dado do tema',
       subtitle: 'Acompanha as cores do tema em uso',
-      status: _Status(Icons.check, context.s.inUse, strong: true),
+      status: _Status(Icons.check, context.s.inUse),
       scene: ColoredBox(
         color: context.palette.background,
         child: StyleBackdrop(
