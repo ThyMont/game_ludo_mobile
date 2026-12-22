@@ -62,8 +62,17 @@ void main() {
   test(
     'dois aparelhos jogam uma partida inteira e ficam iguais ao servidor',
     () async {
-      final a = OnlineClient(url: url, store: MemoryStore());
-      final b = OnlineClient(url: url, store: MemoryStore());
+      // Os dois preferem vermelho e se veem de vermelho na mesma partida.
+      final a = OnlineClient(
+        url: url,
+        store: MemoryStore(),
+        preferredColor: () => PlayerColor.red,
+      );
+      final b = OnlineClient(
+        url: url,
+        store: MemoryStore(),
+        preferredColor: () => PlayerColor.red,
+      );
       addTearDown(a.dispose);
       addTearDown(b.dispose);
       await a.connect();
@@ -73,8 +82,16 @@ void main() {
       await until(() => a.room != null);
       b.joinRoom(code: a.room!.code, name: 'Bia', avatar: PlayerColor.green);
       await until(() => a.game != null && b.game != null);
-      expect(a.me, isNot(b.me));
-      expect(a.room!.seatOf(b.me!)!.name, 'Bia');
+      expect(a.me, PlayerColor.red);
+      expect(b.me, PlayerColor.red);
+      // Cada um vê o outro no canto oposto, de amarelo.
+      const rival = PlayerColor.yellow;
+      expect(a.room!.seatOf(PlayerColor.red)!.name, 'Ana');
+      expect(a.room!.seatOf(rival)!.name, 'Bia');
+      expect(b.room!.seatOf(PlayerColor.red)!.name, 'Bia');
+      expect(b.room!.seatOf(rival)!.name, 'Ana');
+      expect(a.room!.host, PlayerColor.red);
+      expect(b.room!.host, rival);
 
       final ma = OnlineMatch(a);
       final mb = OnlineMatch(b);
@@ -84,12 +101,11 @@ void main() {
       final cb = mb.createController();
       addTearDown(ca.dispose);
       addTearDown(cb.dispose);
-      // O outro jogador aparece com o apelido e o mascote dele.
-      expect(ca.players.firstWhere((p) => p.color == b.me).nickname, 'Bia');
-      expect(
-        ca.players.firstWhere((p) => p.color == b.me).avatar,
-        PlayerColor.green,
-      );
+      // O outro jogador aparece com o apelido dele e o mascote na cor em que
+      // está nesta tela.
+      final bia = ca.players.firstWhere((p) => p.color == rival);
+      expect(bia.nickname, 'Bia');
+      expect(bia.avatar, rival);
       autoplay(ca);
       autoplay(cb);
       ca.start();
@@ -99,10 +115,12 @@ void main() {
         () => ca.state.isFinished && cb.state.isFinished,
         seconds: 60,
       );
-      final server = jsonEncode(a.game!.state.toJson());
-      expect(jsonEncode(ca.state.toJson()), server);
-      expect(jsonEncode(cb.state.toJson()), server);
-      expect(ca.winner?.color, cb.winner?.color);
+      expect(jsonEncode(ca.state.toJson()), jsonEncode(a.game!.state.toJson()));
+      expect(jsonEncode(cb.state.toJson()), jsonEncode(b.game!.state.toJson()));
+      // A mesma partida: o que um vê de vermelho o outro vê de amarelo.
+      expect(ca.state.pieces[PlayerColor.red], cb.state.pieces[rival]);
+      expect(ca.state.pieces[rival], cb.state.pieces[PlayerColor.red]);
+      expect(ca.winner?.name, cb.winner?.name);
     },
     timeout: const Timeout(Duration(seconds: 90)),
   );
@@ -141,7 +159,11 @@ void main() {
 
   test('ao reabrir, volta para a mesma sala com o lugar guardado', () async {
     final store = MemoryStore();
-    final a = OnlineClient(url: url, store: store);
+    final a = OnlineClient(
+      url: url,
+      store: store,
+      preferredColor: () => PlayerColor.blue,
+    );
     final b = OnlineClient(url: url, store: MemoryStore());
     addTearDown(b.dispose);
     await a.connect();
@@ -149,18 +171,24 @@ void main() {
     a.createRoom(name: 'Ana', avatar: PlayerColor.blue, players: 2);
     await until(() => a.room != null);
     final code = a.room!.code;
-    final color = a.me;
+    expect(a.me, PlayerColor.blue);
     b.joinRoom(code: code, name: 'Bia', avatar: PlayerColor.green);
     await until(() => a.game != null);
     expect(OnlineClient.hasSavedSession(store), isTrue);
     a.dispose(); // fechou o app
 
-    final again = OnlineClient(url: url, store: store);
+    // Trocou a cor preferida enquanto estava fora: volta na nova.
+    final again = OnlineClient(
+      url: url,
+      store: store,
+      preferredColor: () => PlayerColor.green,
+    );
     addTearDown(again.dispose);
     await again.connect();
     await until(() => again.game != null);
     expect(again.room!.code, code);
-    expect(again.me, color);
+    expect(again.me, PlayerColor.green);
+    expect(again.room!.seatOf(PlayerColor.green)!.name, 'Ana');
   });
 
   test('sair da partida rápida esquece a sala', () async {

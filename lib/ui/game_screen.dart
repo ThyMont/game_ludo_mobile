@@ -25,7 +25,7 @@ import 'settings_sheet.dart';
 import 'style/style_backdrop.dart';
 import 'style/style_colors.dart';
 import 'fonts.dart';
-import 'profile_widgets.dart' show ProfileAvatar;
+import 'profile_widgets.dart' show ProfileAvatar, displayName;
 
 /// Monta o controlador de uma partida local a partir da configuração.
 GameController createLocalGame(
@@ -369,6 +369,18 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
+  /// Nomes nas bases do tabuleiro. Quem joga aqui aparece com o apelido.
+  Map<PlayerColor, String> _boardNames(BuildContext context) {
+    final s = context.s;
+    final profile = AppScope.maybeOf(context)?.profile?.profile;
+    return {
+      for (final p in _controller.players)
+        p.color: p.isLocalHuman && p.nickname == null && profile != null
+            ? displayName(s, profile)
+            : s.playerName(p),
+    };
+  }
+
   Widget _scaffold(BuildContext context) {
     return Scaffold(
       body: StyleBackdrop(
@@ -421,6 +433,7 @@ class _GameScreenState extends State<GameScreen> {
                               selectableMoves: _controller.selectableMoves,
                               onPick: _controller.pick,
                               quarterTurns: _turns,
+                              names: _boardNames(context),
                             ),
                           ),
                         ),
@@ -685,7 +698,9 @@ String statusText(Strings s, GameController controller) {
   if (state.isFinished) return s.gameOver;
   final player = controller.currentPlayer;
   final name = s.playerName(player);
-  if (!player.isLocalHuman) return s.turnOf(name);
+  if (!player.isLocalHuman) {
+    return player.nickname == null ? s.turnOf(name) : s.turnOfNickname(name);
+  }
   final single = _singleHuman(controller);
   if (controller.selectableMoves.isNotEmpty) {
     return s.rolled(

@@ -310,7 +310,19 @@ class StringsEs extends Strings {
   @override
   String get nicknameHint => 'Cómo quieres que te llamen';
   @override
-  String get avatarColor => 'Color de la mascota';
+  String get preferredColor => 'Color preferido';
+  @override
+  String get preferredColorInfo =>
+      'Siempre juegas con él, también en línea. Cada persona ve su propio color en su móvil.';
+  @override
+  String playsAs(PlayerColor color) =>
+      'Juega con ${colorName(color).toLowerCase()}';
+  @override
+  String get preferredSelected => 'Tu color preferido ya viene elegido.';
+  @override
+  String get onlyThisGame => 'Solo en esta partida. Tu preferido sigue igual.';
+  @override
+  String get preferred => 'Preferido';
   @override
   String get save => 'Guardar';
   @override

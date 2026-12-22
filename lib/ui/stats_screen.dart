@@ -10,6 +10,7 @@ import 'profile_widgets.dart';
 import 'progress_widgets.dart';
 import 'style/style_backdrop.dart';
 import 'fonts.dart';
+import 'style/style_colors.dart';
 
 /// Perfil: apelido e mascote, nível atual e estatísticas das partidas.
 class StatsScreen extends StatelessWidget {
@@ -320,16 +321,44 @@ class _ProfileHeader extends StatelessWidget {
               ProfileAvatar(color: profile.avatar, size: 72),
               const SizedBox(width: 14),
               Expanded(
-                child: Text(
-                  displayName(s, profile),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: AppFonts.title,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: palette.ink,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      displayName(s, profile),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: AppFonts.title,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        color: palette.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        Container(
+                          width: 14,
+                          height: 14,
+                          decoration: BoxDecoration(
+                            color: context.playerColor(profile.avatar),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            s.playsAs(profile.avatar),
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: palette.mutedInk,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
               IconButton(

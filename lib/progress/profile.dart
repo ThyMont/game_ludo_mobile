@@ -31,7 +31,7 @@ class PlayerProfile {
   /// Vazio enquanto a pessoa não escolher um.
   final String nickname;
 
-  /// Cor do mascote no perfil.
+  /// Cor preferida: a do mascote e a que a pessoa usa nas partidas.
   final PlayerColor avatar;
 
   PlayerProfile copyWith({String? nickname, PlayerColor? avatar}) =>
@@ -117,7 +117,7 @@ class ProfileStore extends ChangeNotifier {
     return profile;
   }
 
-  /// Troca o apelido e a cor do mascote.
+  /// Troca o apelido e a cor preferida.
   void update({String? nickname, PlayerColor? avatar}) {
     final next = _profile.copyWith(
       nickname: nickname == null ? null : PlayerProfile.cleanNickname(nickname),

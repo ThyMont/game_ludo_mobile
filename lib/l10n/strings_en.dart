@@ -308,7 +308,20 @@ class StringsEn extends Strings {
   @override
   String get nicknameHint => 'What should we call you';
   @override
-  String get avatarColor => 'Mascot color';
+  String get preferredColor => 'Favorite color';
+  @override
+  String get preferredColorInfo =>
+      'You always play with it, online too. Everyone sees their own color on their phone.';
+  @override
+  String playsAs(PlayerColor color) =>
+      'Plays as ${colorName(color).toLowerCase()}';
+  @override
+  String get preferredSelected => 'Your favorite color is already selected.';
+  @override
+  String get onlyThisGame =>
+      'Just for this game. Your favorite stays the same.';
+  @override
+  String get preferred => 'Favorite';
   @override
   String get save => 'Save';
   @override
