@@ -35,6 +35,7 @@ flutter:
     - assets/sounds/neon/
     - assets/sounds/candy/
     - assets/sounds/elements/
+    - assets/sounds/dogs/
     - assets/music/
     - assets/fonts/Fredoka-OFL.txt
     - assets/fonts/Nunito-OFL.txt

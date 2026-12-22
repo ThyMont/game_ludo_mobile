@@ -326,11 +326,47 @@ def elements():
     return tr.buf
 
 
+def dogs():
+    """Passeio no parque: ukulele saltitante, assobio, baixo pulando,
+    bloquinho e chocalho, G maior com balanço. Melodia própria."""
+    tr = Track(112, 16)
+    prog = [('G', 'M'), ('E', 'm'), ('C', 'M'), ('D', 'M')] * 2 + [('C', 'M'), ('G', 'M'), ('A', 'm'), ('D', 'M'),
+                                                                  ('C', 'M'), ('D', 'M'), ('G', 'M'), ('D', 'M')]
+    mel = ['D5', 'B4', 'G4', 'B4', 'E5', 'D5', 'B4', 'G4', 'C5', 'E5', 'G5', 'E5', 'F#5', 'D5', 'A4', 'D5',
+           'E5', 'C5', 'G4', 'C5', 'D5', 'B4', 'G4', 'D5', 'C5', 'A4', 'E4', 'A4', 'A4', 'C5', 'F#5', 'D5']
+    swing = 0.58
+    for bar, (root, kind) in enumerate(prog):
+        b0 = bar * 4
+        notes = chord_notes(root, kind, 4)
+        # Ukulele: batida curta em cada tempo e no contratempo com balanço.
+        for k in range(4):
+            for off, g in [(0, 0.11), (swing, 0.07)]:
+                for j, c in enumerate(notes):
+                    tr.at(b0 + k + off + j * 0.012, pluck(c, 0.25, 0.6), g)
+        bass = chord_notes(root, kind, 2)
+        for beat, f in [(0, bass[0]), (1, bass[2]), (2, bass[0]), (3, bass[2])]:
+            tr.at(b0 + beat, sine_bass(f, 0.35) * np.exp(-tt(0.35) * 5), 0.4)
+        tr.at(b0 + 1, woodblock(1100), 0.12)
+        tr.at(b0 + 3, woodblock(1100), 0.12)
+        tr.at(b0 + 3 + swing, woodblock(1400), 0.07)
+        for i in range(4):
+            tr.at(b0 + i + swing, shaker(0.06), 0.06)
+        if 4 <= bar < 14:
+            for k in range(2):
+                n = mel[(bar * 2 + k) % len(mel)]
+                tr.at(b0 + k * 2, flute(hz(n) * 2, 0.9), 0.13)
+                tr.at(b0 + k * 2 + 1 + swing, flute(hz(n) * 2 * 2 ** (2 / 12), 0.3), 0.08)
+        else:
+            for k in range(4):
+                tr.at(b0 + k, glock(hz(mel[(bar * 4 + k) % len(mel)]), 0.4), 0.12)
+    return tr.buf
+
+
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else 'assets/music'
     only = sys.argv[2:]
     for name, fn in [('classic', classic), ('wood', wood), ('neon', neon), ('candy', candy),
-                     ('elements', elements)]:
+                     ('elements', elements), ('dogs', dogs)]:
         if only and name not in only:
             continue
         save(f'{out}/{name}.wav', fn())

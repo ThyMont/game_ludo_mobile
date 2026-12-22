@@ -75,6 +75,7 @@ class StringsFr extends Strings {
     BoardStyleId.wood => 'Bois',
     BoardStyleId.neon => 'Néon',
     BoardStyleId.candy => 'Bonbon',
+    BoardStyleId.dogs => 'Chiens',
     BoardStyleId.elements => 'Éléments',
   };
   @override

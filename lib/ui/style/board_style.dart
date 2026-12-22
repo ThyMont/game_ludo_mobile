@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../engine.dart';
 import '../colors.dart';
 import 'candy_style.dart';
+import 'dogs_style.dart';
 import 'elements_style.dart';
 import 'trail.dart';
 import 'classic_style.dart';
@@ -17,6 +18,7 @@ enum BoardStyleId {
   wood('Madeira', ready: true),
   neon('Neon', ready: true),
   candy('Doce', ready: true),
+  dogs('Cães', ready: true),
 
   /// Tema especial: some das configurações quando
   /// [specialStylesEnabled] estiver desligado.
@@ -80,6 +82,15 @@ enum BoardStyleId {
         Color(0xFF5AA8FF),
       ],
       const Color(0xFFFFF4EA),
+    ),
+    dogs => (
+      const [
+        Color(0xFFE2584B),
+        Color(0xFF45A86E),
+        Color(0xFFF1B533),
+        Color(0xFF3F80D8),
+      ],
+      const Color(0xFFFBF3E4),
     ),
     elements => (
       const [
@@ -170,6 +181,7 @@ BoardStyle boardStyleFor(BoardStyleId id) => switch (id) {
   BoardStyleId.wood => const WoodStyle(),
   BoardStyleId.neon => const NeonStyle(),
   BoardStyleId.candy => const CandyStyle(),
+  BoardStyleId.dogs => const DogsStyle(),
   BoardStyleId.elements => const ElementsStyle(),
   _ => const ClassicStyle(),
 };
