@@ -19,6 +19,7 @@ import 'progress_widgets.dart';
 import '../progress/profile.dart';
 import '../progress/progress.dart';
 import 'colors.dart';
+import 'customize_screen.dart';
 import 'style/style_backdrop.dart';
 
 /// Tela inicial: escolha do modo de jogo.
@@ -204,6 +205,17 @@ class _MenuDeModosState extends State<_MenuDeModos> {
             ),
           ),
         ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 48,
+          child: TextButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const CustomizeScreen()),
+            ),
+            icon: const Icon(Icons.palette_outlined),
+            label: Text(context.s.customize),
+          ),
+        ),
         if (_serverUp == false) ...[
           const SizedBox(height: 8),
           Row(
@@ -275,6 +287,7 @@ class _LevelChip extends StatelessWidget {
                       ProfileAvatar(color: me.avatar, size: 32),
                       const SizedBox(width: 8),
                       Flexible(
+                        flex: 3,
                         child: Text(
                           displayName(s, me),
                           maxLines: 1,
@@ -292,11 +305,19 @@ class _LevelChip extends StatelessWidget {
                         color: palette.gridLine,
                       ),
                     ],
-                    Text(
-                      name,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: palette.ink,
+                    // Nível comprido com letra grande encolhe em vez de
+                    // estourar a linha.
+                    Flexible(
+                      flex: 2,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          name,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: palette.ink,
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 6),

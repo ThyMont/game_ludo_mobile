@@ -219,7 +219,69 @@ def elements():
     save(d + 'dice.wav', clicks, 0.65)
 
 
+# ---------- Cães: patinhas, latido curto, brinquedo que apita, ração ----------
+
+drng = np.random.default_rng(33)
+
+
+def resonate(x, freq, r=0.97):
+    """Ressonador de 2 polos (formante) em [freq]."""
+    w = 2 * np.pi * freq / SR
+    a1, a2 = 2 * r * np.cos(w), -r * r
+    y = np.zeros(len(x))
+    y1 = y2 = 0.0
+    for i in range(len(x)):
+        v = x[i] * (1 - r) + a1 * y1 + a2 * y2
+        y2, y1 = y1, v
+        y[i] = v
+    return y
+
+
+def bark(f0=480, dur=0.16, drop=0.65):
+    """Um "au" curto: fonte áspera com o tom caindo, passada por formantes."""
+    tt = t(dur)
+    f = f0 * (1 - (1 - drop) * tt / dur)
+    phase = np.cumsum(f) / SR
+    src = 2 * (phase % 1) - 1 + 0.35 * drng.standard_normal(len(tt))
+    x = resonate(src, 750) + 0.8 * resonate(src, 1250) + 0.4 * resonate(src, 2600)
+    shape = np.clip(tt / 0.012, 0, 1) * np.exp(-np.maximum(tt - 0.04, 0) / 0.05)
+    return x * shape
+
+
+def squeak(dur=0.16, f0=1300, f1=2300):
+    """Brinquedo de borracha apertado: apito subindo e descendo."""
+    tt = t(dur)
+    arc = np.sin(np.pi * tt / dur)
+    f = f0 + (f1 - f0) * arc + 40 * np.sin(2 * np.pi * 30 * tt)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = np.sin(ph) + 0.3 * np.sin(2 * ph) + 0.1 * np.sin(3 * ph)
+    return x * np.clip(tt / 0.01, 0, 1) * np.clip((dur - tt) / 0.03, 0, 1)
+
+
+def dogs():
+    d = 'assets/sounds/dogs/'
+    # Passo: almofadinha abafada e o tic da unha.
+    pad = knock(260, 0.12, 0.025, body=1.5)
+    nail = stone(2600, 0.03, 0.006) * 0.35
+    save(d + 'step.wav', place(0.12, pad, 0) + place(0.12, nail, 0.008), 0.7)
+    # Sair da base: um latido curto e animado.
+    save(d + 'leave.wav', place(0.24, bark(520, 0.18), 0.01))
+    # Captura: o brinquedo apita duas vezes.
+    save(d + 'capture.wav', place(0.42, squeak(0.15, 1250, 2300), 0)
+         + place(0.42, squeak(0.2, 1150, 2000), 0.19), 0.6)
+    # Chegada: arpejo de xilofone e "au au".
+    notes = [587.33, 739.99, 880.0, 1174.7]
+    tune = sum(place(1.0, marimba(f, 0.5), i * 0.09) for i, f in enumerate(notes))
+    save(d + 'finish.wav', tune + 0.8 * place(1.0, bark(560, 0.15), 0.45)
+         + 0.8 * place(1.0, bark(600, 0.15), 0.66))
+    # Dado: ração caindo na tigela de metal.
+    ring = chime(1870, 0.5, 0.18) * 0.15
+    clicks = sum(place(0.5, stone(drng.uniform(1600, 2800), 0.03, 0.006) * drng.uniform(0.3, 1),
+                       0.01 + i * (0.02 + 0.0035 * i)) for i in range(12))
+    save(d + 'dice.wav', clicks + place(0.5, ring, 0.02), 0.65)
+
+
 if __name__ == '__main__':
-    styles = {'wood': wood, 'neon': neon, 'candy': candy, 'elements': elements}
+    styles = {'wood': wood, 'neon': neon, 'candy': candy, 'elements': elements, 'dogs': dogs}
     for name in sys.argv[1:] or styles:
         styles[name]()

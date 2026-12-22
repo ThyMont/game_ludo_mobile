@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../engine.dart';
 import '../colors.dart';
 import 'candy_style.dart';
+import 'dogs_style.dart';
 import 'elements_style.dart';
 import 'trail.dart';
 import 'classic_style.dart';
@@ -11,36 +12,22 @@ import 'wood_style.dart';
 
 export 'trail.dart' show TrailKind;
 
-/// Estilos de tabuleiro que a pessoa pode escolher nas configurações.
+/// Estilos de tabuleiro (temas) que a pessoa pode escolher em Personalizar.
 enum BoardStyleId {
-  classic('Clássico', ready: true),
-  wood('Madeira', ready: true),
-  neon('Neon', ready: true),
-  candy('Doce', ready: true),
+  classic('Clássico'),
+  wood('Madeira'),
+  candy('Doce'),
+  neon('Neon', special: true),
+  dogs('Cães', special: true),
+  elements('Elementos', special: true);
 
-  /// Tema especial: some das configurações quando
-  /// [specialStylesEnabled] estiver desligado.
-  elements('Elementos', ready: true, special: true);
-
-  const BoardStyleId(this.label, {this.ready = false, this.special = false});
+  const BoardStyleId(this.label, {this.special = false});
 
   final String label;
 
-  /// Já está pronto (os não prontos aparecem como "em breve").
-  final bool ready;
-
-  /// Tema especial (fica fora da lista quando desligado).
+  /// Tema especial: livre no beta e para quem participou dele; para os
+  /// outros, aparece com cadeado (ver AppSettings.canUse).
   final bool special;
-
-  /// Liga e desliga os temas especiais (por ora, só os Elementos). Desligado,
-  /// eles somem das configurações e quem estava com um volta ao Clássico.
-  static const specialStylesEnabled = true;
-
-  /// Aparece no seletor das configurações.
-  bool get listed => !special || specialStylesEnabled;
-
-  /// Pode ser escolhido agora.
-  bool get available => ready && listed;
 
   /// Quatro cores (vermelho, verde, amarelo, azul) para a miniatura do
   /// seletor e o fundo dela.
@@ -80,6 +67,15 @@ enum BoardStyleId {
         Color(0xFF5AA8FF),
       ],
       const Color(0xFFFFF4EA),
+    ),
+    dogs => (
+      const [
+        Color(0xFFE2584B),
+        Color(0xFF45A86E),
+        Color(0xFFF1B533),
+        Color(0xFF3F80D8),
+      ],
+      const Color(0xFFFBF3E4),
     ),
     elements => (
       const [
@@ -165,11 +161,12 @@ abstract class BoardStyle {
   CustomPainter? background(Brightness brightness) => null;
 }
 
-/// O estilo com esse nome. Os ainda não feitos usam o Clássico.
+/// O estilo com esse nome.
 BoardStyle boardStyleFor(BoardStyleId id) => switch (id) {
   BoardStyleId.wood => const WoodStyle(),
   BoardStyleId.neon => const NeonStyle(),
   BoardStyleId.candy => const CandyStyle(),
+  BoardStyleId.dogs => const DogsStyle(),
   BoardStyleId.elements => const ElementsStyle(),
   _ => const ClassicStyle(),
 };

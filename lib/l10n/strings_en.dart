@@ -75,12 +75,11 @@ class StringsEn extends Strings {
     BoardStyleId.wood => 'Wood',
     BoardStyleId.neon => 'Neon',
     BoardStyleId.candy => 'Candy',
+    BoardStyleId.dogs => 'Dogs',
     BoardStyleId.elements => 'Elements',
   };
   @override
-  String get theme => 'Theme';
-  @override
-  String get boardStyle => 'Board style';
+  String get theme => 'Light or dark';
   @override
   String get sound => 'Sound';
   @override
@@ -103,8 +102,33 @@ class StringsEn extends Strings {
   @override
   String get comingSoon => 'Coming soon';
   @override
-  String styleSemantics(String label, {required bool available}) =>
-      '$label style${available ? '' : ', coming soon'}';
+  String get customize => 'Customize';
+  @override
+  String themeNamed(String name) => '$name theme';
+  @override
+  String styleAbout(BoardStyleId id) => switch (id) {
+    BoardStyleId.classic => 'The ludo you know, with depth',
+    BoardStyleId.wood => 'A carved board and footprints along the way',
+    BoardStyleId.neon => 'Lights that leave a trail in the dark',
+    BoardStyleId.candy => 'Sprinkles wherever the piece goes',
+    BoardStyleId.dogs => 'Every color is a dog',
+    BoardStyleId.elements => 'Fire, earth, air and water',
+  };
+  @override
+  String get useTheme => 'Use';
+  @override
+  String get freeTheme => 'Free';
+  @override
+  String get specialTheme => 'Special';
+  @override
+  String get specialThemes => 'Special themes';
+  @override
+  String get specialThemesBeta =>
+      'A gift for our testers: they stay yours, even after launch.';
+  @override
+  String get specialThemesTester => 'A gift for testing the game. Thank you!';
+  @override
+  String get specialThemesLocked => 'Almost here. Tap to take a peek.';
   @override
   String get muted => 'muted';
   @override
@@ -353,7 +377,7 @@ class StringsEn extends Strings {
     ),
     (
       'What is saved on your device',
-      'Your preferences (theme, board style, language, volume and text size), the game in progress, your progress (XP, level, statistics and the history of your last 200 games) and your profile (nickname, favorite color and a random code created on the device itself). If you play online, the device also keeps the room code and a key to rejoin the match if your connection drops. In the browser version, all of this stays only in your browser.',
+      'Your preferences (theme, board style, language, volume and text size), the game in progress, your progress (XP, level, statistics and the history of your last 200 games), your profile (nickname, favorite color and a random code created on the device itself) and, if it applies, a mark showing that you took part in testing the game. If you play online, the device also keeps the room code and a key to rejoin the match if your connection drops. In the browser version, all of this stays only in your browser. If Android backup is on, Google may keep a copy of this data in your account, to restore it when you reinstall the app.',
     ),
     (
       'Online mode',

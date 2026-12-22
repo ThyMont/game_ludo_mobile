@@ -80,12 +80,11 @@ class StringsEs extends Strings {
     BoardStyleId.wood => 'Madera',
     BoardStyleId.neon => 'Neón',
     BoardStyleId.candy => 'Dulce',
+    BoardStyleId.dogs => 'Perros',
     BoardStyleId.elements => 'Elementos',
   };
   @override
-  String get theme => 'Tema';
-  @override
-  String get boardStyle => 'Estilo del tablero';
+  String get theme => 'Claro u oscuro';
   @override
   String get sound => 'Sonido';
   @override
@@ -108,8 +107,35 @@ class StringsEs extends Strings {
   @override
   String get comingSoon => 'Próximamente';
   @override
-  String styleSemantics(String label, {required bool available}) =>
-      'Estilo $label${available ? '' : ', próximamente'}';
+  String get customize => 'Personalizar';
+  @override
+  String themeNamed(String name) => 'Tema $name';
+  @override
+  String styleAbout(BoardStyleId id) => switch (id) {
+    BoardStyleId.classic => 'El ludo de siempre, con relieve',
+    BoardStyleId.wood => 'Tablero tallado y huellas en el camino',
+    BoardStyleId.neon => 'Luces que dejan rastro en la oscuridad',
+    BoardStyleId.candy => 'Confites por donde pasa la ficha',
+    BoardStyleId.dogs => 'Cada color es un perro',
+    BoardStyleId.elements => 'Fuego, tierra, aire y agua',
+  };
+  @override
+  String get useTheme => 'Usar';
+  @override
+  String get freeTheme => 'Gratis';
+  @override
+  String get specialTheme => 'Especial';
+  @override
+  String get specialThemes => 'Temas especiales';
+  @override
+  String get specialThemesBeta =>
+      'Un regalo para quienes prueban el juego: son tuyos, incluso después del lanzamiento.';
+  @override
+  String get specialThemesTester =>
+      'Un regalo por haber probado el juego. ¡Gracias!';
+  @override
+  String get specialThemesLocked =>
+      'Ya casi llegan. Toca para echar un vistazo.';
   @override
   String get muted => 'sin sonido';
   @override
@@ -354,7 +380,7 @@ class StringsEs extends Strings {
     ),
     (
       'Qué se guarda en el dispositivo',
-      'Tus preferencias (tema, estilo del tablero, idioma, volúmenes y tamaño del texto), la partida en curso, tu progreso (XP, nivel, estadísticas y el historial de las últimas 200 partidas) y tu perfil (apodo, color preferido y un código aleatorio creado en el propio dispositivo). Si juegas en línea, el dispositivo también guarda el código de la sala y una clave para volver a la partida si se cae la conexión. En la versión para navegador, todo esto se guarda solo en el navegador.',
+      'Tus preferencias (tema, estilo del tablero, idioma, volúmenes y tamaño del texto), la partida en curso, tu progreso (XP, nivel, estadísticas y el historial de las últimas 200 partidas), tu perfil (apodo, color preferido y un código aleatorio creado en el propio dispositivo) y, si corresponde, la marca de que participaste en las pruebas del juego. Si juegas en línea, el dispositivo también guarda el código de la sala y una clave para volver a la partida si se cae la conexión. En la versión para navegador, todo esto se guarda solo en el navegador. Si la copia de seguridad de Android está activada, Google puede guardar una copia de estos datos en tu cuenta, para restaurarlos cuando reinstales la app.',
     ),
     (
       'Modo en línea',

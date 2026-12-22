@@ -184,6 +184,8 @@ Color mascotDisc(BuildContext context) => switch (context.boardStyle.id) {
   BoardStyleId.neon => const Color(0xFF1A1740),
   BoardStyleId.candy =>
     context.palette.isDark ? const Color(0xFF4A3340) : Colors.white,
+  BoardStyleId.dogs =>
+    context.palette.isDark ? const Color(0xFF3A2C24) : const Color(0xFFFFFCF6),
   BoardStyleId.elements =>
     context.palette.isDark ? const Color(0xFF3A2E2A) : const Color(0xFFFFFBF3),
   BoardStyleId.classic =>

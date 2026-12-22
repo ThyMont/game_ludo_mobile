@@ -19,12 +19,8 @@ void main() {
     expect(colors, hasLength(4));
   });
 
-  test('Elementos é um tema especial que liga e desliga num lugar só', () {
+  test('Elementos é um tema especial', () {
     expect(BoardStyleId.elements.special, isTrue);
-    expect(BoardStyleId.elements.available, BoardStyleId.specialStylesEnabled);
-    expect(BoardStyleId.values.where((id) => id.special), [
-      BoardStyleId.elements,
-    ]);
     expect(boardStyleFor(BoardStyleId.elements), isA<ElementsStyle>());
   });
 

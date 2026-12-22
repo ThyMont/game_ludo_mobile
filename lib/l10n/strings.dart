@@ -90,7 +90,6 @@ abstract class Strings {
   String textSizeLabel(TextSize size);
   String styleLabel(BoardStyleId id);
   String get theme;
-  String get boardStyle;
   String get sound;
   String get music;
   String get soundEffects;
@@ -101,7 +100,19 @@ abstract class Strings {
   String versionRulesCredits(String version);
   String get inUse;
   String get comingSoon;
-  String styleSemantics(String label, {required bool available});
+
+  // Personalizar
+  String get customize;
+  String themeNamed(String name);
+  String styleAbout(BoardStyleId id);
+  String get useTheme;
+  String get freeTheme;
+  String get specialTheme;
+  String get specialThemes;
+  String get specialThemesBeta;
+  String get specialThemesTester;
+  String get specialThemesLocked;
+
   String get muted;
   String volumeOf(int value, int max);
   String decrease(String what);
