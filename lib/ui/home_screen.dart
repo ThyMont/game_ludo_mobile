@@ -19,6 +19,7 @@ import 'progress_widgets.dart';
 import '../progress/profile.dart';
 import '../progress/progress.dart';
 import 'colors.dart';
+import 'customize_screen.dart';
 import 'style/style_backdrop.dart';
 
 /// Tela inicial: escolha do modo de jogo.
@@ -202,6 +203,17 @@ class _MenuDeModosState extends State<_MenuDeModos> {
                   ? context.s.online.backToMatch
                   : context.s.online.title,
             ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 48,
+          child: TextButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const CustomizeScreen()),
+            ),
+            icon: const Icon(Icons.palette_outlined),
+            label: const Text('Personalizar'),
           ),
         ),
         if (_serverUp == false) ...[

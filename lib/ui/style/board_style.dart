@@ -12,13 +12,20 @@ import 'wood_style.dart';
 
 export 'trail.dart' show TrailKind;
 
+/// Fase de publicação do app: no beta fechado todos os temas ficam liberados;
+/// no lançamento, os especiais aparecem com cadeado.
+enum ReleasePhase { beta, launch }
+
+/// Só no protótipo dá para trocar com o app aberto.
+final releasePhase = ValueNotifier(ReleasePhase.beta);
+
 /// Estilos de tabuleiro que a pessoa pode escolher nas configurações.
 enum BoardStyleId {
   classic('Clássico', ready: true),
   wood('Madeira', ready: true),
   neon('Neon', ready: true),
   candy('Doce', ready: true),
-  dogs('Cães', ready: true),
+  dogs('Cães', ready: true, special: true),
 
   /// Tema especial: some das configurações quando
   /// [specialStylesEnabled] estiver desligado.
@@ -42,7 +49,10 @@ enum BoardStyleId {
   bool get listed => !special || specialStylesEnabled;
 
   /// Pode ser escolhido agora.
-  bool get available => ready && listed;
+  bool get available => ready && listed && !locked;
+
+  /// Tema especial fechado com cadeado.
+  bool get locked => special && releasePhase.value == ReleasePhase.launch;
 
   /// Quatro cores (vermelho, verde, amarelo, azul) para a miniatura do
   /// seletor e o fundo dela.

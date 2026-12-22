@@ -30,7 +30,9 @@ class AppSettings extends ChangeNotifier {
           AppLanguage.system,
       _textSize =
           TextSize.values.asNameMap()[_store.read(_textSizeKey)] ??
-          TextSize.medium;
+          TextSize.medium {
+    releasePhase.addListener(notifyListeners);
+  }
 
   static const maxVolume = 10;
   static const defaultMusicVolume = 5;
@@ -91,7 +93,8 @@ class AppSettings extends ChangeNotifier {
   BoardStyleId _boardStyle;
 
   /// Estilo do tabuleiro. Só aceita os que já estão prontos.
-  BoardStyleId get boardStyle => _boardStyle;
+  BoardStyleId get boardStyle =>
+      _boardStyle.available ? _boardStyle : BoardStyleId.classic;
   set boardStyle(BoardStyleId id) {
     if (id == _boardStyle || !id.available) return;
     _boardStyle = id;

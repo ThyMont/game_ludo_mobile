@@ -8,8 +8,7 @@ import 'app_scope.dart';
 import 'app_settings.dart';
 import 'colors.dart';
 import 'flag.dart';
-import 'board_painter.dart';
-import 'style/board_style.dart';
+import 'customize_screen.dart';
 import 'fonts.dart';
 
 /// Botão de engrenagem que abre as configurações. Fica escondido quando o
@@ -68,7 +67,24 @@ class SettingsSheet extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 20),
-                _SectionTitle(s.theme, color: palette.mutedInk),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.palette_outlined),
+                  title: const Text('Personalizar'),
+                  subtitle: Text('Tema ${s.styleLabel(settings.boardStyle)}'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    final navigator = Navigator.of(context);
+                    navigator.pop();
+                    navigator.push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const CustomizeScreen(),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
+                _SectionTitle('Claro ou escuro', color: palette.mutedInk),
                 const SizedBox(height: 8),
                 SegmentedButton<ThemeMode>(
                   segments: [
@@ -115,33 +131,6 @@ class SettingsSheet extends StatelessWidget {
                   showSelectedIcon: false,
                   onSelectionChanged: (s) => settings.textSize = s.first,
                 ),
-                const SizedBox(height: 20),
-                _SectionTitle(s.boardStyle, color: palette.mutedInk),
-                const SizedBox(height: 8),
-                // Três por linha, para as miniaturas não ficarem
-                // pequenas demais com muitos estilos.
-                for (final (r, row) in _rows(
-                  BoardStyleId.values.where((id) => id.listed).toList(),
-                  3,
-                ).indexed) ...[
-                  if (r > 0) const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      for (final (i, id) in row.indexed) ...[
-                        if (i > 0) const SizedBox(width: 8),
-                        Expanded(
-                          child: id == null
-                              ? const SizedBox()
-                              : _StyleOption(
-                                  id: id,
-                                  selected: settings.boardStyle == id,
-                                  onTap: () => settings.boardStyle = id,
-                                ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
                 const SizedBox(height: 20),
                 _SectionTitle(s.sound, color: palette.mutedInk),
                 const SizedBox(height: 4),
@@ -191,92 +180,6 @@ class SettingsSheet extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-/// Cartão de um estilo de tabuleiro: miniatura, nome e "Em breve" para os
-/// que ainda não estão prontos.
-class _StyleOption extends StatelessWidget {
-  const _StyleOption({
-    required this.id,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final BoardStyleId id;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final card = Container(
-      padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: selected ? palette.accent : palette.gridLine,
-          width: selected ? 2.5 : 1,
-        ),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Miniatura do tabuleiro de verdade, com as texturas do estilo.
-          AspectRatio(
-            aspectRatio: 1,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: RepaintBoundary(
-                child: CustomPaint(
-                  painter: BoardPainter(boardStyleFor(id), palette),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              context.s.styleLabel(id),
-              maxLines: 1,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              ),
-            ),
-          ),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              id.available
-                  ? (selected ? context.s.inUse : ' ')
-                  : context.s.comingSoon,
-              maxLines: 1,
-              style: TextStyle(fontSize: 11, color: palette.mutedInk),
-            ),
-          ),
-        ],
-      ),
-    );
-    return Semantics(
-      button: true,
-      selected: selected,
-      enabled: id.available,
-      label: context.s.styleSemantics(
-        context.s.styleLabel(id),
-        available: id.available,
-      ),
-      excludeSemantics: true,
-      child: Opacity(
-        opacity: id.available ? 1 : 0.45,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: id.available ? onTap : null,
-          child: card,
-        ),
-      ),
     );
   }
 }
