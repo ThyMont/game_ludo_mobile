@@ -75,7 +75,7 @@ class _MenuDeModos extends StatefulWidget {
 }
 
 class _MenuDeModosState extends State<_MenuDeModos> {
-  /// Última configuração usada, para abrir a janela já como estava.
+  /// Última configuração usada, para lembrar o número de máquinas.
   LocalGameSetup? _setup;
 
   /// O servidor online respondeu na última conferida? (null: ainda não sabe)
@@ -137,7 +137,13 @@ class _MenuDeModosState extends State<_MenuDeModos> {
   Widget build(BuildContext context) {
     final saves = AppScope.of(context).saves;
     final saved = saves.load();
-    final initial = _setup ?? saved?.setup ?? LocalGameSetup.standard;
+    // Abre sempre na cor preferida; da última partida, só o número de
+    // máquinas.
+    final last = _setup ?? saved?.setup ?? LocalGameSetup.standard;
+    final preferred = AppScope.of(context).profile?.profile.avatar;
+    final initial = preferred == null
+        ? last
+        : LocalGameSetup.solo(preferred, opponents: last.botCount.clamp(1, 3));
     final store = AppScope.of(context).store;
     final onlineSaved = store != null && OnlineClient.hasSavedSession(store);
     return Column(

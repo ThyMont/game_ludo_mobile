@@ -86,7 +86,8 @@ void main() {
     expect(find.byType(GameScreen), findsOneWidget);
     // Os bots aparecem com nome de gente.
     for (final name in ['Lulu', 'Biel', 'Duda']) {
-      expect(find.text(name), findsOneWidget);
+      // No cartão do jogador e na base dele no tabuleiro.
+      expect(find.text(name), findsNWidgets(2));
     }
     expect(store.read('ludo.online.session'), isNotNull);
 

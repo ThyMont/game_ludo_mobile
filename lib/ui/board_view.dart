@@ -12,6 +12,8 @@ import 'app_scope.dart';
 import 'board_geometry.dart';
 import 'board_painter.dart';
 import 'colors.dart';
+import 'fonts.dart';
+import 'style/style_colors.dart';
 import 'style/board_style.dart';
 import 'style/classic_style.dart';
 import 'style/trail.dart';
@@ -69,7 +71,11 @@ class BoardView extends StatefulWidget {
     required this.onPick,
     this.tilt = 0,
     this.quarterTurns = 0,
+    this.names = const {},
   });
+
+  /// Apelido mostrado na borda de cada base.
+  final Map<PlayerColor, String> names;
 
   /// Quartos de volta (sentido horário) do tabuleiro, para a base de quem
   /// joga no aparelho ficar embaixo à direita. As peças não giram, só mudam
@@ -432,6 +438,52 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
     );
   }
 
+  /// Apelido na borda de fora da base, sempre de pé. Os leitores de tela já
+  /// leem o nome no cartão do jogador.
+  Widget _nameTag(
+    BuildContext context,
+    PlayerColor color,
+    String name,
+    double cell,
+  ) {
+    final corner = BoardGeometry.cornerOf(color, widget.quarterTurns);
+    final left = corner == 0 || corner == 3;
+    final top = corner < 2;
+    final fill = context.playerColor(color);
+    return Positioned(
+      left: (left ? 0.25 : 9.25) * cell,
+      top: (top ? 0.06 : 14.06) * cell,
+      width: 5.5 * cell,
+      height: 0.88 * cell,
+      child: Center(
+        child: ExcludeSemantics(
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: cell * 0.4),
+            decoration: BoxDecoration(
+              color: fill,
+              borderRadius: BorderRadius.circular(cell),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                name,
+                maxLines: 1,
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(
+                  fontFamily: AppFonts.title,
+                  fontSize: cell * 0.62,
+                  height: 1.25,
+                  fontWeight: FontWeight.w600,
+                  color: context.onPlayerColor(color),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   /// O tabuleiro visto de cima, com [side] de lado.
   Widget _plane(BuildContext context, BoardStyle style, double side) {
     final palette = context.palette;
@@ -514,6 +566,8 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
             ),
           ),
         ),
+        for (final e in widget.names.entries)
+          _nameTag(context, e.key, e.value, cell),
         for (final piece in pieces) _positioned(piece, cell, style),
       ],
     );

@@ -89,7 +89,8 @@ void main() {
       expect(find.text('Perfil'), findsOneWidget);
       await tester.tap(find.byTooltip('Editar perfil'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Cancelar'));
+      expect(find.text('Cor preferida'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Cor preferida'))).pop();
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Voltar'));
       await tester.pumpAndSettle();

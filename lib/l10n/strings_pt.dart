@@ -183,6 +183,8 @@ class StringsPt extends Strings {
   @override
   String turnOf(String name) => 'Vez do $name…';
   @override
+  String turnOfNickname(String nickname) => 'Vez de $nickname…';
+  @override
   String rolled(String who, int value, {required bool isYou}) =>
       '$who tirou $value! Toque em uma peça destacada.';
   @override
@@ -302,7 +304,20 @@ class StringsPt extends Strings {
   @override
   String get nicknameHint => 'Como você quer ser chamado';
   @override
-  String get avatarColor => 'Cor do mascote';
+  String get preferredColor => 'Cor preferida';
+  @override
+  String get preferredColorInfo =>
+      'Você joga sempre com ela, também no online. Cada pessoa vê a própria cor no celular dela.';
+  @override
+  String playsAs(PlayerColor color) =>
+      'Joga de ${colorName(color).toLowerCase()}';
+  @override
+  String get preferredSelected => 'Sua cor preferida já vem escolhida.';
+  @override
+  String get onlyThisGame =>
+      'Só nesta partida. Sua preferida continua a mesma.';
+  @override
+  String get preferred => 'Preferida';
   @override
   String get save => 'Salvar';
   @override

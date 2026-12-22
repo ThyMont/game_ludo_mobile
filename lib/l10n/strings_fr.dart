@@ -305,7 +305,20 @@ class StringsFr extends Strings {
   @override
   String get nicknameHint => 'Comment veux-tu être appelé';
   @override
-  String get avatarColor => 'Couleur de la mascotte';
+  String get preferredColor => 'Couleur préférée';
+  @override
+  String get preferredColorInfo =>
+      'Tu joues toujours avec elle, en ligne aussi. Chacun voit sa propre couleur sur son téléphone.';
+  @override
+  String playsAs(PlayerColor color) =>
+      'Joue en ${colorName(color).toLowerCase()}';
+  @override
+  String get preferredSelected => 'Ta couleur préférée est déjà choisie.';
+  @override
+  String get onlyThisGame =>
+      'Seulement pour cette partie. Ta préférée ne change pas.';
+  @override
+  String get preferred => 'Préférée';
   @override
   String get save => 'Enregistrer';
   @override

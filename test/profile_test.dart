@@ -126,6 +126,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Thyago'), findsOneWidget);
+    expect(find.text('Joga de azul'), findsOneWidget);
     final saved = ProfileStore(store).profile;
     expect(saved.nickname, 'Thyago');
     expect(saved.avatar, PlayerColor.blue);
@@ -133,6 +134,19 @@ void main() {
     await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
     expect(find.text('Thyago'), findsOneWidget);
+
+    // O jogo local já abre na cor preferida.
+    await tester.tap(find.text('Jogo local'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sua cor preferida já vem escolhida.'), findsOneWidget);
+    expect(find.textContaining('Você (Azul)'), findsOneWidget);
+
+    // Trocar aqui vale só para esta partida.
+    await tester.tap(find.text('Verde'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Só nesta partida'), findsOneWidget);
+    expect(find.textContaining('Você (Verde)'), findsOneWidget);
+    expect(ProfileStore(store).profile.avatar, PlayerColor.blue);
   });
 
   group('apelido automático', () {
