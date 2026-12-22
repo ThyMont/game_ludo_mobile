@@ -9,5 +9,5 @@ abstract final class AppInfo {
 
   /// E-mail de contato da política de privacidade (obrigatório na Play
   /// Store). Vazio esconde a linha.
-  static const contactEmail = '';
+  static const contactEmail = 'contato.thymont@gmail.com';
 }
