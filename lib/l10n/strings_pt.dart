@@ -349,11 +349,11 @@ class StringsPt extends Strings {
     ),
     (
       'O que fica salvo no aparelho',
-      'Suas preferências (tema, estilo do tabuleiro, idioma, volumes e tamanho do texto), a partida em andamento, o seu progresso (XP, nível, estatísticas e o histórico das últimas 200 partidas) e o seu perfil (apelido, cor do mascote e um código aleatório criado no próprio aparelho). Se você jogar online, o aparelho também guarda o código da sala e uma chave para voltar à partida se a conexão cair. Na versão para navegador, tudo isso fica guardado só no navegador.',
+      'Suas preferências (tema, estilo do tabuleiro, idioma, volumes e tamanho do texto), a partida em andamento, o seu progresso (XP, nível, estatísticas e o histórico das últimas 200 partidas) e o seu perfil (apelido, cor preferida e um código aleatório criado no próprio aparelho). Se você jogar online, o aparelho também guarda o código da sala e uma chave para voltar à partida se a conexão cair. Na versão para navegador, tudo isso fica guardado só no navegador.',
     ),
     (
       'Modo online',
-      'Quando você joga online, o app envia ao servidor o seu apelido, a cor do mascote e as suas jogadas. O apelido e a cor aparecem para os outros jogadores da mesma sala. O servidor guarda a sala só na memória, enquanto a partida acontece, e a apaga até 10 minutos depois que todos saem. Não pedimos cadastro e não guardamos o histórico das partidas online.',
+      'Quando você joga online, o app envia ao servidor o seu apelido, a sua cor preferida e as suas jogadas. O apelido aparece para os outros jogadores da mesma sala. O servidor guarda a sala só na memória, enquanto a partida acontece, e a apaga até 10 minutos depois que todos saem. Não pedimos cadastro e não guardamos o histórico das partidas online.',
     ),
     (
       'Onde fica o servidor',
