@@ -213,7 +213,7 @@ class _MenuDeModosState extends State<_MenuDeModos> {
               MaterialPageRoute<void>(builder: (_) => const CustomizeScreen()),
             ),
             icon: const Icon(Icons.palette_outlined),
-            label: const Text('Personalizar'),
+            label: Text(context.s.customize),
           ),
         ),
         if (_serverUp == false) ...[
@@ -287,6 +287,7 @@ class _LevelChip extends StatelessWidget {
                       ProfileAvatar(color: me.avatar, size: 32),
                       const SizedBox(width: 8),
                       Flexible(
+                        flex: 3,
                         child: Text(
                           displayName(s, me),
                           maxLines: 1,
@@ -304,11 +305,19 @@ class _LevelChip extends StatelessWidget {
                         color: palette.gridLine,
                       ),
                     ],
-                    Text(
-                      name,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: palette.ink,
+                    // Nível comprido com letra grande encolhe em vez de
+                    // estourar a linha.
+                    Flexible(
+                      flex: 2,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          name,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: palette.ink,
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 6),

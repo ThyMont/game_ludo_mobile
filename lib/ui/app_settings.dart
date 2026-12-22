@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app_info.dart';
 import '../l10n/strings.dart';
 import '../storage/key_value_store.dart';
 import 'style/board_style.dart';
@@ -8,7 +9,7 @@ import 'style/board_style.dart';
 ///
 /// O volume da música e o dos efeitos vão de 0 (mudo) a [maxVolume].
 class AppSettings extends ChangeNotifier {
-  AppSettings(this._store)
+  AppSettings(this._store, {this.phase = AppInfo.phase})
     : _themeMode =
           ThemeMode.values.asNameMap()[_store.read(_themeKey)] ??
           ThemeMode.system,
@@ -24,14 +25,20 @@ class AppSettings extends ChangeNotifier {
         _soundsKey,
         defaultSoundVolume,
       ),
-      _boardStyle = _availableStyle(_store.read(_styleKey)),
+      _boardStyle =
+          BoardStyleId.values.asNameMap()[_store.read(_styleKey)] ??
+          BoardStyleId.classic,
+      isTester =
+          phase == ReleasePhase.beta || _store.read(_testerKey) == 'true',
       _language =
           AppLanguage.values.asNameMap()[_store.read(_languageKey)] ??
           AppLanguage.system,
       _textSize =
           TextSize.values.asNameMap()[_store.read(_textSizeKey)] ??
           TextSize.medium {
-    releasePhase.addListener(notifyListeners);
+    if (phase == ReleasePhase.beta && _store.read(_testerKey) != 'true') {
+      _store.write(_testerKey, 'true');
+    }
   }
 
   static const maxVolume = 10;
@@ -51,17 +58,16 @@ class AppSettings extends ChangeNotifier {
     return store.read(oldKey) == 'false' ? 0 : fallback;
   }
 
-  static BoardStyleId _availableStyle(String? name) {
-    final id = BoardStyleId.values.asNameMap()[name];
-    return id != null && id.available ? id : BoardStyleId.classic;
-  }
-
   static const _themeKey = 'ludo.themeMode';
   static const _musicKey = 'ludo.music';
   static const _soundsKey = 'ludo.sounds';
   static const _musicVolumeKey = 'ludo.musicVolume';
   static const _soundVolumeKey = 'ludo.soundVolume';
   static const _styleKey = 'ludo.boardStyle';
+
+  /// Marca de quem participou do beta. Fica só no aparelho; não mudar o
+  /// nome, porque a versão de lançamento procura por ela.
+  static const _testerKey = 'ludo.betaTester';
   static const _languageKey = 'ludo.language';
   static const _textSizeKey = 'ludo.textSize';
   final KeyValueStore _store;
@@ -90,13 +96,21 @@ class AppSettings extends ChangeNotifier {
 
   bool get music => _musicVolume > 0;
 
+  final ReleasePhase phase;
+
+  /// Participou do beta (ou está nele): fica com os temas especiais.
+  final bool isTester;
+
+  /// O tema pode ser usado neste aparelho; senão, aparece com cadeado.
+  bool canUse(BoardStyleId id) => !id.special || isTester;
+
   BoardStyleId _boardStyle;
 
-  /// Estilo do tabuleiro. Só aceita os que já estão prontos.
+  /// Estilo do tabuleiro. Só aceita os liberados.
   BoardStyleId get boardStyle =>
-      _boardStyle.available ? _boardStyle : BoardStyleId.classic;
+      canUse(_boardStyle) ? _boardStyle : BoardStyleId.classic;
   set boardStyle(BoardStyleId id) {
-    if (id == _boardStyle || !id.available) return;
+    if (id == _boardStyle || !canUse(id)) return;
     _boardStyle = id;
     notifyListeners();
     _store.write(_styleKey, id.name);

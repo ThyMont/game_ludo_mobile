@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app_info.dart';
 import '../engine.dart';
 import '../l10n/strings.dart';
 import '../storage/key_value_store.dart';
@@ -8,35 +9,10 @@ import 'app_settings.dart';
 import 'board_painter.dart';
 import 'board_view.dart';
 import 'colors.dart';
-import 'dice_view.dart';
 import 'fonts.dart';
 import 'style/board_style.dart';
 import 'style/style_backdrop.dart';
 import 'style/style_colors.dart';
-
-/// O que dá para personalizar. Cada categoria vira uma aba; com uma só, as
-/// abas nem aparecem.
-enum CustomizeCategory {
-  themes('Temas', Icons.palette_outlined),
-  dice('Dados', Icons.casino_outlined);
-
-  const CustomizeCategory(this.label, this.icon);
-
-  final String label;
-  final IconData icon;
-}
-
-/// Protótipo: mostra como ficam as abas quando houver dados.
-final showDiceTab = ValueNotifier(false);
-
-String _about(BoardStyleId id) => switch (id) {
-  BoardStyleId.classic => 'O ludo de sempre, com relevo',
-  BoardStyleId.wood => 'Tabuleiro entalhado e pegadas pelo caminho',
-  BoardStyleId.neon => 'Luzes que deixam rastro no escuro',
-  BoardStyleId.candy => 'Confeitos por onde a peça passa',
-  BoardStyleId.elements => 'Fogo, terra, ar e água',
-  BoardStyleId.dogs => 'Cada cor é um cachorro',
-};
 
 /// Personalizar: em cima, o tema em tamanho grande; embaixo, a lista.
 /// Tocar num tema mostra a prévia; o botão da prévia passa a usá-lo.
@@ -48,8 +24,6 @@ class CustomizeScreen extends StatefulWidget {
 }
 
 class _CustomizeScreenState extends State<CustomizeScreen> {
-  var _category = CustomizeCategory.themes;
-
   /// Tema que a pessoa está vendo na prévia (null: mostra o em uso).
   BoardStyleId? _peek;
 
@@ -65,55 +39,23 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
       body: StyleBackdrop(
         child: SafeArea(
           child: ListenableBuilder(
-            listenable: Listenable.merge([settings, showDiceTab]),
+            listenable: settings,
             builder: (context, _) {
-              final categories = [
-                CustomizeCategory.themes,
-                if (showDiceTab.value) CustomizeCategory.dice,
-              ];
-              final category = categories.contains(_category)
-                  ? _category
-                  : CustomizeCategory.themes;
               final shown = _peek ?? settings.boardStyle;
-              final themes = category == CustomizeCategory.themes;
-              final preview = themes
-                  ? _ThemePreview(
-                      id: shown,
-                      inUse: shown == settings.boardStyle,
-                      onUse: () => _use(settings, shown),
-                    )
-                  : const _DicePreview();
-              final list = themes
-                  ? _ThemeList(
-                      inUse: settings.boardStyle,
-                      shown: shown,
-                      onTap: (id) => setState(() => _peek = id),
-                    )
-                  : const _DiceList();
+              final preview = _ThemePreview(
+                id: shown,
+                inUse: shown == settings.boardStyle,
+                locked: !settings.canUse(shown),
+                onUse: () => _use(settings, shown),
+              );
+              final list = _ThemeList(
+                settings: settings,
+                shown: shown,
+                onTap: (id) => setState(() => _peek = id),
+              );
               return Column(
                 children: [
-                  _Header(title: 'Personalizar'),
-                  if (categories.length > 1)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                      child: SegmentedButton<CustomizeCategory>(
-                        segments: [
-                          for (final c in categories)
-                            ButtonSegment(
-                              value: c,
-                              icon: Icon(c.icon),
-                              label: Text(c.label),
-                            ),
-                        ],
-                        selected: {category},
-                        showSelectedIcon: false,
-                        style: SegmentedButton.styleFrom(
-                          backgroundColor: context.palette.surface,
-                        ),
-                        onSelectionChanged: (v) =>
-                            setState(() => _category = v.first),
-                      ),
-                    ),
+                  _Header(title: context.s.customize),
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, c) => c.maxWidth > c.maxHeight * 1.15
@@ -252,34 +194,45 @@ class _PreviewFrame extends StatelessWidget {
             Container(
               color: palette.surface,
               padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            fontFamily: AppFonts.title,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w600,
-                            height: 1.15,
+              child: LayoutBuilder(
+                builder: (context, c) => Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: AppFonts.title,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w600,
+                              height: 1.15,
+                            ),
                           ),
-                        ),
-                        Text(
-                          subtitle,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            color: palette.mutedInk,
+                          Text(
+                            subtitle,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              color: palette.mutedInk,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  status,
-                ],
+                    const SizedBox(width: 8),
+                    // Com letra grande, a situação encolhe em vez de espremer
+                    // o nome.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: c.maxWidth * 0.42),
+                      child: FittedBox(fit: BoxFit.scaleDown, child: status),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -351,11 +304,13 @@ class _ThemePreview extends StatefulWidget {
   const _ThemePreview({
     required this.id,
     required this.inUse,
+    required this.locked,
     required this.onUse,
   });
 
   final BoardStyleId id;
   final bool inUse;
+  final bool locked;
   final VoidCallback onUse;
 
   @override
@@ -378,10 +333,10 @@ class _ThemePreviewState extends State<_ThemePreview> {
     final id = widget.id;
     return _PreviewFrame(
       title: context.s.styleLabel(id),
-      subtitle: _about(id),
+      subtitle: context.s.styleAbout(id),
       status: widget.inUse
           ? _Status(Icons.check, context.s.inUse)
-          : id.available
+          : !widget.locked
           ? FilledButton(
               onPressed: widget.onUse,
               style: FilledButton.styleFrom(
@@ -389,7 +344,7 @@ class _ThemePreviewState extends State<_ThemePreview> {
                 foregroundColor: Colors.white,
                 minimumSize: const Size(88, 44),
               ),
-              child: const Text('Usar'),
+              child: Text(context.s.useTheme),
             )
           : _Status(Icons.lock_outline, context.s.comingSoon),
       scene: AnimatedSwitcher(
@@ -428,24 +383,25 @@ class _ThemePreviewState extends State<_ThemePreview> {
 
 class _ThemeList extends StatelessWidget {
   const _ThemeList({
-    required this.inUse,
+    required this.settings,
     required this.shown,
     required this.onTap,
   });
 
-  final BoardStyleId inUse;
+  final AppSettings settings;
   final BoardStyleId shown;
   final ValueChanged<BoardStyleId> onTap;
 
   @override
   Widget build(BuildContext context) {
-    final beta = releasePhase.value == ReleasePhase.beta;
-    final listed = BoardStyleId.values.where((id) => id.listed);
+    final s = context.s;
+    const all = BoardStyleId.values;
     Widget grid(Iterable<BoardStyleId> ids) => _TwoColumns([
       for (final id in ids)
         _ThemeTile(
           id: id,
-          inUse: id == inUse,
+          inUse: id == settings.boardStyle,
+          locked: !settings.canUse(id),
           shown: id == shown,
           onTap: () => onTap(id),
         ),
@@ -453,16 +409,18 @@ class _ThemeList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        grid(listed.where((id) => !id.special)),
+        grid(all.where((id) => !id.special)),
         const SizedBox(height: 16),
         _SectionNote(
-          title: 'Temas especiais',
-          note: beta
-              ? 'Um presente para quem testa o jogo: são seus, mesmo depois do lançamento.'
-              : 'Estão quase chegando. Toque para dar uma espiada.',
+          title: s.specialThemes,
+          note: settings.phase == ReleasePhase.beta
+              ? s.specialThemesBeta
+              : settings.isTester
+              ? s.specialThemesTester
+              : s.specialThemesLocked,
         ),
         const SizedBox(height: 8),
-        grid(listed.where((id) => id.special)),
+        grid(all.where((id) => id.special)),
       ],
     );
   }
@@ -656,12 +614,14 @@ class _ThemeTile extends StatelessWidget {
     required this.id,
     required this.inUse,
     required this.shown,
+    required this.locked,
     required this.onTap,
   });
 
   final BoardStyleId id;
   final bool inUse;
   final bool shown;
+  final bool locked;
   final VoidCallback onTap;
 
   @override
@@ -671,14 +631,14 @@ class _ThemeTile extends StatelessWidget {
       label: s.styleLabel(id),
       status: inUse
           ? s.inUse
-          : id.locked
+          : locked
           ? s.comingSoon
           : id.special
-          ? 'Especial'
-          : 'Grátis',
+          ? s.specialTheme
+          : s.freeTheme,
       selected: inUse,
       outlined: shown,
-      locked: id.locked,
+      locked: locked,
       onTap: onTap,
       thumb: ClipRRect(
         borderRadius: BorderRadius.circular(10),
@@ -689,68 +649,5 @@ class _ThemeTile extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Só no protótipo: como a aba de dados se encaixaria.
-
-class _DicePreview extends StatelessWidget {
-  const _DicePreview();
-
-  @override
-  Widget build(BuildContext context) {
-    return _PreviewFrame(
-      title: 'Dado do tema',
-      subtitle: 'Acompanha as cores do tema em uso',
-      status: _Status(Icons.check, context.s.inUse),
-      scene: ColoredBox(
-        color: context.palette.background,
-        child: StyleBackdrop(
-          child: Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                children: [
-                  for (final (i, c) in PlayerColor.values.indexed)
-                    Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: DiceView(value: i + 3, color: c, size: 62),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DiceList extends StatelessWidget {
-  const _DiceList();
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.s;
-    return _TwoColumns([
-      _Tile(
-        thumb: const Center(
-          child: DiceView(value: 5, color: PlayerColor.yellow, size: 46),
-        ),
-        label: 'Do tema',
-        status: s.inUse,
-        selected: true,
-        outlined: true,
-      ),
-      _Tile(
-        thumb: const Center(child: DiceView(value: 6, color: null, size: 46)),
-        label: 'Exemplo',
-        status: s.comingSoon,
-        selected: false,
-        outlined: false,
-        locked: true,
-      ),
-    ]);
   }
 }

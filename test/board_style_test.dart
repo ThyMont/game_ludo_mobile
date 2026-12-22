@@ -1,13 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ludo/engine.dart';
-import 'package:ludo/main.dart';
 import 'package:ludo/storage/key_value_store.dart';
 import 'package:ludo/ui/app_settings.dart';
 import 'package:ludo/ui/board_view.dart';
 import 'package:ludo/ui/style/board_style.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'game_screen_test.dart' show usePhone;
 import 'piece_motion_test.dart' show stateWith;
 
 Widget _board(List<Move> moves) => MaterialApp(
@@ -43,34 +41,6 @@ void main() {
     expect(AppSettings(store).boardStyle, BoardStyleId.wood);
     store.write('ludo.boardStyle', 'lixo');
     expect(AppSettings(store).boardStyle, BoardStyleId.classic);
-  });
-
-  testWidgets('configurações mostram os 4 estilos, todos prontos', (
-    tester,
-  ) async {
-    usePhone(tester);
-    final store = MemoryStore();
-    await tester.pumpWidget(LudoApp(store: store));
-    await tester.tap(find.byTooltip('Configurações'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('ESTILO DO TABULEIRO'), findsOneWidget);
-    for (final id in BoardStyleId.values) {
-      expect(find.text(id.label), findsOneWidget);
-    }
-    expect(find.text('Em uso'), findsOneWidget);
-    expect(find.text('Em breve'), findsNothing);
-
-    // Cada estilo pode ser escolhido e fica guardado.
-    await tester.tap(find.text('Madeira'));
-    await tester.pumpAndSettle();
-    expect(store.read('ludo.boardStyle'), 'wood');
-    await tester.tap(find.text('Neon'));
-    await tester.pumpAndSettle();
-    expect(store.read('ludo.boardStyle'), 'neon');
-    await tester.tap(find.text('Doce'));
-    await tester.pumpAndSettle();
-    expect(store.read('ludo.boardStyle'), 'candy');
   });
 
   testWidgets('a peça jogável pulsa e para quando não há escolha', (

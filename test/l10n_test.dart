@@ -49,6 +49,7 @@ void main() {
       }
       for (final id in BoardStyleId.values) {
         expect(s.styleLabel(id), isNotEmpty);
+        expect(s.styleAbout(id), isNotEmpty);
       }
       expect(s.place(1), isNotEmpty);
       expect(s.joinNames(['A', 'B', 'C']), contains('A'));

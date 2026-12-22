@@ -70,8 +70,10 @@ class SettingsSheet extends StatelessWidget {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.palette_outlined),
-                  title: const Text('Personalizar'),
-                  subtitle: Text('Tema ${s.styleLabel(settings.boardStyle)}'),
+                  title: Text(s.customize),
+                  subtitle: Text(
+                    s.themeNamed(s.styleLabel(settings.boardStyle)),
+                  ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () {
                     final navigator = Navigator.of(context);
@@ -84,7 +86,7 @@ class SettingsSheet extends StatelessWidget {
                   },
                 ),
                 const SizedBox(height: 12),
-                _SectionTitle('Claro ou escuro', color: palette.mutedInk),
+                _SectionTitle(s.theme, color: palette.mutedInk),
                 const SizedBox(height: 8),
                 SegmentedButton<ThemeMode>(
                   segments: [
@@ -323,9 +325,3 @@ Future<void> _pickLanguage(BuildContext context, AppSettings settings) =>
         );
       },
     );
-
-/// Divide [items] em linhas de [perRow], completando a última com null.
-List<List<T?>> _rows<T>(List<T> items, int perRow) => [
-  for (var i = 0; i < items.length; i += perRow)
-    [for (var k = i; k < i + perRow; k++) k < items.length ? items[k] : null],
-];

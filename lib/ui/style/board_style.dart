@@ -12,47 +12,22 @@ import 'wood_style.dart';
 
 export 'trail.dart' show TrailKind;
 
-/// Fase de publicação do app: no beta fechado todos os temas ficam liberados;
-/// no lançamento, os especiais aparecem com cadeado.
-enum ReleasePhase { beta, launch }
-
-/// Só no protótipo dá para trocar com o app aberto.
-final releasePhase = ValueNotifier(ReleasePhase.beta);
-
-/// Estilos de tabuleiro que a pessoa pode escolher nas configurações.
+/// Estilos de tabuleiro (temas) que a pessoa pode escolher em Personalizar.
 enum BoardStyleId {
-  classic('Clássico', ready: true),
-  wood('Madeira', ready: true),
-  neon('Neon', ready: true),
-  candy('Doce', ready: true),
-  dogs('Cães', ready: true, special: true),
+  classic('Clássico'),
+  wood('Madeira'),
+  neon('Neon'),
+  candy('Doce'),
+  dogs('Cães', special: true),
+  elements('Elementos', special: true);
 
-  /// Tema especial: some das configurações quando
-  /// [specialStylesEnabled] estiver desligado.
-  elements('Elementos', ready: true, special: true);
-
-  const BoardStyleId(this.label, {this.ready = false, this.special = false});
+  const BoardStyleId(this.label, {this.special = false});
 
   final String label;
 
-  /// Já está pronto (os não prontos aparecem como "em breve").
-  final bool ready;
-
-  /// Tema especial (fica fora da lista quando desligado).
+  /// Tema especial: livre no beta e para quem participou dele; para os
+  /// outros, aparece com cadeado (ver AppSettings.canUse).
   final bool special;
-
-  /// Liga e desliga os temas especiais (por ora, só os Elementos). Desligado,
-  /// eles somem das configurações e quem estava com um volta ao Clássico.
-  static const specialStylesEnabled = true;
-
-  /// Aparece no seletor das configurações.
-  bool get listed => !special || specialStylesEnabled;
-
-  /// Pode ser escolhido agora.
-  bool get available => ready && listed && !locked;
-
-  /// Tema especial fechado com cadeado.
-  bool get locked => special && releasePhase.value == ReleasePhase.launch;
 
   /// Quatro cores (vermelho, verde, amarelo, azul) para a miniatura do
   /// seletor e o fundo dela.
@@ -186,7 +161,7 @@ abstract class BoardStyle {
   CustomPainter? background(Brightness brightness) => null;
 }
 
-/// O estilo com esse nome. Os ainda não feitos usam o Clássico.
+/// O estilo com esse nome.
 BoardStyle boardStyleFor(BoardStyleId id) => switch (id) {
   BoardStyleId.wood => const WoodStyle(),
   BoardStyleId.neon => const NeonStyle(),

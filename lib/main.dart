@@ -64,7 +64,11 @@ class LudoApp extends StatefulWidget {
     this.musicPlayer,
     this.showSplash = false,
     this.serverProbe,
+    this.phase = AppInfo.phase,
   });
+
+  /// Beta ou lançamento (os testes conferem os dois).
+  final ReleasePhase phase;
 
   /// Confere se o servidor online responde, para a tela inicial avisar
   /// quando não. Sem ele (testes), não confere.
@@ -88,7 +92,7 @@ class LudoApp extends StatefulWidget {
 
 class _LudoAppState extends State<LudoApp> {
   late final KeyValueStore _store = widget.store ?? MemoryStore();
-  late final AppSettings _settings = AppSettings(_store);
+  late final AppSettings _settings = AppSettings(_store, phase: widget.phase);
   late final GameSaves _saves = GameSaves(_store);
   late final ProgressStore _progress = ProgressStore(_store);
   late final ProfileStore _profile = ProfileStore(_store);

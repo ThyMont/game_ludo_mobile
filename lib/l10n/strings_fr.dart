@@ -79,9 +79,7 @@ class StringsFr extends Strings {
     BoardStyleId.elements => 'Éléments',
   };
   @override
-  String get theme => 'Thème';
-  @override
-  String get boardStyle => 'Style du plateau';
+  String get theme => 'Clair ou sombre';
   @override
   String get sound => 'Son';
   @override
@@ -104,8 +102,35 @@ class StringsFr extends Strings {
   @override
   String get comingSoon => 'Bientôt';
   @override
-  String styleSemantics(String label, {required bool available}) =>
-      'Style $label${available ? '' : ', bientôt'}';
+  String get customize => 'Personnaliser';
+  @override
+  String themeNamed(String name) => 'Thème $name';
+  @override
+  String styleAbout(BoardStyleId id) => switch (id) {
+    BoardStyleId.classic => 'Le ludo de toujours, en relief',
+    BoardStyleId.wood => 'Plateau sculpté et empreintes en chemin',
+    BoardStyleId.neon => 'Des lumières qui laissent une traînée',
+    BoardStyleId.candy => 'Des bonbons au passage du pion',
+    BoardStyleId.dogs => 'Chaque couleur est un chien',
+    BoardStyleId.elements => 'Feu, terre, air et eau',
+  };
+  @override
+  String get useTheme => 'Utiliser';
+  @override
+  String get freeTheme => 'Gratuit';
+  @override
+  String get specialTheme => 'Spécial';
+  @override
+  String get specialThemes => 'Thèmes spéciaux';
+  @override
+  String get specialThemesBeta =>
+      'Un cadeau pour nos testeurs : ils restent à vous, même après le lancement.';
+  @override
+  String get specialThemesTester =>
+      'Un cadeau pour avoir testé le jeu. Merci !';
+  @override
+  String get specialThemesLocked =>
+      'Ils arrivent bientôt. Touchez pour y jeter un œil.';
   @override
   String get muted => 'muet';
   @override
@@ -351,7 +376,7 @@ class StringsFr extends Strings {
     ),
     (
       'Ce qui est enregistré sur l’appareil',
-      'Tes préférences (thème, style du plateau, langue, volumes et taille du texte), la partie en cours, ta progression (XP, niveau, statistiques et historique des 200 dernières parties) et ton profil (pseudo, couleur préférée et un code aléatoire créé sur l’appareil). Si tu joues en ligne, l’appareil garde aussi le code du salon et une clé pour revenir dans la partie si la connexion coupe. Dans la version navigateur, tout cela reste uniquement dans le navigateur.',
+      'Tes préférences (thème, style du plateau, langue, volumes et taille du texte), la partie en cours, ta progression (XP, niveau, statistiques et historique des 200 dernières parties), ton profil (pseudo, couleur préférée et un code aléatoire créé sur l’appareil) et, le cas échéant, la marque de ta participation aux tests du jeu. Si tu joues en ligne, l’appareil garde aussi le code du salon et une clé pour revenir dans la partie si la connexion coupe. Dans la version navigateur, tout cela reste uniquement dans le navigateur. Si la sauvegarde Android est activée, Google peut garder une copie de ces données dans ton compte, pour les restaurer quand tu réinstalles l’application.',
     ),
     (
       'Mode en ligne',

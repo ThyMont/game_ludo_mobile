@@ -16,9 +16,8 @@ void main() {
     expect(style.trail, TrailKind.paws);
   });
 
-  test('Cães aparece nas configurações como estilo comum', () {
-    expect(BoardStyleId.dogs.available, isTrue);
-    expect(BoardStyleId.dogs.special, isFalse);
+  test('Cães é um tema especial', () {
+    expect(BoardStyleId.dogs.special, isTrue);
     expect(boardStyleFor(BoardStyleId.dogs), isA<DogsStyle>());
   });
 
