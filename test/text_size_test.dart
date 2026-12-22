@@ -103,7 +103,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Iniciar partida'));
       await tester.pumpAndSettle();
-      expect(find.text('Você'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^\S+ \S+ \d\d$')), findsWidgets);
     });
   }
 }

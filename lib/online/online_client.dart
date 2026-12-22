@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show appFlavor;
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../engine.dart';
@@ -13,12 +14,19 @@ import 'relative_colors.dart';
 /// Ordem: o que a pessoa digitou na tela Online (guardado no aparelho), o
 /// valor passado no build (`--dart-define=VLUDO_SERVER=ws://...`) e, na web
 /// aberta pelo próprio servidor (em `/app/`), o mesmo endereço da página.
-/// Fora isso, o servidor na nuvem.
+/// Fora isso, o servidor na nuvem: o de testes no app "V-Ludo Dev"
+/// (`--flavor dev`) e o dos jogadores nos outros casos.
 abstract final class OnlineConfig {
   static const _fromBuild = String.fromEnvironment('VLUDO_SERVER');
 
-  /// Servidor na nuvem (Fly.io, São Paulo).
+  /// Servidor dos jogadores (Fly.io, app vludo-server).
   static const cloudServer = 'wss://vludo-server.fly.dev/ws';
+
+  /// Servidor de testes (Fly.io, app vludo-server-dev).
+  static const devServer = 'wss://vludo-server-dev.fly.dev/ws';
+
+  /// O servidor na nuvem deste build.
+  static String get buildServer => appFlavor == 'dev' ? devServer : cloudServer;
 
   /// Servidor de testes no PC, na rede Wi-Fi.
   static const localTestServer = 'ws://192.168.1.16:8080/ws';
@@ -37,7 +45,7 @@ abstract final class OnlineConfig {
         return '$scheme://${base.authority}/ws';
       }
     }
-    return cloudServer;
+    return buildServer;
   }
 
   static String read(KeyValueStore store) => store.read(_key) ?? defaultUrl();

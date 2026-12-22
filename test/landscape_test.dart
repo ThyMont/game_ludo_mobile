@@ -34,7 +34,7 @@ void main() {
 
     final board = tester.widget<BoardView>(find.byType(BoardView));
     expect(board.tilt, greaterThan(0));
-    expect(find.text('Você'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^\S+ \S+ \d\d$')), findsOneWidget);
     expect(find.text('Verde'), findsOneWidget);
     expect(find.text('Amarelo'), findsOneWidget);
     expect(find.text('Azul'), findsOneWidget);
@@ -44,7 +44,9 @@ void main() {
     expect(tester.takeException(), isNull);
 
     // Você fica no canto de baixo à direita, perto do dado.
-    final you = tester.getCenter(find.text('Você'));
+    final you = tester.getCenter(
+      find.textContaining(RegExp(r'^\S+ \S+ \d\d$')),
+    );
     final dice = tester.getCenter(find.byType(DiceView));
     expect(you.dx, greaterThan(700));
     expect(you.dy, greaterThan(300));

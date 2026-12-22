@@ -8,6 +8,7 @@ import '../engine.dart';
 import '../players.dart';
 import 'colors.dart';
 import '../progress/progress.dart';
+import 'profile_widgets.dart' show playerLabel;
 import 'progress_widgets.dart';
 import 'style/board_style.dart';
 import 'style/elements_style.dart';
@@ -241,7 +242,7 @@ class _Standings extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    context.s.playerName(ranked[i]),
+                    playerLabel(context, ranked[i]),
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: i == 0 ? FontWeight.w700 : FontWeight.w500,

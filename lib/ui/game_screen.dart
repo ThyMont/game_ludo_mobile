@@ -25,7 +25,7 @@ import 'settings_sheet.dart';
 import 'style/style_backdrop.dart';
 import 'style/style_colors.dart';
 import 'fonts.dart';
-import 'profile_widgets.dart' show ProfileAvatar, displayName;
+import 'profile_widgets.dart' show ProfileAvatar, playerLabel;
 
 /// Monta o controlador de uma partida local a partir da configuração.
 GameController createLocalGame(
@@ -369,17 +369,10 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
-  /// Nomes nas bases do tabuleiro. Quem joga aqui aparece com o apelido.
-  Map<PlayerColor, String> _boardNames(BuildContext context) {
-    final s = context.s;
-    final profile = AppScope.maybeOf(context)?.profile?.profile;
-    return {
-      for (final p in _controller.players)
-        p.color: p.isLocalHuman && p.nickname == null && profile != null
-            ? displayName(s, profile)
-            : s.playerName(p),
-    };
-  }
+  /// Nomes nas bases do tabuleiro, iguais aos dos cartões.
+  Map<PlayerColor, String> _boardNames(BuildContext context) => {
+    for (final p in _controller.players) p.color: playerLabel(context, p),
+  };
 
   Widget _scaffold(BuildContext context) {
     return Scaffold(
@@ -642,7 +635,7 @@ class _PlayerChip extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  s.playerName(player),
+                  playerLabel(context, player),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -1181,7 +1174,7 @@ class _CornerChip extends StatelessWidget {
           : CrossAxisAlignment.start,
       children: [
         Text(
-          s.playerName(player),
+          playerLabel(context, player),
           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         ),
         Text(
@@ -1324,7 +1317,7 @@ class _StartRollOverlayState extends State<_StartRollOverlay>
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                s.playerName(player),
+                playerLabel(context, player),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: win ? FontWeight.w700 : FontWeight.w500,
