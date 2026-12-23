@@ -101,8 +101,8 @@ void main() {
 
   testWidgets('rolar, escolher a peça e ver a máquina jogar', (tester) async {
     usePhone(tester);
-    // Você: 6 (sai sozinha), 6 (escolhe), 2 (anda sozinha). Amarelo: 1.
-    await tester.pumpWidget(gameApp([6, 6, 2, 1], setup: vsOneBot));
+    // Você: 6 (sai sozinha), 6 (escolhe), 2 (anda sozinha). Amarelo: 3.
+    await tester.pumpWidget(gameApp([6, 6, 2, 3], setup: vsOneBot));
     await tester.pump();
 
     await tester.tap(find.text('Rolar dado'));
@@ -116,7 +116,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Rolar dado'));
     await tester.pump();
-    // Vez da máquina (tira 1, não pode sair da base) e volta para você.
+    // Vez da máquina (tira 3, não pode sair da base) e volta para você.
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pumpAndSettle();
     final state = tester.widget<BoardView>(find.byType(BoardView)).state;
@@ -129,8 +129,8 @@ void main() {
 
   testWidgets('com 3 máquinas, cada uma joga na sua vez', (tester) async {
     usePhone(tester);
-    // Todos tiram 1 e ninguém tem peça fora da base: a vez dá a volta.
-    await tester.pumpWidget(gameApp([1]));
+    // Todos tiram 2 e ninguém tem peça fora da base: a vez dá a volta.
+    await tester.pumpWidget(gameApp([2]));
     await tester.pump();
     await tester.tap(find.text('Rolar dado'));
     await tester.pump();
@@ -179,7 +179,7 @@ void main() {
     tester.view.viewPadding = padding;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(gameApp([1]));
+    await tester.pumpWidget(gameApp([2]));
     await tester.pump();
     expect(tester.takeException(), isNull);
 
@@ -207,7 +207,7 @@ void main() {
   ) async {
     usePhone(tester);
     // Você tira 3 (sem peça fora, não move); a máquina pensa em seguida.
-    await tester.pumpWidget(gameApp([3, 1], setup: vsOneBot));
+    await tester.pumpWidget(gameApp([3, 2], setup: vsOneBot));
     await tester.pump();
     expect(find.byType(CircularProgressIndicator), findsNothing);
 

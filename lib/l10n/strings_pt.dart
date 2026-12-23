@@ -143,7 +143,7 @@ class StringsPt extends Strings {
   @override
   List<String> get rules => const [
     'Cada jogador tem 4 peças. Vence quem levar todas ao centro primeiro.',
-    'Uma peça só sai da base com um 6.',
+    'Uma peça só sai da base com 1 ou 6.',
     'Tirar 6 dá direito a jogar de novo. Três 6 seguidos fazem perder a vez.',
     'Parar numa casa com peça adversária manda essa peça de volta para a '
         'base e dá outra jogada.',

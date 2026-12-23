@@ -148,7 +148,7 @@ class StringsEs extends Strings {
   @override
   List<String> get rules => const [
     'Cada jugador tiene 4 fichas. Gana quien lleve todas al centro primero.',
-    'Una ficha solo sale de casa con un 6.',
+    'Una ficha solo sale de casa con un 1 o un 6.',
     'Sacar un 6 da derecho a tirar otra vez. Tres 6 seguidos hacen perder el '
         'turno.',
     'Caer en una casilla con una ficha rival la manda de vuelta a su casa y '

@@ -47,7 +47,7 @@ lib/
 
 Configuráveis em `RuleSet` (`lib/engine/rules.dart`). O padrão é:
 
-- Só sai da base com 6.
+- Só sai da base com 1 ou 6.
 - Tirar 6 dá outra jogada; três 6 seguidos fazem perder a vez sem mover.
 - Cair na casa de um adversário manda as peças dele de volta para a base e dá outra jogada.
 - Casas de saída e casas estrela são seguras (sem captura).
