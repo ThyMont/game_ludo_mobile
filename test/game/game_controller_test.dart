@@ -52,8 +52,8 @@ void main() {
   test('humano rola, escolhe a peça e a vez passa para a máquina', () async {
     final human = HumanPlayer(name: 'Você', color: PlayerColor.red);
     final controller = GameController(
-      // Você: 6 (sai da base), 6 (anda 6), 3 (anda sozinha). Máquina: 1.
-      dice: ScriptedDice([6, 6, 3, 1]),
+      // Você: 6 (sai da base), 6 (anda 6), 3 (anda sozinha). Máquina: 2.
+      dice: ScriptedDice([6, 6, 3, 2]),
       players: [
         human,
         BotPlayer(
@@ -89,8 +89,8 @@ void main() {
     await pumpEventQueue();
     expect(controller.state.pieces[PlayerColor.red]![0], 9);
 
-    // A máquina tira 1, não pode sair da base, e a vez volta para você.
-    expect(controller.history.first.text, 'Máquina tirou 1 e não pôde mover.');
+    // A máquina tira 2, não pode sair da base, e a vez volta para você.
+    expect(controller.history.first.text, 'Máquina tirou 2 e não pôde mover.');
     expect(controller.currentPlayer.color, PlayerColor.red);
     expect(controller.canRoll, isTrue);
 

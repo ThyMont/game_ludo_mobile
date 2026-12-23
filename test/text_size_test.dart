@@ -67,7 +67,12 @@ void main() {
       addTearDown(tester.view.reset);
       calmAnimations(tester);
       await tester.pumpWidget(
-        LudoApp(store: MemoryStore({'ludo.textSize': 'large'})),
+        LudoApp(
+          store: MemoryStore({
+            'ludo.textSize': 'large',
+            'ludo.tutorialSeen': 'true',
+          }),
+        ),
       );
       await tester.pumpAndSettle();
 

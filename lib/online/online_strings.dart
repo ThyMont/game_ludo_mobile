@@ -33,12 +33,15 @@ abstract class OnlineStrings {
   String get reconnecting;
   String get botPlaying;
   String get youAreAway;
+  String get takeBack;
   String get leaveQuestion;
   String get leaveQuickBody;
   String get leavePrivateBody;
   String get leave;
   String get forfeitTitle;
   String get forfeitBody;
+  String get matchLostTitle;
+  String get matchLostBody;
   String get newMatch;
   String errorText(String code);
 }
@@ -116,8 +119,14 @@ class _Pt extends OnlineStrings {
   @override
   String get botPlaying => 'Máquina jogando';
   @override
-  String get youAreAway =>
-      'A máquina está jogando por você. Toque no dado na sua vez para voltar.';
+  String get youAreAway => 'A máquina está jogando por você.';
+  @override
+  String get takeBack => 'Retomar o controle';
+  @override
+  String get matchLostTitle => 'A partida foi encerrada';
+  @override
+  String get matchLostBody =>
+      'Esta partida não existe mais no servidor, então não dá para voltar a ela. Ela não conta como derrota.';
   @override
   String get leaveQuestion => 'Sair da partida?';
   @override
@@ -210,8 +219,14 @@ class _En extends OnlineStrings {
   @override
   String get botPlaying => 'Computer playing';
   @override
-  String get youAreAway =>
-      'The computer is playing for you. Tap the dice on your turn to come back.';
+  String get youAreAway => 'The computer is playing for you.';
+  @override
+  String get takeBack => 'Take back control';
+  @override
+  String get matchLostTitle => 'The match has ended';
+  @override
+  String get matchLostBody =>
+      'This match no longer exists on the server, so you can\'t return to it. It doesn\'t count as a loss.';
   @override
   String get leaveQuestion => 'Leave the match?';
   @override
@@ -304,8 +319,14 @@ class _Es extends OnlineStrings {
   @override
   String get botPlaying => 'Juega la máquina';
   @override
-  String get youAreAway =>
-      'La máquina está jugando por ti. Toca el dado en tu turno para volver.';
+  String get youAreAway => 'La máquina está jugando por ti.';
+  @override
+  String get takeBack => 'Retomar el control';
+  @override
+  String get matchLostTitle => 'La partida se cerró';
+  @override
+  String get matchLostBody =>
+      'Esta partida ya no existe en el servidor y no se puede volver a ella. No cuenta como derrota.';
   @override
   String get leaveQuestion => '¿Salir de la partida?';
   @override
@@ -398,8 +419,14 @@ class _Fr extends OnlineStrings {
   @override
   String get botPlaying => 'La machine joue';
   @override
-  String get youAreAway =>
-      'La machine joue pour vous. Touchez le dé à votre tour pour revenir.';
+  String get youAreAway => 'La machine joue pour vous.';
+  @override
+  String get takeBack => 'Reprendre la main';
+  @override
+  String get matchLostTitle => 'La partie est terminée';
+  @override
+  String get matchLostBody =>
+      'Cette partie n\'existe plus sur le serveur, impossible d\'y revenir. Elle ne compte pas comme une défaite.';
   @override
   String get leaveQuestion => 'Quitter la partie ?';
   @override

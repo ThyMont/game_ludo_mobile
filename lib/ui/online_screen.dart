@@ -34,7 +34,8 @@ class OnlineScreen extends StatefulWidget {
   State<OnlineScreen> createState() => _OnlineScreenState();
 }
 
-class _OnlineScreenState extends State<OnlineScreen> {
+class _OnlineScreenState extends State<OnlineScreen>
+    with WidgetsBindingObserver {
   OnlineClient? _client;
   late KeyValueStore _store;
   bool _inGame = false;
@@ -43,6 +44,18 @@ class _OnlineScreenState extends State<OnlineScreen> {
   final _code = TextEditingController();
 
   OnlineClient get client => _client!;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// Esta tela continua viva por baixo da partida, então vale para as duas.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _client?.checkNow();
+  }
 
   @override
   void didChangeDependencies() {
@@ -94,6 +107,7 @@ class _OnlineScreenState extends State<OnlineScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _client?.removeListener(_onClient);
     if (widget.client == null) _client?.dispose();
     _code.dispose();

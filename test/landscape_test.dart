@@ -16,7 +16,9 @@ void useLandscape(WidgetTester tester) {
 }
 
 Future<void> startGame(WidgetTester tester) async {
-  await tester.pumpWidget(LudoApp(store: MemoryStore()));
+  await tester.pumpWidget(
+    LudoApp(store: MemoryStore({'ludo.tutorialSeen': 'true'})),
+  );
   await tester.tap(find.text('Jogo local'));
   await tester.pumpAndSettle();
   await tester.ensureVisible(find.text('Iniciar partida'));

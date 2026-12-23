@@ -10,6 +10,8 @@ import 'colors.dart';
 import 'flag.dart';
 import 'customize_screen.dart';
 import 'fonts.dart';
+import '../tutorial/tutorial_strings.dart';
+import 'tutorial_screen.dart';
 
 /// Botão de engrenagem que abre as configurações. Fica escondido quando o
 /// app não tem configurações disponíveis (ex.: telas isoladas nos testes).
@@ -161,6 +163,22 @@ class SettingsSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 _SectionTitle(s.about, color: palette.mutedInk),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.help_outline),
+                  title: Text(s.howToPlay),
+                  subtitle: Text(s.tutorial.settingsInfo),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    final navigator = Navigator.of(context);
+                    navigator.pop();
+                    navigator.push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const HowToPlayScreen(),
+                      ),
+                    );
+                  },
+                ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.info_outline),

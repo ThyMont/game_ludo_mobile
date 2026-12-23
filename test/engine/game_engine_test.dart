@@ -60,7 +60,7 @@ void main() {
   });
 
   group('saída da base', () {
-    test('sem 6 e tudo na base: não há movimento e a vez passa', () {
+    test('sem 1 nem 6 e tudo na base: não há movimento e a vez passa', () {
       final result = engine.roll(engine.newGame([red, yellow]), 4);
       expect(result.events.whereType<NoLegalMoves>(), hasLength(1));
       expect(result.state.currentPlayer, yellow);
@@ -74,6 +74,16 @@ void main() {
       expect(moves.every((m) => m.leavesBase && m.to == 0), isTrue);
     });
 
+    test('com 1, a peça sai para a casa 0 e a vez passa', () {
+      final rolled = engine.roll(engine.newGame([red, yellow]), 1).state;
+      expect(engine.legalMoves(rolled), hasLength(4));
+
+      final result = rollAndMove(engine.newGame([red, yellow]), 1, 0);
+      expect(result.state.pieces[red]![0], 0);
+      expect(result.state.currentPlayer, yellow);
+      expect(result.events.whereType<ExtraTurn>(), isEmpty);
+    });
+
     test('tirar 6 e mover dá outra jogada', () {
       final result = rollAndMove(engine.newGame([red, yellow]), 6, 0);
       expect(result.state.pieces[red]![0], 0);
@@ -82,9 +92,9 @@ void main() {
     });
 
     test('a regra de saída é configurável', () {
-      const easy = GameEngine(RuleSet(exitRolls: {1, 6}));
-      final rolled = easy.roll(easy.newGame([red, yellow]), 1).state;
-      expect(easy.legalMoves(rolled), hasLength(4));
+      const onlySix = GameEngine(RuleSet(exitRolls: {6}));
+      final result = onlySix.roll(onlySix.newGame([red, yellow]), 1);
+      expect(result.events.whereType<NoLegalMoves>(), hasLength(1));
     });
   });
 
@@ -101,7 +111,7 @@ void main() {
       expect(result.state.currentPlayer, yellow);
     });
 
-    test('peça na base não anda com valor diferente de 6', () {
+    test('peça na base não anda com valor diferente de 1 e 6', () {
       final rolled = engine
           .roll(
             stateWith({
@@ -327,7 +337,7 @@ void main() {
       final order = <PlayerColor>[];
       for (var i = 0; i < 4; i++) {
         order.add(state.currentPlayer);
-        state = engine.roll(state, 1).state;
+        state = engine.roll(state, 2).state;
       }
       expect(order, [red, green, yellow, red]);
     });

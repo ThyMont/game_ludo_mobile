@@ -107,7 +107,7 @@ void main() {
 
   testWidgets('editar apelido e cor no perfil', (tester) async {
     usePhone(tester);
-    final store = MemoryStore();
+    final store = MemoryStore({'ludo.tutorialSeen': 'true'});
     await tester.pumpWidget(LudoApp(store: store));
     await tester.pumpAndSettle();
     // Apelido automático, como "Peão Veloz 48".

@@ -20,6 +20,22 @@ class FlakyBot extends BotPlayer {
   }
 }
 
+/// Máquina que falha uma vez antes de cada rolagem.
+class AlwaysFlakyBot extends BotPlayer {
+  AlwaysFlakyBot({required super.color})
+    : super(name: 'X', thinkTime: Duration.zero);
+  var turns = 0;
+  var _fail = true;
+  @override
+  Future<void> waitForRoll(GameState state) {
+    final fail = _fail;
+    _fail = !_fail;
+    if (fail) throw StateError('falha simulada');
+    turns++;
+    return super.waitForRoll(state);
+  }
+}
+
 void main() {
   test('o último aviso da vez da pessoa sempre libera o botão', () async {
     final human = HumanPlayer(name: 'Você', color: PlayerColor.red);
@@ -75,6 +91,28 @@ void main() {
 
     expect(errors, hasLength(1));
     expect(controller.history.length, greaterThan(1)); // seguiu jogando
+    controller.dispose();
+  });
+
+  test('erros espalhados pela partida não a param de vez', () async {
+    final previous = FlutterError.onError;
+    FlutterError.onError = (_) {};
+    addTearDown(() => FlutterError.onError = previous);
+
+    final flaky = AlwaysFlakyBot(color: PlayerColor.red);
+    final controller = GameController(
+      dice: ScriptedDice([2, 3, 4, 5, 2, 3, 4, 5, 2, 3, 4, 5, 2, 3, 4, 5]),
+      players: [
+        flaky,
+        BotPlayer(
+          name: 'B',
+          color: PlayerColor.yellow,
+          thinkTime: Duration.zero,
+        ),
+      ],
+    )..start();
+    await pumpEventQueue(times: 200);
+    expect(flaky.turns, greaterThan(4));
     controller.dispose();
   });
 }
