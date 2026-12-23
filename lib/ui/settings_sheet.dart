@@ -183,7 +183,13 @@ class SettingsSheet extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.info_outline),
                   title: Text(s.aboutApp(AppInfo.name)),
-                  subtitle: Text(s.versionRulesCredits(AppInfo.version)),
+                  subtitle: Text(
+                    [
+                      if (AppScope.of(context).version case final version?)
+                        s.versionLabel(version),
+                      s.rulesCredits,
+                    ].join(' · '),
+                  ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () {
                     final navigator = Navigator.of(context);

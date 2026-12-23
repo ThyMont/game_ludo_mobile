@@ -4,6 +4,7 @@ import '../l10n/strings.dart';
 
 import '../app_info.dart';
 import '../engine.dart';
+import 'app_scope.dart';
 import 'colors.dart';
 import 'fonts.dart';
 import 'privacy_screen.dart';
@@ -61,11 +62,13 @@ class AboutScreen extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.headlineMedium,
                         ),
-                        Text(
-                          s.versionPrototype(AppInfo.version),
-                          textAlign: TextAlign.center,
-                          style: muted,
-                        ),
+                        if (AppScope.maybeOf(context)?.version
+                            case final version?)
+                          Text(
+                            s.versionLabel(version),
+                            textAlign: TextAlign.center,
+                            style: muted,
+                          ),
                         const SizedBox(height: 20),
                         Text(
                           s.aboutBlurb,

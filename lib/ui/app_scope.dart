@@ -18,6 +18,7 @@ class AppScope extends InheritedWidget {
     this.profile,
     this.store,
     this.serverProbe,
+    this.version,
     required super.child,
   });
 
@@ -37,6 +38,9 @@ class AppScope extends InheritedWidget {
   /// Confere se o servidor online responde (null: não confere, ex.: testes).
   final Future<bool> Function()? serverProbe;
 
+  /// Versão do pacote instalado (null: não deu para ler, ou testes).
+  final String? version;
+
   static AppScope of(BuildContext context) => maybeOf(context)!;
 
   static AppScope? maybeOf(BuildContext context) =>
@@ -48,5 +52,6 @@ class AppScope extends InheritedWidget {
       saves != oldWidget.saves ||
       sounds != oldWidget.sounds ||
       progress != oldWidget.progress ||
-      profile != oldWidget.profile;
+      profile != oldWidget.profile ||
+      version != oldWidget.version;
 }

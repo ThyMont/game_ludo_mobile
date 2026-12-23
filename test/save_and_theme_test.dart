@@ -85,7 +85,7 @@ void main() {
     tester,
   ) async {
     final store = MemoryStore({'ludo.tutorialSeen': 'true'});
-    await tester.pumpWidget(LudoApp(store: store));
+    await tester.pumpWidget(LudoApp(store: store, version: '1.2.3 (45)'));
     Brightness brightness() =>
         Theme.of(tester.element(find.text('V-Ludo'))).brightness;
     expect(brightness(), Brightness.light); // sistema claro no teste
@@ -130,13 +130,15 @@ void main() {
       isNull,
     );
 
+    expect(find.text('Versão 1.2.3 (45) · Regras e créditos'), findsOneWidget);
+
     // A tela "Sobre" abre a partir das configurações.
     await tester.ensureVisible(find.text('Sobre o V-Ludo'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sobre o V-Ludo'));
     await tester.pumpAndSettle();
     expect(find.text('Como jogar'.toUpperCase()), findsOneWidget);
-    expect(find.text('Versão 0.1.0 (protótipo)'), findsOneWidget);
+    expect(find.text('Versão 1.2.3 (45)'), findsOneWidget);
     await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
     expect(find.text('Jogo local'), findsOneWidget);
