@@ -156,6 +156,7 @@ class GameController extends ChangeNotifier {
           final rolled = engine.roll(_state, value);
           _state = rolled.state;
           _record(rolled.events);
+          _recoveries = 0; // a partida andou: erros antigos não contam mais
 
           if (_state.phase != TurnPhase.awaitingMove) continue;
         }
@@ -181,6 +182,7 @@ class GameController extends ChangeNotifier {
         final moved = engine.applyMove(_state, move);
         _state = moved.state;
         _record(moved.events, roll: value);
+        _recoveries = 0; // a partida andou: erros antigos não contam mais
 
         final wait = moveAnimation?.call(move) ?? Duration.zero;
         if (wait > Duration.zero) {
@@ -212,6 +214,7 @@ class GameController extends ChangeNotifier {
     }
   }
 
+  /// Erros inesperados desde a última vez que a partida andou.
   int _recoveries = 0;
 
   void _record(List<GameEvent> events, {int? roll}) {
