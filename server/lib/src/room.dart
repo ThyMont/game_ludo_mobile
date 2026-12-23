@@ -33,6 +33,7 @@ class RoomTimings {
     this.turnTimeout = const Duration(seconds: 15),
     this.awayAfter = 3,
     this.reconnectGrace = const Duration(seconds: 20),
+    this.lobbyGrace = const Duration(minutes: 5),
   });
 
   /// Pausa antes de cada ação da máquina, para dar para acompanhar.
@@ -50,6 +51,10 @@ class RoomTimings {
   /// Quanto tempo quem caiu tem para voltar antes de a máquina assumir
   /// (sala privada) ou de contar como derrota (partida rápida).
   final Duration reconnectGrace;
+
+  /// Quanto tempo o lugar de quem caiu na sala de espera fica guardado. Dá
+  /// para sair do app, mandar o código aos amigos e voltar.
+  final Duration lobbyGrace;
 }
 
 /// Um lugar na sala: a cor, o apelido e quem está conectado nele.
@@ -74,6 +79,9 @@ class Seat {
 
   /// Quando a conexão caiu, para contar o tempo de volta.
   DateTime? droppedAt;
+
+  /// Na sala de espera, libera o lugar de quem caiu e não voltou.
+  Timer? _expiry;
 
   /// Jogador da máquina que completou a partida rápida.
   bool npc = false;
@@ -149,9 +157,15 @@ class Room {
     _ => PlayerColor.values,
   };
 
-  Seat? get host => seats.firstOrNull;
+  /// Quem pode começar a partida: o primeiro que está conectado. Se quem
+  /// criou a sala cair na espera, passa ao seguinte até ele voltar.
+  Seat? get host =>
+      seats.where((s) => s.connected).firstOrNull ?? seats.firstOrNull;
 
   bool get isFull => seats.length == capacity;
+
+  /// Lotou e todos estão conectados: a partida pode começar sozinha.
+  bool get isReady => isFull && seats.every((s) => s.connected);
 
   /// Ninguém de verdade está conectado (só a máquina, ou ninguém).
   bool get isEmpty =>
@@ -205,6 +219,7 @@ class Room {
     }
     seat.peer = peer;
     seat.droppedAt = null;
+    seat._expiry?.cancel();
     // Voltou: o lugar é dela de novo, mesmo que a máquina já jogasse direto
     // (a conexão pode ter morrido bem antes de o servidor perceber).
     seat.away = false;
@@ -231,14 +246,16 @@ class Room {
     _broadcast(_gameMessage(const [])); // leva o contador novo
   }
 
-  /// A conexão de um lugar caiu. Na espera, o lugar é liberado; durante a
-  /// partida, a máquina assume depois de [RoomTimings.reconnectGrace].
+  /// A conexão de um lugar caiu. Na espera, o lugar fica guardado por
+  /// [RoomTimings.lobbyGrace]; durante a partida, a máquina assume depois de
+  /// [RoomTimings.reconnectGrace].
   void disconnect(Peer peer) {
     final seat = seats.where((s) => s.peer == peer).firstOrNull;
     if (seat == null) return;
     seat.peer = null;
     if (phase == RoomPhase.lobby) {
-      seats.remove(seat);
+      seat.droppedAt = clock.now();
+      seat._expiry = Timer(timings.lobbyGrace, () => _free(seat));
     } else if (phase == RoomPhase.playing) {
       seat.droppedAt = clock.now();
     }
@@ -246,10 +263,23 @@ class Room {
     if (_isCurrent(seat) || isEmpty) _schedule();
   }
 
-  /// A pessoa saiu de propósito (tocou em Sair). Na partida rápida conta
-  /// como derrota na hora; na privada, a máquina assume até ela voltar.
+  /// Libera na sala de espera o lugar de quem saiu ou não voltou a tempo.
+  void _free(Seat seat) {
+    seat._expiry?.cancel();
+    if (phase != RoomPhase.lobby || !seats.remove(seat)) return;
+    _broadcastRoom();
+  }
+
+  /// A pessoa saiu de propósito (tocou em Sair). Na espera, o lugar é
+  /// liberado. Na partida rápida conta como derrota na hora; na privada, a
+  /// máquina assume até ela voltar.
   void leave(Peer peer) {
     final seat = seats.where((s) => s.peer == peer).firstOrNull;
+    if (seat != null && phase == RoomPhase.lobby) {
+      seat.peer = null;
+      _free(seat);
+      return;
+    }
     if (seat != null && phase == RoomPhase.playing && kind == RoomKind.quick) {
       seat.forfeited = true;
     }
@@ -275,6 +305,9 @@ class Room {
     final first = _random.nextInt(order.length);
     final players = [...order.skip(first), ...order.take(first)];
     phase = RoomPhase.playing;
+    for (final seat in seats) {
+      seat._expiry?.cancel();
+    }
     state = engine.newGame(players);
     _schedule();
     _broadcastRoom();
@@ -307,6 +340,9 @@ class Room {
   void dispose() {
     _timer?.cancel();
     _timer = null;
+    for (final seat in seats) {
+      seat._expiry?.cancel();
+    }
   }
 
   Map<String, Object?> toJson() => {

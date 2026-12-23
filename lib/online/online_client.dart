@@ -263,6 +263,10 @@ class OnlineClient extends ChangeNotifier {
   /// Não conseguiu falar com o servidor.
   bool unreachable = false;
 
+  /// Este app é antigo demais para o servidor: só jogando depois de
+  /// atualizar.
+  bool updateRequired = false;
+
   OnlineRoom? room;
 
   /// A cor de quem joga aqui, como aparece nesta tela.
@@ -351,6 +355,7 @@ class OnlineClient extends ChangeNotifier {
       onError: (Object _) => _onClosed(),
       cancelOnError: true,
     );
+    send({'type': 'hello', 'protocol': onlineProtocol});
     _ping(heartbeat);
     final saved = savedSession;
     if (saved != null) {
@@ -428,11 +433,10 @@ class OnlineClient extends ChangeNotifier {
     _forgetRoom();
   }
 
-  /// Esquece a sala (partida terminou e a pessoa voltou para o menu).
+  /// Esquece a sala (a partida acabou para esta pessoa, que voltou para o
+  /// menu). O servidor também precisa saber, senão ele recusa a próxima.
   void finishRoom() {
-    if (room != null && game != null && game!.state.isFinished) {
-      send({'type': 'leave'});
-    }
+    if (room != null) send({'type': 'leave'});
     _forgetRoom();
   }
 
@@ -510,6 +514,15 @@ class OnlineClient extends ChangeNotifier {
         final code = msg['code'] as String?;
         // Servidor antigo, que não conhece `ping` ou `back`.
         if (code == 'bad_message') return;
+        // O pedido para entrar na fila foi recusado.
+        if (code != 'in_queue') queueWaiting = null;
+        if (code == 'update_required') {
+          updateRequired = true;
+          // Com uma partida na tela, ela avisa que acabou.
+          if (game != null) matchLost = true;
+          unawaited(store.remove(_sessionKey));
+          break;
+        }
         final gone = code == 'bad_token' || code == 'no_room';
         if (game != null && (gone || code == 'forfeited')) {
           // Não deu para voltar à partida que está na tela: ela avisa.
@@ -527,8 +540,8 @@ class OnlineClient extends ChangeNotifier {
           _rawRoom = null;
           me = null;
         }
-        // Lugar da sala de espera que se perdeu ao cair: só esquece.
-        error = code == 'bad_token' ? null : code;
+        // Demorou demais para voltar à sala de espera: o lugar foi liberado.
+        error = code == 'bad_token' ? 'seat_lost' : code;
         // Lugar guardado que já não existe: esquece.
         if (code == 'bad_token' ||
             code == 'forfeited' ||

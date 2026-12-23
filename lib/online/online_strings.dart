@@ -43,6 +43,10 @@ abstract class OnlineStrings {
   String get matchLostTitle;
   String get matchLostBody;
   String get newMatch;
+  String get updateTitle;
+  String get updateBody;
+  String get openStore;
+  String get seatAway;
   String errorText(String code);
 }
 
@@ -145,7 +149,17 @@ class _Pt extends OnlineStrings {
   @override
   String get newMatch => 'Nova partida';
   @override
+  String get updateTitle => 'Atualize o V-Ludo para jogar online';
+  @override
+  String get updateBody =>
+      'O modo online mudou, e esta versão do app é antiga demais para ele. O jogo local continua funcionando.';
+  @override
+  String get openStore => 'Abrir a Play Store';
+  @override
+  String get seatAway => 'Fora do app';
+  @override
   String errorText(String code) => switch (code) {
+    'seat_lost' => 'Seu lugar foi liberado porque você ficou muito tempo fora. Entre de novo com o código.',
     'no_room' => 'Sala não encontrada. Confira o código.',
     'room_full' => 'Essa sala já está cheia.',
     'already_started' => 'A partida dessa sala já começou.',
@@ -245,7 +259,17 @@ class _En extends OnlineStrings {
   @override
   String get newMatch => 'New match';
   @override
+  String get updateTitle => 'Update V-Ludo to play online';
+  @override
+  String get updateBody =>
+      'Online mode has changed and this version of the app is too old for it. Local games still work.';
+  @override
+  String get openStore => 'Open Play Store';
+  @override
+  String get seatAway => 'Away from the app';
+  @override
   String errorText(String code) => switch (code) {
+    'seat_lost' => 'Your seat was released because you were away too long. Join again with the code.',
     'no_room' => 'Room not found. Check the code.',
     'room_full' => 'That room is already full.',
     'already_started' => 'That room has already started.',
@@ -345,7 +369,17 @@ class _Es extends OnlineStrings {
   @override
   String get newMatch => 'Nueva partida';
   @override
+  String get updateTitle => 'Actualiza V-Ludo para jugar en línea';
+  @override
+  String get updateBody =>
+      'El modo en línea cambió y esta versión de la app es demasiado antigua. El juego local sigue funcionando.';
+  @override
+  String get openStore => 'Abrir Play Store';
+  @override
+  String get seatAway => 'Fuera de la app';
+  @override
   String errorText(String code) => switch (code) {
+    'seat_lost' => 'Tu lugar quedó libre porque estuviste mucho tiempo fuera. Entra de nuevo con el código.',
     'no_room' => 'Sala no encontrada. Revisa el código.',
     'room_full' => 'Esa sala ya está llena.',
     'already_started' => 'La partida de esa sala ya empezó.',
@@ -445,7 +479,17 @@ class _Fr extends OnlineStrings {
   @override
   String get newMatch => 'Nouvelle partie';
   @override
+  String get updateTitle => 'Mettez V-Ludo à jour pour jouer en ligne';
+  @override
+  String get updateBody =>
+      'Le mode en ligne a changé et cette version de l’application est trop ancienne. Le jeu local fonctionne toujours.';
+  @override
+  String get openStore => 'Ouvrir le Play Store';
+  @override
+  String get seatAway => 'Hors de l’application';
+  @override
   String errorText(String code) => switch (code) {
+    'seat_lost' => 'Votre place a été libérée car vous êtes resté absent trop longtemps. Revenez avec le code.',
     'no_room' => 'Salle introuvable. Vérifiez le code.',
     'room_full' => 'Cette salle est déjà pleine.',
     'already_started' => 'La partie de cette salle a déjà commencé.',

@@ -11,6 +11,8 @@ import 'room.dart';
 ///
 /// Mensagens que o app envia (JSON):
 ///
+/// * `{"type":"hello","protocol":1}`: a versão do app, logo ao conectar. Se
+///   for antiga demais, tudo o que ela pedir vira `update_required`;
 /// * `{"type":"create","name":"Ana","players":4}`: cria sala privada e entra;
 /// * `{"type":"join","code":"K7QX","name":"Bia"}`: entra pelo código;
 /// * `{"type":"quick","name":"Ana"}`: entra na fila da partida rápida, de
@@ -31,6 +33,7 @@ class Lobby {
     this.timings = const RoomTimings(),
     this.queueFill = const Duration(seconds: 15),
     this.botNames = defaultBotNames,
+    this.minProtocol = minOnlineProtocol,
   }) : _random = random ?? Random.secure();
 
   /// Jogadores por partida rápida.
@@ -68,6 +71,9 @@ class Lobby {
   final Duration queueFill;
 
   final List<String> botNames;
+
+  /// A versão mais antiga do app que pode jogar aqui.
+  final int minProtocol;
 
   final Random _random;
 
@@ -225,6 +231,9 @@ class Session {
   String _queuedName = '';
   PlayerColor? _queuedAvatar;
 
+  /// Versão que o app informou; sem informar, é de antes da checagem.
+  int _protocol = 0;
+
   static String _name(Map<String, Object?> msg) => msg['name'] as String? ?? '';
 
   /// Cor do mascote do perfil; inválida ou ausente vira a cor do lugar.
@@ -263,6 +272,9 @@ class Session {
 
   void _handle(Map<String, Object?> msg) {
     switch (msg['type']) {
+      case 'hello':
+        _protocol = msg['protocol'] as int;
+        _requireUpdated();
       case 'create':
         _requireFree();
         final room = _lobby._create(
@@ -330,7 +342,7 @@ class Session {
     final snapshot = room.snapshot();
     if (snapshot != null) {
       _peer.send(snapshot);
-    } else if (autoStart && room.isFull) {
+    } else if (autoStart && room.isReady) {
       room.start(room.host!); // lotou: começa sozinha
     }
   }
@@ -341,7 +353,19 @@ class Session {
     _lobby._touched(room);
   }
 
+  void _requireUpdated() {
+    if (_protocol >= _lobby.minProtocol) return;
+    throw RoomError('update_required', 'Atualize o app para jogar online.');
+  }
+
   void _requireFree() {
+    _requireUpdated();
+    // Já perdeu a partida rápida por ausência: não está mais preso a ela.
+    if (seat?.forfeited ?? false) {
+      final old = room!;
+      old.leave(_peer);
+      _forget(old);
+    }
     if (room != null) throw RoomError('in_room', 'Você já está numa sala.');
     if (_queued) {
       throw RoomError('in_queue', 'Você já está na fila da partida rápida.');
