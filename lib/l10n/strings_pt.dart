@@ -95,8 +95,9 @@ class StringsPt extends Strings {
   @override
   String aboutApp(String name) => 'Sobre o $name';
   @override
-  String versionRulesCredits(String version) =>
-      'Versão $version, regras e créditos';
+  String versionLabel(String version) => 'Versão $version';
+  @override
+  String get rulesCredits => 'Regras e créditos';
   @override
   String get inUse => 'Em uso';
   @override
@@ -152,8 +153,6 @@ class StringsPt extends Strings {
     'Para entrar no centro é preciso tirar o número exato. Chegar lá também '
         'dá outra jogada.',
   ];
-  @override
-  String versionPrototype(String version) => 'Versão $version (protótipo)';
   @override
   String get aboutBlurb =>
       'O clássico jogo de tabuleiro para 2 a 4 jogadores. Jogue contra 1 a 3 '

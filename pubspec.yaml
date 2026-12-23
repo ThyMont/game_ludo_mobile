@@ -11,6 +11,7 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.1.0
+  package_info_plus: ^10.2.2
   shared_preferences: ^2.5.6
   vludo_engine:
     path: packages/vludo_engine
