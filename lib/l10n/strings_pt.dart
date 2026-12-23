@@ -156,7 +156,7 @@ class StringsPt extends Strings {
   @override
   String get aboutBlurb =>
       'O clássico jogo de tabuleiro para 2 a 4 jogadores. Jogue contra 1 a 3 '
-      'máquinas. O modo online está a caminho.';
+      'máquinas ou online com seus amigos.';
   @override
   String get howToPlay => 'Como jogar';
   @override
@@ -361,7 +361,7 @@ class StringsPt extends Strings {
   @override
   String get privacySubtitle => 'Como o V-Ludo cuida dos seus dados';
   @override
-  String get privacyUpdated => 'Atualizada em 22 de dezembro de 2026';
+  String get privacyUpdated => 'Atualizada em 23 de dezembro de 2026';
   @override
   List<(String, String)> privacySections({
     required String app,
@@ -394,7 +394,7 @@ class StringsPt extends Strings {
     ),
     (
       'Crianças',
-      'O jogo pode ser usado por pessoas de todas as idades. Não pedimos idade nem cadastro, e o modo online mostra só o apelido escolhido. Recomendamos não usar o nome verdadeiro como apelido.',
+      'O V-Ludo é para pessoas com 13 anos ou mais. Não pedimos idade nem cadastro, e o modo online mostra só o apelido escolhido. Recomendamos não usar o nome verdadeiro como apelido.',
     ),
     (
       'Como apagar seus dados',
