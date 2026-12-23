@@ -163,7 +163,7 @@ class StringsEs extends Strings {
   @override
   String get aboutBlurb =>
       'El clásico juego de mesa para 2 a 4 jugadores. Juega contra 1 a 3 '
-      'rivales de la máquina. El modo en línea está en camino.';
+      'rivales de la máquina o en línea con tus amigos.';
   @override
   String get howToPlay => 'Cómo jugar';
   @override
@@ -366,7 +366,7 @@ class StringsEs extends Strings {
   @override
   String get privacySubtitle => 'Cómo V-Ludo cuida tus datos';
   @override
-  String get privacyUpdated => 'Actualizada el 22 de diciembre de 2026';
+  String get privacyUpdated => 'Actualizada el 23 de diciembre de 2026';
   @override
   List<(String, String)> privacySections({
     required String app,
@@ -399,7 +399,7 @@ class StringsEs extends Strings {
     ),
     (
       'Niños',
-      'El juego puede usarlo gente de todas las edades. No pedimos edad ni registro, y el modo en línea muestra solo el apodo elegido. Recomendamos no usar el nombre real como apodo.',
+      'V-Ludo es para personas de 13 años o más. No pedimos edad ni registro, y el modo en línea muestra solo el apodo elegido. Recomendamos no usar el nombre real como apodo.',
     ),
     (
       'Cómo borrar tus datos',

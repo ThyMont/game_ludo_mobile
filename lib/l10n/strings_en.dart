@@ -155,7 +155,7 @@ class StringsEn extends Strings {
   @override
   String get aboutBlurb =>
       'The classic board game for 2 to 4 players. Play against 1 to 3 '
-      'computer opponents. Online mode is on the way.';
+      'computer opponents or online with your friends.';
   @override
   String get howToPlay => 'How to play';
   @override
@@ -363,7 +363,7 @@ class StringsEn extends Strings {
   @override
   String get privacySubtitle => 'How V-Ludo handles your data';
   @override
-  String get privacyUpdated => 'Last updated December 22, 2026';
+  String get privacyUpdated => 'Last updated December 23, 2026';
   @override
   List<(String, String)> privacySections({
     required String app,
@@ -396,7 +396,7 @@ class StringsEn extends Strings {
     ),
     (
       'Children',
-      'The game can be played by people of all ages. We do not ask for age or sign-up, and online mode shows only the chosen nickname. We recommend not using your real name as a nickname.',
+      'V-Ludo is meant for people aged 13 and over. We do not ask for age or sign-up, and online mode shows only the chosen nickname. We recommend not using your real name as a nickname.',
     ),
     (
       'How to delete your data',
