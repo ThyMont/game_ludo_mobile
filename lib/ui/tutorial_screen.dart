@@ -5,9 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../engine.dart';
 import '../l10n/strings.dart';
-import '../tutorial/lessons_pt.dart';
+import '../tutorial/lessons.dart';
 import '../tutorial/tutorial_controller.dart';
 import '../tutorial/tutorial_lesson.dart';
+import '../tutorial/tutorial_strings.dart';
 import 'app_scope.dart';
 import 'board_geometry.dart';
 import 'board_view.dart';
@@ -28,7 +29,8 @@ Future<void> offerTutorial(BuildContext context) async {
   final store = scope.store;
   if (store == null || store.read(tutorialSeenKey) == 'true') return;
   unawaited(Future.sync(() => store.write(tutorialSeenKey, 'true')));
-  if ((scope.progress?.progress.games ?? 0) > 0) return;
+  final played = (scope.progress?.progress.games ?? 0) > 0;
+  if (played || scope.saves.load() != null) return;
   final learn = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -37,7 +39,7 @@ Future<void> offerTutorial(BuildContext context) async {
   );
   if (learn != true || !context.mounted) return;
   await Navigator.of(context)
-      .push(MaterialPageRoute<void>(builder: (_) => const TutorialScreen()));
+      .push(MaterialPageRoute<bool>(builder: (_) => const TutorialScreen()));
 }
 
 class _InviteSheet extends StatelessWidget {
@@ -57,8 +59,8 @@ class _InviteSheet extends StatelessWidget {
               children: [
                 const Center(child: GameMascot(size: 104)),
                 const SizedBox(height: 12),
-                const Text(
-                  'É a sua primeira partida?',
+                Text(
+                  context.s.tutorial.inviteTitle,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: AppFonts.title,
@@ -68,7 +70,7 @@ class _InviteSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Aprenda as regras jogando, em uns 2 minutos.',
+                  context.s.tutorial.inviteBody,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 16,
@@ -80,7 +82,7 @@ class _InviteSheet extends StatelessWidget {
                   height: 52,
                   child: FilledButton(
                     onPressed: () => Navigator.of(context).pop(true),
-                    child: const Text('Aprender a jogar'),
+                    child: Text(context.s.tutorial.learn),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -88,7 +90,7 @@ class _InviteSheet extends StatelessWidget {
                   height: 48,
                   child: TextButton(
                     onPressed: () => Navigator.of(context).pop(false),
-                    child: const Text('Já sei jogar'),
+                    child: Text(context.s.tutorial.alreadyKnow),
                   ),
                 ),
               ],
@@ -108,11 +110,18 @@ class HowToPlayScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final you = _yourColor(context);
-    void open(int lesson, {bool single = false}) => Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => TutorialScreen(lesson: lesson, single: single),
-      ),
-    );
+    Future<void> open(int lesson, {bool single = false}) async {
+      final navigator = Navigator.of(context);
+      final completed = await navigator.push(
+        MaterialPageRoute<bool>(
+          builder: (_) => TutorialScreen(lesson: lesson, single: single),
+        ),
+      );
+      // Terminou e quer jogar: volta para onde estava antes desta tela (o
+      // início ou, pelas configurações, a partida em andamento).
+      if (completed == true && context.mounted) navigator.pop();
+    }
+
     return Scaffold(
       body: StyleBackdrop(
         child: SafeArea(
@@ -157,7 +166,9 @@ class HowToPlayScreen extends StatelessWidget {
                             clipBehavior: Clip.antiAlias,
                             child: Column(
                               children: [
-                                for (final (i, l) in lessonsPt.indexed) ...[
+                                for (final (i, l) in tutorialLessons(
+                                  context.s.tutorial,
+                                ).indexed) ...[
                                   if (i > 0)
                                     Divider(
                                       height: 1,
@@ -195,7 +206,7 @@ class HowToPlayScreen extends StatelessWidget {
                             height: 52,
                             child: FilledButton(
                               onPressed: () => open(0),
-                              child: const Text('Fazer o tutorial completo'),
+                              child: Text(context.s.tutorial.fullTutorial),
                             ),
                           ),
                         ],
@@ -261,7 +272,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _controller ??= TutorialController(
-      lessons: lessonsPt,
+      lessons: tutorialLessons(context.s.tutorial),
       you: _yourColor(context),
       lesson: widget.lesson,
     );
@@ -319,11 +330,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                 ),
                 Expanded(
                   child: _finished
-                      ? _Finish(
-                          onPlay: () =>
-                              Navigator.of(context)
-                                  .popUntil((route) => route.isFirst),
-                        )
+                      ? _Finish(onPlay: () => Navigator.of(context).pop(true))
                       : _lesson(context, c),
                 ),
               ],
@@ -339,10 +346,10 @@ class _TutorialScreenState extends State<TutorialScreen> {
     final controls = _Controls(
       controller: c,
       doneLabel: widget.single
-          ? 'Entendi'
+          ? context.s.tutorial.gotIt
           : c.isLast
-          ? 'Concluir'
-          : 'Próxima regra',
+          ? context.s.tutorial.finish
+          : context.s.tutorial.nextRule,
       onDone: _forward,
     );
     return LayoutBuilder(
@@ -381,7 +388,17 @@ class _TutorialScreenState extends State<TutorialScreen> {
             children: [
               SizedBox(
                 height: 128 * scale,
-                child: Center(child: _Words(controller: c)),
+                child: Center(
+                  // Frase longa com letra grande encolhe um pouco em vez de
+                  // passar por cima do tabuleiro.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: SizedBox(
+                      width: math.min(box.maxWidth - 36, 460),
+                      child: _Words(controller: c),
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(height: 8),
               Expanded(
@@ -433,8 +450,8 @@ class _TopBar extends StatelessWidget {
                   ? const SizedBox()
                   : Semantics(
                       label: current == null
-                          ? 'Tutorial concluído'
-                          : 'Regra ${current! + 1} de $count',
+                          ? context.s.tutorial.completed
+                          : context.s.tutorial.ruleOf(current! + 1, count),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -465,7 +482,7 @@ class _TopBar extends StatelessWidget {
                   ? null
                   : TextButton(
                       onPressed: onSkip,
-                      child: const Text('Pular', maxLines: 1),
+                      child: Text(context.s.tutorial.skip, maxLines: 1),
                     ),
             ),
           ],
@@ -665,7 +682,7 @@ class _Controls extends StatelessWidget {
         : c.selectableMoves.isNotEmpty
         ? context.s.choosePiece
         : c.step is WalkRoute
-        ? 'Veja o caminho'
+        ? context.s.tutorial.watchRoute
         : context.s.wait;
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 460),
@@ -785,8 +802,8 @@ class _Finish extends StatelessWidget {
             children: [
               const Center(child: GameMascot(size: 150)),
               const SizedBox(height: 16),
-              const Text(
-                'Pronto para jogar!',
+              Text(
+                context.s.tutorial.ready,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: AppFonts.title,
@@ -795,15 +812,14 @@ class _Finish extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 10),
-              const Text(
-                'No começo da partida, todos rolam o dado: quem tirar mais '
-                'começa.',
+              Text(
+                context.s.tutorial.whoStarts,
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 17, height: 1.35),
               ),
               const SizedBox(height: 10),
               Text(
-                'Para rever uma regra, toque no ? da tela inicial.',
+                context.s.tutorial.reviewHint,
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 15, color: context.palette.mutedInk),
               ),
@@ -812,7 +828,7 @@ class _Finish extends StatelessWidget {
                 height: 56,
                 child: FilledButton(
                   onPressed: onPlay,
-                  child: const Text('Vamos jogar'),
+                  child: Text(context.s.tutorial.letsPlay),
                 ),
               ),
             ],

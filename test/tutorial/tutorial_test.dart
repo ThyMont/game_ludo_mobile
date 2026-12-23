@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ludo/engine.dart';
-import 'package:ludo/tutorial/lessons_pt.dart';
+import 'package:ludo/tutorial/lessons.dart';
 import 'package:ludo/tutorial/tutorial_controller.dart';
 import 'package:ludo/tutorial/tutorial_lesson.dart';
+import 'package:ludo/tutorial/tutorial_strings.dart';
+import 'package:ludo/l10n/strings.dart';
 
 /// Joga a lição [lesson] até o fim, sempre com a jogada pedida.
 Future<TutorialController> play(
@@ -11,7 +13,11 @@ Future<TutorialController> play(
   PlayerColor you, {
   void Function(TutorialController c)? each,
 }) async {
-  final c = TutorialController(lessons: lessonsPt, you: you, lesson: lesson);
+  final c = TutorialController(
+    lessons: tutorialLessons(AppLanguage.pt.strings.tutorial),
+    you: you,
+    lesson: lesson,
+  );
   addTearDown(c.dispose);
   for (var i = 0; i < 400 && !c.isDone; i++) {
     if (c.canRoll) {
@@ -100,7 +106,7 @@ void main() {
 
   testWidgets('jogada fora da lição explica e volta', (tester) async {
     final c = TutorialController(
-      lessons: lessonsPt,
+      lessons: tutorialLessons(AppLanguage.pt.strings.tutorial),
       you: PlayerColor.red,
       lesson: 3,
     );

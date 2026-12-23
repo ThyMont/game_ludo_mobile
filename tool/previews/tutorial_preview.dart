@@ -4,14 +4,18 @@ library;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'audio/platform_sound_player.dart';
-import 'main.dart';
-import 'storage/key_value_store.dart';
+
+import 'package:ludo/audio/platform_sound_player.dart';
+import 'package:ludo/main.dart';
+import 'package:ludo/storage/key_value_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([]);
-  final store = MemoryStore();
-  await store.write('ludo.language', 'pt');
+  // ?boardStyle=wood&language=fr&themeMode=dark&textSize=large
+  final store = MemoryStore({
+    'ludo.language': 'pt',
+    for (final e in Uri.base.queryParameters.entries) 'ludo.${e.key}': e.value,
+  });
   runApp(LudoApp(store: store, soundPlayer: createPlatformSoundPlayer()));
 }
