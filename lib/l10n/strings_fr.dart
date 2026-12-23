@@ -143,7 +143,7 @@ class StringsFr extends Strings {
   @override
   List<String> get rules => const [
     'Chaque joueur a 4 pions. Le premier à les amener tous au centre gagne.',
-    'Un pion ne sort de sa base qu’avec un 6.',
+    'Un pion ne sort de sa base qu’avec un 1 ou un 6.',
     'Faire un 6 permet de rejouer. Trois 6 de suite font perdre le tour.',
     'S’arrêter sur une case avec un pion adverse le renvoie à sa base et '
         'donne un coup de plus.',

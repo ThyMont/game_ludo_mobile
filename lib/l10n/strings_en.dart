@@ -142,7 +142,7 @@ class StringsEn extends Strings {
   List<String> get rules => const [
     'Each player has 4 pieces. The first to bring all of them to the center '
         'wins.',
-    'A piece only leaves its base with a 6.',
+    'A piece only leaves its base with a 1 or a 6.',
     'Rolling a 6 gives you another turn. Three 6s in a row lose the turn.',
     'Landing on an opponent sends that piece back to its base and gives you '
         'another turn.',

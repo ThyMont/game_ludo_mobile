@@ -1,10 +1,10 @@
 /// Regras configuráveis da partida.
 ///
-/// O padrão segue o ludo clássico. Cada opção pode ser trocada para testar
-/// variações sem mexer no motor.
+/// O padrão segue o ludo clássico, com saída da base também no 1. Cada opção
+/// pode ser trocada para testar variações sem mexer no motor.
 class RuleSet {
   const RuleSet({
-    this.exitRolls = const {6},
+    this.exitRolls = const {1, 6},
     this.extraTurnOnSix = true,
     this.maxConsecutiveSixes = 3,
     this.extraTurnOnCapture = true,
@@ -15,6 +15,8 @@ class RuleSet {
   });
 
   /// Valores do dado que tiram uma peça da base.
+  ///
+  /// O 1 só tira a peça: a jogada extra continua sendo do 6.
   final Set<int> exitRolls;
 
   /// Tirar 6 dá direito a jogar de novo.
