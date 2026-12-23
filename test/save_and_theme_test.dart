@@ -48,7 +48,7 @@ void main() {
     tester,
   ) async {
     usePhone(tester);
-    final store = MemoryStore();
+    final store = MemoryStore({'ludo.tutorialSeen': 'true'});
     await tester.pumpWidget(LudoApp(store: store));
     expect(find.text('Continuar partida'), findsNothing);
 
@@ -84,7 +84,7 @@ void main() {
   testWidgets('configurações trocam o tema e lembram a escolha', (
     tester,
   ) async {
-    final store = MemoryStore();
+    final store = MemoryStore({'ludo.tutorialSeen': 'true'});
     await tester.pumpWidget(LudoApp(store: store));
     Brightness brightness() =>
         Theme.of(tester.element(find.text('V-Ludo'))).brightness;
@@ -152,7 +152,9 @@ void main() {
     tester,
   ) async {
     usePhone(tester);
-    await tester.pumpWidget(LudoApp(store: MemoryStore()));
+    await tester.pumpWidget(
+      LudoApp(store: MemoryStore({'ludo.tutorialSeen': 'true'})),
+    );
     await tester.tap(find.text('Jogo local'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Iniciar partida'));

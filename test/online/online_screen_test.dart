@@ -38,6 +38,7 @@ void main() {
     ))!;
     addTearDown(() => server.close(force: true));
     final store = MemoryStore({
+      'ludo.tutorialSeen': 'true',
       'ludo.online.server': 'ws://127.0.0.1:${server.port}/ws',
     });
 
@@ -110,6 +111,7 @@ void main() {
     tester,
   ) async {
     final store = MemoryStore({
+      'ludo.tutorialSeen': 'true',
       'ludo.online.server': 'ws://127.0.0.1:9/ws',
       'ludo.online.named': '1',
     });

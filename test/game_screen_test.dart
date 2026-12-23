@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ludo/engine.dart';
 import 'package:ludo/game/game_setup.dart';
 import 'package:ludo/main.dart';
+import 'package:ludo/storage/key_value_store.dart';
 import 'package:ludo/ui/board_view.dart';
 import 'package:ludo/ui/dice_view.dart';
 import 'package:ludo/ui/game_screen.dart';
@@ -51,7 +52,9 @@ void main() {
     tester,
   ) async {
     usePhone(tester);
-    await tester.pumpWidget(const LudoApp());
+    await tester.pumpWidget(
+      LudoApp(store: MemoryStore({'ludo.tutorialSeen': 'true'})),
+    );
     await tester.tap(find.text('Jogo local'));
     await tester.pumpAndSettle();
     expect(find.text('Nova partida'), findsOneWidget);
