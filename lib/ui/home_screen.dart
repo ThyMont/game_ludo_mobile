@@ -21,6 +21,7 @@ import '../progress/progress.dart';
 import 'colors.dart';
 import 'customize_screen.dart';
 import 'style/style_backdrop.dart';
+import 'tutorial_screen.dart';
 
 /// Tela inicial: escolha do modo de jogo.
 ///
@@ -62,6 +63,19 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
               const Positioned(top: 4, right: 4, child: SettingsButton()),
+              Positioned(
+                top: 4,
+                left: 4,
+                child: IconButton(
+                  tooltip: context.s.howToPlay,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const HowToPlayScreen(),
+                    ),
+                  ),
+                  icon: const Icon(Icons.help_outline),
+                ),
+              ),
             ],
           ),
         ),
@@ -120,6 +134,8 @@ class _MenuDeModosState extends State<_MenuDeModos> {
   }
 
   Future<void> _openLocal(LocalGameSetup initial) async {
+    await offerTutorial(context);
+    if (!mounted) return;
     final setup = await showLocalSetupSheet(context, initial: initial);
     if (setup == null || !mounted) return;
     setState(() => _setup = setup);
@@ -128,6 +144,8 @@ class _MenuDeModosState extends State<_MenuDeModos> {
   }
 
   Future<void> _openOnline() async {
+    await offerTutorial(context);
+    if (!mounted) return;
     await Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const OnlineScreen()));
     if (mounted) setState(() {});
