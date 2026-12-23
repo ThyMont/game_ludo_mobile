@@ -97,7 +97,8 @@ abstract class Strings {
   String get languageAuto;
   String get about;
   String aboutApp(String name);
-  String versionRulesCredits(String version);
+  String versionLabel(String version);
+  String get rulesCredits;
   String get inUse;
   String get comingSoon;
 
@@ -120,7 +121,6 @@ abstract class Strings {
 
   // Sobre
   List<String> get rules;
-  String versionPrototype(String version);
   String get aboutBlurb;
   String get howToPlay;
   String get credits;

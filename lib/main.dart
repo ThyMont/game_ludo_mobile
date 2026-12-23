@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_info.dart';
+import 'app_version.dart';
 import 'audio/music.dart';
 import 'audio/platform_sound_player.dart';
 import 'audio/sound_effects.dart';
@@ -34,10 +35,12 @@ Future<void> main() async {
     DeviceOrientation.landscapeLeft,
     DeviceOrientation.landscapeRight,
   ]);
+  final (store, version) = await (_openStore(), readAppVersion()).wait;
   // Os sons do estilo escolhido carregam enquanto a abertura aparece.
   runApp(
     LudoApp(
-      store: await _openStore(),
+      store: store,
+      version: version,
       soundPlayer: createPlatformSoundPlayer(),
       musicPlayer: createPlatformMusicPlayer(),
       showSplash: true,
@@ -64,8 +67,12 @@ class LudoApp extends StatefulWidget {
     this.musicPlayer,
     this.showSplash = false,
     this.serverProbe,
+    this.version,
     this.phase = AppInfo.phase,
   });
+
+  /// Versão do pacote instalado. Sem ela, as telas não mostram a versão.
+  final String? version;
 
   /// Beta ou lançamento (os testes conferem os dois).
   final ReleasePhase phase;
@@ -169,6 +176,7 @@ class _LudoAppState extends State<LudoApp> {
       profile: _profile,
       store: _store,
       serverProbe: _serverProbe,
+      version: widget.version,
       child: ListenableBuilder(
         listenable: _settings,
         builder: (context, _) => MaterialApp(

@@ -8,4 +8,5 @@ export 'src/event_codec.dart';
 export 'src/game_engine.dart';
 export 'src/game_state.dart';
 export 'src/move.dart';
+export 'src/online_protocol.dart';
 export 'src/rules.dart';

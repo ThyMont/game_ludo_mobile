@@ -11,9 +11,12 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.1.0
+  package_info_plus: ^10.2.2
   shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
   vludo_engine:
     path: packages/vludo_engine
+  wakelock_plus: ^1.8.2
   web: ^1.1.2
   web_socket_channel: ^3.0.3
 

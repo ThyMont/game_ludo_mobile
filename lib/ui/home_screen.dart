@@ -251,6 +251,14 @@ class _MenuDeModosState extends State<_MenuDeModos> {
             ],
           ),
         ],
+        if (AppScope.of(context).version case final version?) ...[
+          const SizedBox(height: 12),
+          Text(
+            context.s.versionLabel(version),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: context.palette.mutedInk),
+          ),
+        ],
       ],
     );
   }

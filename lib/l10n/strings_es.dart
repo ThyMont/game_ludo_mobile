@@ -100,8 +100,9 @@ class StringsEs extends Strings {
   @override
   String aboutApp(String name) => 'Acerca de $name';
   @override
-  String versionRulesCredits(String version) =>
-      'Versión $version, reglas y créditos';
+  String versionLabel(String version) => 'Versión $version';
+  @override
+  String get rulesCredits => 'Reglas y créditos';
   @override
   String get inUse => 'En uso';
   @override
@@ -159,8 +160,6 @@ class StringsEs extends Strings {
     'Para entrar al centro hay que sacar el número exacto. Llegar también da '
         'otra tirada.',
   ];
-  @override
-  String versionPrototype(String version) => 'Versión $version (prototipo)';
   @override
   String get aboutBlurb =>
       'El clásico juego de mesa para 2 a 4 jugadores. Juega contra 1 a 3 '

@@ -10,14 +10,17 @@ enum ReleasePhase {
 
 /// Dados do app mostrados na tela "Sobre".
 ///
-/// Manter a versão igual à do pubspec.yaml.
+/// A versão não fica aqui: vem do pacote instalado (app_version.dart).
 abstract final class AppInfo {
   static const name = 'V-Ludo';
 
   /// Fase atual. No lançamento, trocar para [ReleasePhase.launch].
   static const phase = ReleasePhase.beta;
 
-  static const version = '0.1.0';
+  /// Página do app na Play Store. O pacote é o da versão dos jogadores.
+  static const storeUrl =
+      'https://play.google.com/store/apps/details?id=com.thymont.ludo';
+
   static const author = 'Thyago Monteiro';
   static const year = 2026;
 
