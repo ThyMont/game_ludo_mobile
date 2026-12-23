@@ -1,0 +1,6 @@
+# Copie para android/key.properties (que não vai para o git) e preencha.
+# A chave fica fora do projeto. Use barras normais no caminho.
+storeFile=C:/Users/papot/vludo-chave/upload-keystore.jks
+storePassword=SENHA_AQUI
+keyAlias=upload
+keyPassword=SENHA_AQUI

@@ -15,6 +15,16 @@ val localProperties = Properties().apply {
 val admobAppId: String = localProperties.getProperty("admob.appId")
     ?: "ca-app-pub-3940256099942544~3347511713"
 
+// Chave de envio da Play Store: o caminho e a senha ficam no
+// android/key.properties, que não vai para o git (modelo em
+// android/key.properties.example). Sem ele, o release usa a chave de debug,
+// que a Play recusa. Veja docs/assinatura.md.
+val keyProperties = Properties().apply {
+    val file = rootProject.file("key.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val hasUploadKey = keyProperties.getProperty("storeFile") != null
+
 android {
     namespace = "com.thymont.ludo"
     compileSdk = flutter.compileSdkVersion
@@ -58,11 +68,22 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasUploadKey) {
+            create("upload") {
+                storeFile = file(keyProperties.getProperty("storeFile"))
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(
+                if (hasUploadKey) "upload" else "debug"
+            )
         }
     }
 }
