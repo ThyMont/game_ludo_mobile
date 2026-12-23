@@ -17,6 +17,10 @@ abstract final class AppInfo {
   /// Fase atual. No lançamento, trocar para [ReleasePhase.launch].
   static const phase = ReleasePhase.beta;
 
+  /// Página do app na Play Store. O pacote é o da versão dos jogadores.
+  static const storeUrl =
+      'https://play.google.com/store/apps/details?id=com.thymont.ludo';
+
   static const author = 'Thyago Monteiro';
   static const year = 2026;
 

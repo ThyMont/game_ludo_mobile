@@ -20,6 +20,7 @@ import 'board_view.dart';
 import 'colors.dart';
 import 'dice_view.dart';
 import 'end_screen.dart';
+import 'keep_awake.dart';
 import 'local_setup_sheet.dart' show seatIcon;
 import 'settings_sheet.dart';
 import 'style/style_backdrop.dart';
@@ -370,7 +371,12 @@ class _GameScreenState extends State<GameScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) unawaited(_resign());
       },
-      child: _scaffold(context),
+      child: ListenableBuilder(
+        listenable: _controller,
+        builder: (context, child) =>
+            KeepAwake(enabled: !_controller.state.isFinished, child: child!),
+        child: _scaffold(context),
+      ),
     );
   }
 

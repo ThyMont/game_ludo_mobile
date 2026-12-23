@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../app_info.dart';
 import '../engine.dart';
 import '../l10n/nicknames.dart';
 import '../l10n/strings.dart';
@@ -16,6 +19,7 @@ import 'app_scope.dart';
 import 'colors.dart';
 import 'fonts.dart';
 import 'game_screen.dart';
+import 'keep_awake.dart';
 import 'profile_widgets.dart';
 import 'style/style_backdrop.dart';
 import 'style/style_colors.dart';
@@ -225,7 +229,15 @@ class _OnlineScreenState extends State<OnlineScreen>
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 420),
-                      child: _body(context),
+                      child: KeepAwake(
+                        // Esperando gente na sala ou na fila. A partida
+                        // cuida da própria tela.
+                        enabled:
+                            !_inGame &&
+                            (client.queueWaiting != null ||
+                                (client.room?.waiting ?? false)),
+                        child: _body(context),
+                      ),
                     ),
                   ),
                 ),
@@ -240,6 +252,7 @@ class _OnlineScreenState extends State<OnlineScreen>
   Widget _body(BuildContext context) {
     final o = context.s.online;
     final room = client.room;
+    if (client.updateRequired && !_inGame) return _update(context);
     if (client.status != OnlineStatus.online && room == null) {
       return client.unreachable ? _unreachable(context) : _busy(o.connecting);
     }
@@ -276,6 +289,57 @@ class _OnlineScreenState extends State<OnlineScreen>
         ),
       ],
     );
+  }
+
+  /// O servidor não aceita mais esta versão do app.
+  Widget _update(BuildContext context) {
+    final o = context.s.online;
+    final palette = context.palette;
+    // Só a versão dos jogadores está na loja (a web e a de testes, não).
+    final inStore =
+        !kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.android &&
+        appFlavor != 'dev';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 60),
+        Icon(Icons.system_update, size: 48, color: palette.mutedInk),
+        const SizedBox(height: 14),
+        Text(
+          o.updateTitle,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          o.updateBody,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: palette.mutedInk),
+        ),
+        if (inStore) ...[
+          const SizedBox(height: 24),
+          SizedBox(
+            height: 52,
+            child: FilledButton(
+              onPressed: () => unawaited(_openStore()),
+              child: Text(o.openStore),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Future<void> _openStore() async {
+    try {
+      await launchUrl(
+        Uri.parse(AppInfo.storeUrl),
+        mode: LaunchMode.externalApplication,
+      );
+    } on Object {
+      // Sem loja nem navegador: o aviso na tela já diz o que fazer.
+    }
   }
 
   Widget _card(BuildContext context, List<Widget> children) {
@@ -523,6 +587,16 @@ class _OnlineScreenState extends State<OnlineScreen>
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
+                  if (!seat.connected)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: Icon(
+                        Icons.cloud_off,
+                        size: 18,
+                        color: palette.mutedInk,
+                        semanticLabel: o.seatAway,
+                      ),
+                    ),
                   if (seat.color == room.host)
                     Icon(Icons.star, size: 18, color: palette.mutedInk),
                 ],

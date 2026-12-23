@@ -2,6 +2,9 @@
 ///
 /// O padrão segue o ludo clássico, com saída da base também no 1. Cada opção
 /// pode ser trocada para testar variações sem mexer no motor.
+///
+/// Ao mudar uma regra do padrão, veja `online_protocol.dart`: um app antigo
+/// se perderia nas partidas online.
 class RuleSet {
   const RuleSet({
     this.exitRolls = const {1, 6},
