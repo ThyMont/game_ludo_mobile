@@ -111,8 +111,9 @@ class _GameScreenState extends State<GameScreen> {
   /// A cor de quem joga neste aparelho.
   late final PlayerColor? _you = widget.online?.me ?? _setup.you;
 
-  /// Já avisou que a partida rápida contou como derrota.
-  bool _forfeitShown = false;
+  /// Já avisou que não dá para seguir nesta partida online (contou como
+  /// derrota ou a sala não existe mais).
+  bool _endNoticeShown = false;
 
   /// Disputa de quem começa, mostrada antes de uma partida nova.
   StartRoll? _startRoll;
@@ -232,22 +233,26 @@ class _GameScreenState extends State<GameScreen> {
 
   void _onClient() {
     final client = widget.online!.client;
-    if (client.forfeited && !_forfeitShown && mounted) {
-      _forfeitShown = true;
+    if (_endNoticeShown || !mounted) return;
+    final o = context.s.online;
+    if (client.forfeited) {
+      _endNoticeShown = true;
       _controller.removeListener(_onChange);
       _recordMatch(resigned: true);
-      unawaited(_showForfeit());
+      unawaited(_showEndNotice(o.forfeitTitle, o.forfeitBody));
+    } else if (client.matchLost && !_controller.state.isFinished) {
+      _endNoticeShown = true;
+      unawaited(_showEndNotice(o.matchLostTitle, o.matchLostBody));
     }
   }
 
-  Future<void> _showForfeit() async {
-    final o = context.s.online;
+  Future<void> _showEndNotice(String title, String body) async {
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        title: Text(o.forfeitTitle),
-        content: Text(o.forfeitBody),
+        title: Text(title),
+        content: Text(body),
         actions: [
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
@@ -431,7 +436,10 @@ class _GameScreenState extends State<GameScreen> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        _DiceRow(controller: _controller),
+                        _DiceRow(
+                          controller: _controller,
+                          online: widget.online,
+                        ),
                       ],
                     ),
                   ),
@@ -838,9 +846,14 @@ class _TurnCountdownState extends State<TurnCountdown> {
 }
 
 class _DiceRow extends StatelessWidget {
-  const _DiceRow({required this.controller, this.vertical = false});
+  const _DiceRow({
+    required this.controller,
+    this.online,
+    this.vertical = false,
+  });
 
   final GameController controller;
+  final OnlineMatch? online;
 
   /// Dado em cima do botão (paisagem), em vez de lado a lado.
   final bool vertical;
@@ -917,20 +930,54 @@ class _DiceRow extends StatelessWidget {
             : Text(label),
       ),
     );
+    final action = !finished && (online?.canTakeBack ?? false)
+        ? _TakeBackButton(match: online!, height: vertical ? 48 : 56)
+        : button;
     if (vertical) {
       return Column(
         mainAxisSize: MainAxisSize.min,
-        children: [dice, const SizedBox(height: 14), button],
+        children: [dice, const SizedBox(height: 14), action],
       );
     }
     return Row(
       children: [
         dice,
         const SizedBox(width: 16),
-        Expanded(child: button),
+        Expanded(child: action),
       ],
     );
   }
+}
+
+/// No lugar do botão do dado enquanto a máquina joga por quem está aqui:
+/// um toque, em qualquer vez, devolve o controle.
+class _TakeBackButton extends StatelessWidget {
+  const _TakeBackButton({required this.match, required this.height});
+
+  final OnlineMatch match;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: height,
+    child: FilledButton(
+      onPressed: match.client.takeBack,
+      style: FilledButton.styleFrom(
+        backgroundColor: context.playerColor(match.me),
+        foregroundColor: context.onPlayerColor(match.me),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        textStyle: const TextStyle(
+          fontFamily: AppFonts.title,
+          fontSize: 17,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(context.s.online.takeBack),
+      ),
+    ),
+  );
 }
 
 /// Paisagem: tabuleiro inclinado no centro, cada jogador no canto da sua
@@ -1078,7 +1125,11 @@ class _LandscapeLayout extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: SizedBox(
               width: _side - 16,
-              child: _DiceRow(controller: controller, vertical: true),
+              child: _DiceRow(
+                controller: controller,
+                online: online,
+                vertical: true,
+              ),
             ),
           ),
         ],

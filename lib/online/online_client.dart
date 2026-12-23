@@ -148,11 +148,17 @@ class OnlineRoom {
 /// Mensagem `game` do servidor: o estado da partida depois de um passo e
 /// os eventos que levaram até ele.
 class OnlineGameUpdate {
-  OnlineGameUpdate(this.state, this.events, this.timeLeft);
+  OnlineGameUpdate(
+    this.state,
+    this.events,
+    this.timeLeft, {
+    this.rejoined = false,
+  });
 
   factory OnlineGameUpdate.fromJson(
     Map json, [
     RelativeColors colors = RelativeColors.none,
+    bool rejoined = false,
   ]) {
     final ms = json['timeLeftMs'] as int?;
     return OnlineGameUpdate(
@@ -164,6 +170,7 @@ class OnlineGameUpdate {
           colors.event(eventFromJson(e.cast<String, Object?>())),
       ],
       ms == null ? null : Duration(milliseconds: ms),
+      rejoined: rejoined,
     );
   }
 
@@ -172,6 +179,10 @@ class OnlineGameUpdate {
 
   /// Quanto falta para a máquina jogar por quem está na vez.
   final Duration? timeLeft;
+
+  /// Primeiro estado depois de entrar ou voltar à sala. O que foi pedido
+  /// antes da queda pode ter se perdido: vale recomeçar daqui.
+  final bool rejoined;
 }
 
 /// Confere se o servidor em [url] responde: abre a conexão e fecha logo.
@@ -209,6 +220,8 @@ class OnlineClient extends ChangeNotifier {
       Duration(seconds: 4),
       Duration(seconds: 8),
     ],
+    this.heartbeat = const Duration(seconds: 6),
+    this.connectTimeout = const Duration(seconds: 10),
   }) : _connector = connector ?? ((uri) => WebSocketChannel.connect(uri));
 
   final String url;
@@ -227,6 +240,14 @@ class OnlineClient extends ChangeNotifier {
 
   /// Esperas entre as tentativas de reconectar (a última se repete).
   final List<Duration> retryDelays;
+
+  /// De quanto em quanto tempo confere se o servidor ainda responde. Quando
+  /// a rede some (troca de Wi-Fi, celular dormindo), a conexão pode morrer
+  /// sem avisar, e a pessoa ficaria tocando na tela sem nada acontecer.
+  final Duration heartbeat;
+
+  /// Quanto espera uma tentativa de conexão antes de desistir dela.
+  final Duration connectTimeout;
 
   static const _sessionKey = 'ludo.online.session';
 
@@ -259,6 +280,10 @@ class OnlineClient extends ChangeNotifier {
   /// A pessoa perdeu a partida rápida por ficar ausente.
   bool forfeited = false;
 
+  /// A partida em andamento não existe mais no servidor (ex.: todos saíram
+  /// e a sala foi apagada, ou o servidor reiniciou).
+  bool matchLost = false;
+
   final _updates = StreamController<OnlineGameUpdate>.broadcast();
 
   /// Cada mensagem `game`, na ordem em que chegou.
@@ -267,6 +292,11 @@ class OnlineClient extends ChangeNotifier {
   WebSocketChannel? _channel;
   StreamSubscription<Object?>? _sub;
   Timer? _retry;
+  Timer? _pulse;
+
+  /// Chegou alguma coisa do servidor desde a última conferida.
+  bool _heard = true;
+  bool _rejoined = false;
   int _attempt = 0;
   bool _disposed = false;
 
@@ -293,19 +323,22 @@ class OnlineClient extends ChangeNotifier {
     _retry?.cancel();
     _status = OnlineStatus.connecting;
     _notify();
-    final WebSocketChannel channel;
+    WebSocketChannel? opening;
     try {
-      channel = _connector(Uri.parse(url));
-      await channel.ready;
+      opening = _connector(Uri.parse(url));
+      await opening.ready.timeout(connectTimeout);
     } on Object {
+      if (opening != null) _close(opening);
+      if (_disposed) return;
       _status = OnlineStatus.offline;
       unreachable = true;
       _scheduleRetry();
       _notify();
       return;
     }
+    final channel = opening;
     if (_disposed) {
-      unawaited(channel.sink.close());
+      _close(channel);
       return;
     }
     _channel = channel;
@@ -318,11 +351,33 @@ class OnlineClient extends ChangeNotifier {
       onError: (Object _) => _onClosed(),
       cancelOnError: true,
     );
+    _ping(heartbeat);
     final saved = savedSession;
     if (saved != null) {
       send({'type': 'resume', 'code': saved.code, 'token': saved.token});
     }
     _notify();
+  }
+
+  /// O app voltou para a frente: a conexão pode ter morrido enquanto ele
+  /// dormia. Confere já, em vez de esperar a próxima conferida.
+  void checkNow() {
+    if (_disposed) return;
+    if (_status == OnlineStatus.offline) {
+      _attempt = 0;
+      unawaited(connect());
+    } else if (_status == OnlineStatus.online) {
+      _ping(const Duration(seconds: 3));
+    }
+  }
+
+  /// Pergunta se o servidor está aí e espera a resposta por [wait]. Sem
+  /// nenhuma mensagem dele nesse tempo, a conexão é dada como caída.
+  void _ping(Duration wait) {
+    _heard = false;
+    send({'type': 'ping'});
+    _pulse?.cancel();
+    _pulse = Timer(wait, () => _heard ? _ping(heartbeat) : _onClosed());
   }
 
   void send(Map<String, Object?> message) {
@@ -362,6 +417,9 @@ class OnlineClient extends ChangeNotifier {
 
   void roll() => send({'type': 'roll'});
 
+  /// Retoma o controle quando a máquina está jogando por esta pessoa.
+  void takeBack() => send({'type': 'back'});
+
   void move(int piece) => send({'type': 'move', 'piece': piece});
 
   /// Sai da sala ou da fila. Na partida rápida, conta como derrota.
@@ -393,11 +451,13 @@ class OnlineClient extends ChangeNotifier {
     queueWaiting = null;
     turnDeadline = null;
     forfeited = false;
+    matchLost = false;
     unawaited(store.remove(_sessionKey));
     _notify();
   }
 
   void _onData(Object? data) {
+    _heard = true;
     if (data is! String) return;
     final Map msg;
     try {
@@ -406,11 +466,14 @@ class OnlineClient extends ChangeNotifier {
       return;
     }
     switch (msg['type']) {
+      case 'pong':
+        return;
       case 'queued':
         queueWaiting = msg['waiting'] as int?;
       case 'joined':
         queueWaiting = null;
         forfeited = false;
+        _rejoined = true;
         final seat = PlayerColor.values.byName(msg['color'] as String);
         _colors = RelativeColors.forSeat(seat, preferredColor?.call() ?? seat);
         me = _colors.color(seat);
@@ -432,7 +495,8 @@ class OnlineClient extends ChangeNotifier {
         // Partida terminada não tem para onde voltar.
         if (room!.phase == 'finished') unawaited(store.remove(_sessionKey));
       case 'game':
-        final update = OnlineGameUpdate.fromJson(msg, _colors);
+        final update = OnlineGameUpdate.fromJson(msg, _colors, _rejoined);
+        _rejoined = false;
         game = update;
         final left = update.timeLeft;
         turnDeadline = left == null ? null : DateTime.now().add(left);
@@ -444,6 +508,25 @@ class OnlineClient extends ChangeNotifier {
         break;
       case 'error':
         final code = msg['code'] as String?;
+        // Servidor antigo, que não conhece `ping` ou `back`.
+        if (code == 'bad_message') return;
+        final gone = code == 'bad_token' || code == 'no_room';
+        if (game != null && (gone || code == 'forfeited')) {
+          // Não deu para voltar à partida que está na tela: ela avisa.
+          if (gone) {
+            matchLost = true;
+          } else {
+            forfeited = true;
+          }
+          unawaited(store.remove(_sessionKey));
+          break;
+        }
+        if (gone && room != null) {
+          // A sala de espera acabou enquanto a conexão estava caída.
+          room = null;
+          _rawRoom = null;
+          me = null;
+        }
         // Lugar da sala de espera que se perdeu ao cair: só esquece.
         error = code == 'bad_token' ? null : code;
         // Lugar guardado que já não existe: esquece.
@@ -456,9 +539,14 @@ class OnlineClient extends ChangeNotifier {
     _notify();
   }
 
+  void _close(WebSocketChannel channel) =>
+      unawaited(channel.sink.close().then((_) {}, onError: (Object _) {}));
+
   void _onClosed() {
+    _pulse?.cancel();
     _sub?.cancel();
     _sub = null;
+    if (_channel case final channel?) _close(channel);
     _channel = null;
     if (_disposed) return;
     _status = OnlineStatus.offline;
@@ -484,8 +572,9 @@ class OnlineClient extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _retry?.cancel();
+    _pulse?.cancel();
     _sub?.cancel();
-    unawaited(_channel?.sink.close());
+    if (_channel case final channel?) _close(channel);
     unawaited(_updates.close());
     super.dispose();
   }

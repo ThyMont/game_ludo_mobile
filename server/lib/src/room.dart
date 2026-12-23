@@ -205,11 +205,30 @@ class Room {
     }
     seat.peer = peer;
     seat.droppedAt = null;
+    // Voltou: o lugar é dela de novo, mesmo que a máquina já jogasse direto
+    // (a conexão pode ter morrido bem antes de o servidor perceber).
+    seat.away = false;
+    seat.timeouts = 0;
     _broadcastRoom();
     // Só rearma o relógio se a vez for dela ou se a partida estava parada,
     // para não dar tempo extra a quem está jogando agora.
     if (_isCurrent(seat) || _timer == null) _schedule();
     return seat;
+  }
+
+  /// A pessoa pede o controle de volta (botão "Retomar o controle"), a
+  /// qualquer momento, sem precisar acertar a própria vez.
+  void takeBack(Seat seat) {
+    if (phase != RoomPhase.playing) return;
+    if (seat.forfeited) {
+      throw RoomError('forfeited', 'Você já saiu desta partida.');
+    }
+    seat.timeouts = 0;
+    if (!seat.away) return;
+    seat.away = false;
+    if (_isCurrent(seat)) _schedule(); // tempo inteiro para jogar
+    _broadcastRoom();
+    _broadcast(_gameMessage(const [])); // leva o contador novo
   }
 
   /// A conexão de um lugar caiu. Na espera, o lugar é liberado; durante a

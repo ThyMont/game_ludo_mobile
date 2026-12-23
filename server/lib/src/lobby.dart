@@ -18,6 +18,8 @@ import 'room.dart';
 /// * `{"type":"resume","code":"K7QX","token":"..."}`: volta depois de cair;
 /// * `{"type":"start"}`: quem criou a sala privada começa sem esperar lotar;
 /// * `{"type":"roll"}` e `{"type":"move","piece":2}`: jogadas;
+/// * `{"type":"back"}`: retoma o controle quando a máquina joga no lugar;
+/// * `{"type":"ping"}`: confere se a conexão está viva (resposta: `pong`);
 /// * `{"type":"leave"}`: sai da sala ou da fila.
 ///
 /// Respostas: `queued` (na fila), `joined` (só para quem entrou), `room`
@@ -293,6 +295,11 @@ class Session {
       case 'move':
         final (room, seat) = _requireRoom();
         room.move(seat, msg['piece'] as int);
+      case 'back':
+        final (room, seat) = _requireRoom();
+        room.takeBack(seat);
+      case 'ping':
+        _peer.send({'type': 'pong'});
       case 'leave':
         _lobby._dequeue(this);
         final room = this.room;
