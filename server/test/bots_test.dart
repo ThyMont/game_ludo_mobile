@@ -110,6 +110,87 @@ void main() {
       });
     });
 
+    /// Bia fica sem responder até a máquina assumir o lugar dela.
+    (Lobby, Player, Player) biaAway(FakeAsync async) {
+      final lobby = Lobby(random: Random(11), timings: timings);
+      final ana = Player(lobby)
+        ..say({'type': 'create', 'name': 'Ana', 'players': 2});
+      final bia = Player(lobby)
+        ..say({'type': 'join', 'name': 'Bia', 'code': ana.code});
+      for (var i = 0; i < 400 && seatNamed(ana, 'Bia')['away'] != true; i++) {
+        playWhenTurn(ana);
+        async.elapse(const Duration(seconds: 1));
+      }
+      expect(seatNamed(ana, 'Bia')['away'], isTrue);
+      return (lobby, ana, bia);
+    }
+
+    /// Joga até ser a vez de Bia.
+    void untilBia(FakeAsync async, Player ana, String bia) {
+      for (var i = 0; i < 400 && stateOf(ana).currentPlayer.name != bia; i++) {
+        playWhenTurn(ana);
+        async.elapse(const Duration(milliseconds: 200));
+      }
+      expect(stateOf(ana).currentPlayer.name, bia);
+    }
+
+    test('conexão que morreu sem avisar: ao voltar, o controle é dela', () {
+      fakeAsync((async) {
+        // O servidor ainda acha que Bia está conectada e a marcou ausente.
+        final (lobby, ana, bia) = biaAway(async);
+        final volta = Player(lobby)
+          ..say({
+            'type': 'resume',
+            'code': ana.code,
+            'token': bia.peer.last('joined')['token'],
+          });
+        bia.session.onClose(); // só agora o servidor percebe a queda
+        expect(seatNamed(ana, 'Bia')['away'], isFalse);
+        expect(seatNamed(ana, 'Bia')['bot'], isFalse);
+
+        // Na vez dela, a máquina espera o tempo inteiro.
+        untilBia(async, ana, volta.color);
+        final before = ana.peer.all('game').length;
+        async.elapse(const Duration(seconds: 28));
+        expect(ana.peer.all('game').length, before);
+        playWhenTurn(volta);
+        expect(volta.error, isNull);
+        expect(ana.peer.all('game').length, before + 1);
+        lobby.dispose();
+      });
+    });
+
+    test('retomar o controle vale em qualquer vez e dá o tempo inteiro', () {
+      fakeAsync((async) {
+        final (lobby, ana, bia) = biaAway(async);
+        untilBia(async, ana, bia.color);
+        bia.say({'type': 'back'});
+        expect(bia.error, isNull);
+        expect(seatNamed(ana, 'Bia')['away'], isFalse);
+        expect(bia.game['timeLeftMs'], 30000);
+        final before = ana.peer.all('game').length;
+        async.elapse(const Duration(seconds: 28));
+        expect(ana.peer.all('game').length, before);
+        lobby.dispose();
+      });
+      fakeAsync((async) {
+        final (lobby, ana, bia) = biaAway(async);
+        while (stateOf(ana).currentPlayer.name != ana.color) {
+          async.elapse(const Duration(milliseconds: 200));
+        }
+        bia.say({'type': 'back'}); // na vez da Ana
+        expect(seatNamed(ana, 'Bia')['away'], isFalse);
+        lobby.dispose();
+      });
+    });
+
+    test('ping responde pong, mesmo fora de sala', () {
+      final lobby = Lobby();
+      final ana = Player(lobby)..say({'type': 'ping'});
+      expect(ana.peer.messages.single['type'], 'pong');
+      lobby.dispose();
+    });
+
     test('o contador da vez vai junto com o estado', () {
       fakeAsync((async) {
         final lobby = Lobby(random: Random(12));
@@ -248,6 +329,24 @@ void main() {
         );
         final room = lobby.rooms[ana.code]!;
         expect(room.seats.firstWhere((s) => s.name == 'Ana').forfeited, isTrue);
+        lobby.dispose();
+      });
+    });
+
+    test('retomar o controle não desfaz a derrota por ausência', () {
+      fakeAsync((async) {
+        final lobby = Lobby(random: Random(13), timings: timings);
+        final ana = Player(lobby)..say({'type': 'quick', 'name': 'Ana'});
+        async.elapse(const Duration(seconds: 16));
+        final seat = lobby.rooms[ana.code]!.seats.firstWhere(
+          (s) => s.name == 'Ana',
+        );
+        for (var i = 0; i < 2000 && !seat.forfeited; i++) {
+          async.elapse(const Duration(seconds: 1));
+        }
+        ana.say({'type': 'back'});
+        expect(ana.error, 'forfeited');
+        expect(seat.forfeited, isTrue);
         lobby.dispose();
       });
     });

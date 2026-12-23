@@ -83,6 +83,13 @@ class OnlineMatch {
 
   bool get quick => client.room?.quick ?? false;
 
+  /// A máquina está jogando por quem usa este aparelho, e dá para retomar.
+  bool get canTakeBack {
+    final color = client.me;
+    if (color == null || client.channelDown || client.forfeited) return false;
+    return seatOf(color)?.away ?? false;
+  }
+
   OnlineSeat? seatOf(PlayerColor color) => client.room?.seatOf(color);
 
   /// Monta o controlador a partir do último estado do servidor.
@@ -90,7 +97,7 @@ class OnlineMatch {
     Duration Function(Move move)? moveAnimation,
     Duration rollAnimation = Duration.zero,
   }) {
-    _controller?.removeListener(_scheduleCheck);
+    final previous = _controller?..removeListener(_scheduleCheck);
     actions.reset();
     final state = _serverState ?? client.game!.state;
     final players = [
@@ -114,6 +121,7 @@ class OnlineMatch {
       players: players,
       initialState: state,
       autoPlaySingleMove: false,
+      captures: previous?.captures ?? const {},
       moveAnimation: moveAnimation,
       rollAnimation: rollAnimation,
       rollSource: _rollFor,
@@ -159,7 +167,14 @@ class OnlineMatch {
     }
     // Atualização sem eventos com a partida já andando (ex.: depois de
     // reconectar): confere se o estado daqui bate.
-    if (hadController) _scheduleCheck();
+    if (!hadController) return;
+    if (update.rejoined) {
+      // Voltou depois de cair: um toque dado sem conexão nunca chegou ao
+      // servidor, e a tela ficaria esperando a resposta dele.
+      _desync();
+    } else {
+      _scheduleCheck();
+    }
   }
 
   /// Confere, quando tudo estiver parado, se o estado daqui é o mesmo do
