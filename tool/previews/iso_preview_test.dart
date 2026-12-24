@@ -15,6 +15,8 @@ import 'package:ludo/storage/key_value_store.dart';
 import 'package:ludo/ui/style/board_style.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../test/landscape_screens.dart';
+
 final _key = GlobalKey();
 
 Future<void> _shot(WidgetTester tester, String name) =>
@@ -128,25 +130,30 @@ void main() {
     });
   }
 
-  testWidgets('menus', (tester) async {
-    await _open(tester, _phone);
-    await _shot(tester, 'menu-inicio');
-    await tester.tap(find.text('Jogo local'));
-    await _steps(tester, 600);
-    await _shot(tester, 'menu-local');
-    await tester.pumpWidget(const SizedBox());
-    await _open(tester, _phone);
-    await tester.tap(find.byTooltip('Configurações'));
-    await _steps(tester, 600);
-    await _shot(tester, 'menu-config');
-    await tester.pumpWidget(const SizedBox());
-    await _open(tester, _phone);
-    await tester.ensureVisible(find.text('Personalizar'));
-    await tester.pump();
-    await tester.tap(find.text('Personalizar'));
-    await _steps(tester, 900);
-    await _shot(tester, 'menu-personalizar');
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 5));
-  });
+  Widget wrap(Widget app) => RepaintBoundary(key: _key, child: app);
+  for (final (size, text) in const [
+    (_phone, 'medium'),
+    (Size(640, 360), 'large'),
+  ]) {
+    final suffix = '${size.width.round()}x${size.height.round()}';
+    testWidgets('menus em $suffix', (tester) async {
+      Future<void> shot(String name) => _shot(tester, 'menu-$name-$suffix');
+      final settings = {'ludo.textSize': text};
+      await visitMenus(
+        tester,
+        size,
+        settings: settings,
+        wrap: wrap,
+        onScreen: shot,
+      );
+      await visitEnd(tester, size, wrap: wrap, onScreen: shot);
+      await visitOnline(
+        tester,
+        size,
+        settings: settings,
+        wrap: wrap,
+        onScreen: shot,
+      );
+    });
+  }
 }

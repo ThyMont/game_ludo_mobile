@@ -57,6 +57,7 @@ abstract class Strings {
   // Geral
   String get tagline;
   String get back;
+  String get close;
   String get backToMenu;
   String get settings;
   String get loading;

@@ -17,6 +17,8 @@ class StringsFr extends Strings {
   @override
   String get back => 'Retour';
   @override
+  String get close => 'Fermer';
+  @override
   String get backToMenu => 'Retour au menu';
   @override
   String get settings => 'Réglages';

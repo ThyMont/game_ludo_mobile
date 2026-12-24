@@ -17,6 +17,8 @@ class StringsEn extends Strings {
   @override
   String get back => 'Back';
   @override
+  String get close => 'Close';
+  @override
   String get backToMenu => 'Back to menu';
   @override
   String get settings => 'Settings';

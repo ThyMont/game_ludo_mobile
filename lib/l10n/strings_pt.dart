@@ -17,6 +17,8 @@ class StringsPt extends Strings {
   @override
   String get back => 'Voltar';
   @override
+  String get close => 'Fechar';
+  @override
   String get backToMenu => 'Voltar ao menu';
   @override
   String get settings => 'Configurações';

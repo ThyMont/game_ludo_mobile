@@ -15,6 +15,7 @@ import 'board_view.dart';
 import 'brand/logo.dart';
 import 'colors.dart';
 import 'dice_view.dart';
+import 'fit_page.dart';
 import 'fonts.dart';
 import 'style/style_backdrop.dart';
 import 'style/style_colors.dart';
@@ -31,10 +32,8 @@ Future<void> offerTutorial(BuildContext context) async {
   unawaited(Future.sync(() => store.write(tutorialSeenKey, 'true')));
   final played = (scope.progress?.progress.games ?? 0) > 0;
   if (played || scope.saves.load() != null) return;
-  final learn = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
+  final learn = await showFitSheet<bool>(
+    context,
     builder: (_) => const _InviteSheet(),
   );
   if (learn != true || !context.mounted) return;
@@ -47,6 +46,60 @@ class _InviteSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Center(child: GameMascot(size: 104)),
+        const SizedBox(height: 12),
+        Text(
+          context.s.tutorial.inviteTitle,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: AppFonts.title,
+            fontSize: 24,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          context.s.tutorial.inviteBody,
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 16, color: context.palette.mutedInk),
+        ),
+      ],
+    );
+    final actions = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 52,
+          child: FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(context.s.tutorial.learn),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 48,
+          child: TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(context.s.tutorial.alreadyKnow),
+          ),
+        ),
+      ],
+    );
+    if (isLandscape(context)) {
+      return SafeArea(
+        child: FitPage(
+          fill: false,
+          minWidth: 640,
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
+          child: SideBySide([words, actions], align: CrossAxisAlignment.center),
+        ),
+      );
+    }
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
@@ -55,45 +108,7 @@ class _InviteSheet extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 420),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Center(child: GameMascot(size: 104)),
-                const SizedBox(height: 12),
-                Text(
-                  context.s.tutorial.inviteTitle,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: AppFonts.title,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  context.s.tutorial.inviteBody,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: context.palette.mutedInk,
-                  ),
-                ),
-                const SizedBox(height: 22),
-                SizedBox(
-                  height: 52,
-                  child: FilledButton(
-                    onPressed: () => Navigator.of(context).pop(true),
-                    child: Text(context.s.tutorial.learn),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  height: 48,
-                  child: TextButton(
-                    onPressed: () => Navigator.of(context).pop(false),
-                    child: Text(context.s.tutorial.alreadyKnow),
-                  ),
-                ),
-              ],
+              children: [words, const SizedBox(height: 22), actions],
             ),
           ),
         ),
@@ -122,6 +137,57 @@ class HowToPlayScreen extends StatelessWidget {
       if (completed == true && context.mounted) navigator.pop();
     }
 
+    final rules = Material(
+      color: palette.surface,
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (final (i, l) in tutorialLessons(context.s.tutorial).indexed) ...[
+            if (i > 0)
+              Divider(
+                height: 1,
+                indent: 60,
+                color: palette.gridLine.withValues(alpha: 0.6),
+              ),
+            ListTile(
+              visualDensity: isLandscape(context)
+                  ? VisualDensity.compact
+                  : null,
+              leading: _RuleIcon(_icons[i], you),
+              title: Text(
+                l.title,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              trailing: Icon(
+                Icons.play_circle_outline,
+                color: palette.mutedInk,
+              ),
+              onTap: () => open(i, single: true),
+            ),
+          ],
+        ],
+      ),
+    );
+    final footer = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          context.s.everyoneRolls,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: palette.mutedInk),
+        ),
+        const SizedBox(height: 18),
+        SizedBox(
+          height: 52,
+          child: FilledButton(
+            onPressed: () => open(0),
+            child: Text(context.s.tutorial.fullTutorial),
+          ),
+        ),
+      ],
+    );
     return Scaffold(
       body: StyleBackdrop(
         child: SafeArea(
@@ -152,68 +218,32 @@ class HowToPlayScreen extends StatelessWidget {
                 ),
               ),
               Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 480),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Material(
-                            color: palette.surface,
-                            borderRadius: BorderRadius.circular(18),
-                            clipBehavior: Clip.antiAlias,
+                child: isLandscape(context)
+                    ? FitPage(
+                        minWidth: 720,
+                        maxWidth: 860,
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                        child: SideBySide([
+                          rules,
+                          footer,
+                        ], align: CrossAxisAlignment.center),
+                      )
+                    : SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 480),
                             child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                for (final (i, l) in tutorialLessons(
-                                  context.s.tutorial,
-                                ).indexed) ...[
-                                  if (i > 0)
-                                    Divider(
-                                      height: 1,
-                                      indent: 60,
-                                      color: palette.gridLine.withValues(
-                                        alpha: 0.6,
-                                      ),
-                                    ),
-                                  ListTile(
-                                    leading: _RuleIcon(_icons[i], you),
-                                    title: Text(
-                                      l.title,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    trailing: Icon(
-                                      Icons.play_circle_outline,
-                                      color: palette.mutedInk,
-                                    ),
-                                    onTap: () => open(i, single: true),
-                                  ),
-                                ],
+                                rules,
+                                const SizedBox(height: 14),
+                                footer,
                               ],
                             ),
                           ),
-                          const SizedBox(height: 14),
-                          Text(
-                            context.s.everyoneRolls,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: palette.mutedInk),
-                          ),
-                          const SizedBox(height: 18),
-                          SizedBox(
-                            height: 52,
-                            child: FilledButton(
-                              onPressed: () => open(0),
-                              child: Text(context.s.tutorial.fullTutorial),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
-                ),
               ),
             ],
           ),

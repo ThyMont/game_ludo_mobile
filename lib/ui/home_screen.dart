@@ -20,6 +20,7 @@ import '../progress/profile.dart';
 import '../progress/progress.dart';
 import 'colors.dart';
 import 'customize_screen.dart';
+import 'fit_page.dart';
 import 'style/style_backdrop.dart';
 import 'tutorial_screen.dart';
 
@@ -31,8 +32,8 @@ import 'tutorial_screen.dart';
 /// configurações.
 ///
 /// O [SafeArea] desconta as barras do sistema (barra de status, barra de
-/// navegação por gestos ou com os 3 botões, notch). O scroll garante que nada
-/// fique cortado em telas baixas ou no modo paisagem.
+/// navegação por gestos ou com os 3 botões, notch). Deitada, a tela mostra o
+/// jogo de um lado e os botões do outro, sem rolar.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -43,25 +44,33 @@ class HomeScreen extends StatelessWidget {
         child: SafeArea(
           child: Stack(
             children: [
-              LayoutBuilder(
-                builder: (context, constraints) => SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: (constraints.maxHeight - 48).clamp(
-                        0,
-                        double.infinity,
+              if (isLandscape(context))
+                FitPage(
+                  minWidth: 640,
+                  maxWidth: 820,
+                  padding: const EdgeInsets.fromLTRB(56, 12, 56, 12),
+                  child: _MenuDeModos(),
+                )
+              else
+                LayoutBuilder(
+                  builder: (context, constraints) => SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: (constraints.maxHeight - 48).clamp(
+                          0,
+                          double.infinity,
+                        ),
                       ),
-                    ),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 420),
-                        child: _MenuDeModos(),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 420),
+                          child: _MenuDeModos(),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
               const Positioned(top: 4, right: 4, child: SettingsButton()),
               Positioned(
                 top: 4,
@@ -165,7 +174,7 @@ class _MenuDeModosState extends State<_MenuDeModos> {
         : LocalGameSetup.solo(preferred, opponents: last.botCount.clamp(1, 3));
     final store = AppScope.of(context).store;
     final onlineSaved = store != null && OnlineClient.hasSavedSession(store);
-    return Column(
+    final brand = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -186,7 +195,12 @@ class _MenuDeModosState extends State<_MenuDeModos> {
               if (mounted) setState(() {});
             },
           ),
-        const SizedBox(height: 22),
+      ],
+    );
+    final modes = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         if (saved != null) ...[
           SizedBox(
             height: 52,
@@ -260,6 +274,18 @@ class _MenuDeModosState extends State<_MenuDeModos> {
           ),
         ],
       ],
+    );
+    if (isLandscape(context)) {
+      return SideBySide(
+        [brand, modes],
+        gap: 40,
+        align: CrossAxisAlignment.center,
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [brand, const SizedBox(height: 22), modes],
     );
   }
 }

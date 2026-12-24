@@ -17,6 +17,8 @@ class StringsEs extends Strings {
   @override
   String get back => 'Volver';
   @override
+  String get close => 'Cerrar';
+  @override
   String get backToMenu => 'Volver al menú';
   @override
   String get settings => 'Ajustes';
