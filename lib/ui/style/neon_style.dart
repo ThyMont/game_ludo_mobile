@@ -69,6 +69,15 @@ class NeonStyle extends BoardStyle {
   @override
   Color edgeColor(LudoPalette palette) => const Color(0xFF2C2470);
 
+  /// Lateral escura, só com um reflexo da cor: quem acende é o filete.
+  @override
+  Color baseSideColor(PlayerColor color, LudoPalette palette) =>
+      Color.lerp(_screenLit, pieceColor(color), 0.42)!;
+
+  @override
+  Color baseRimColor(PlayerColor color, LudoPalette palette) =>
+      pieceColor(color);
+
   @override
   TrailKind get trail => TrailKind.light;
 

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -899,6 +898,7 @@ class _DiceRow extends StatelessWidget {
         // O botão leva a cor de quem joga; esperando (vez da máquina ou
         // escolha de peça) fica com o tom claro da mesma cor.
         style: FilledButton.styleFrom(
+          padding: vertical ? const EdgeInsets.symmetric(horizontal: 14) : null,
           backgroundColor: context.playerColor(turn),
           foregroundColor: context.onPlayerColor(turn),
           disabledBackgroundColor: finished
@@ -933,6 +933,9 @@ class _DiceRow extends StatelessWidget {
                   ),
                 ],
               )
+            : vertical
+            // Coluna estreita: o texto encolhe em vez de quebrar a linha.
+            ? FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1))
             : Text(label),
       ),
     );
@@ -986,8 +989,8 @@ class _TakeBackButton extends StatelessWidget {
   );
 }
 
-/// Paisagem: tabuleiro inclinado no centro, cada jogador no canto da sua
-/// base, o aviso da vez à esquerda e o dado com o botão à direita.
+/// Paisagem: tabuleiro isométrico no centro, cada jogador no canto mais
+/// perto da sua base, o aviso da vez à esquerda e o dado com o botão à direita.
 class _LandscapeLayout extends StatelessWidget {
   const _LandscapeLayout({
     required this.controller,
@@ -1003,9 +1006,6 @@ class _LandscapeLayout extends StatelessWidget {
   final int quarterTurns;
   final OnlineMatch? online;
 
-  /// Inclinação do tabuleiro (38°).
-  static const tilt = 38 * math.pi / 180;
-
   static const _side = 172.0;
 
   @override
@@ -1018,27 +1018,53 @@ class _LandscapeLayout extends StatelessWidget {
       Alignment.bottomRight,
       Alignment.bottomLeft,
     ];
+    final buttons = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _RoundButton(
+          child: IconButton(
+            tooltip: context.s.backToMenu,
+            onPressed: onBack ?? () => Navigator.of(context).maybePop(),
+            icon: const Icon(Icons.chevron_left),
+          ),
+        ),
+        const SizedBox(width: 8),
+        _RoundButton(
+          child: IconButton(
+            tooltip: context.s.resignTooltip,
+            onPressed: onResign,
+            icon: const Icon(Icons.flag_outlined),
+          ),
+        ),
+        const SizedBox(width: 8),
+        const _RoundButton(child: SettingsButton()),
+      ],
+    );
+    Widget? topLeft;
     Widget? corner(PlayerColor color) {
       final alignment = alignments[BoardGeometry.cornerOf(color, quarterTurns)];
       final player = controller.players
           .where((p) => p.color == color)
           .firstOrNull;
       if (player == null) return null;
-      return Align(
-        alignment: alignment,
-        child: _CornerChip(
-          player: player,
-          botPlaying: _botPlaying(this.online, player),
-          active: !state.isFinished && state.currentPlayer == color,
-          finished: state.pieces[color]!
-              .where((p) => p == finishedProgress)
-              .length,
-          right: alignment.x > 0,
-        ),
+      final chip = _CornerChip(
+        player: player,
+        botPlaying: _botPlaying(this.online, player),
+        active: !state.isFinished && state.currentPlayer == color,
+        finished: state.pieces[color]!
+            .where((p) => p == finishedProgress)
+            .length,
+        right: alignment.x > 0,
       );
+      if (alignment == Alignment.topLeft) {
+        topLeft = chip;
+        return null;
+      }
+      return Align(alignment: alignment, child: chip);
     }
 
-    final corners = [for (final c in PlayerColor.values) corner(c)].nonNulls;
+    final corners = [for (final c in PlayerColor.values) corner(c)].nonNulls
+        .toList();
 
     final text = onlineStatus(context.s, controller, this.online);
     final online = this.online;
@@ -1047,41 +1073,30 @@ class _LandscapeLayout extends StatelessWidget {
       child: Stack(
         children: [
           Positioned.fill(
-            left: _side,
-            right: _side,
-            top: 44,
+            left: _side - 20,
+            right: _side - 20,
             child: BoardView(
               state: state,
               selectableMoves: controller.selectableMoves,
               onPick: controller.pick,
-              tilt: tilt,
+              isometric: true,
               quarterTurns: quarterTurns,
             ),
           ),
           ...corners,
+          // Os botões ficam ao lado do jogador de cima à esquerda e descem
+          // quando não cabem antes da base de trás.
           Align(
-            alignment: Alignment.topCenter,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _RoundButton(
-                  child: IconButton(
-                    tooltip: context.s.backToMenu,
-                    onPressed: onBack ?? () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.chevron_left),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _RoundButton(
-                  child: IconButton(
-                    tooltip: context.s.resignTooltip,
-                    onPressed: onResign,
-                    icon: const Icon(Icons.flag_outlined),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                const _RoundButton(child: SettingsButton()),
-              ],
+            alignment: Alignment.topLeft,
+            child: FractionallySizedBox(
+              widthFactor: 0.42,
+              alignment: Alignment.topLeft,
+              child: Wrap(
+                spacing: 24,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [?topLeft, buttons],
+              ),
             ),
           ),
           Align(

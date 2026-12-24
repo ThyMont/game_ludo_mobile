@@ -13,6 +13,7 @@ import 'board_geometry.dart';
 import 'board_painter.dart';
 import 'colors.dart';
 import 'fonts.dart';
+import 'iso_board.dart';
 import 'style/style_colors.dart';
 import 'style/board_style.dart';
 import 'style/classic_style.dart';
@@ -69,7 +70,7 @@ class BoardView extends StatefulWidget {
     required this.state,
     required this.selectableMoves,
     required this.onPick,
-    this.tilt = 0,
+    this.isometric = false,
     this.quarterTurns = 0,
     this.names = const {},
   });
@@ -82,10 +83,9 @@ class BoardView extends StatefulWidget {
   /// de lugar.
   final int quarterTurns;
 
-  /// Inclinação do tabuleiro em radianos (0 = reto, visto de cima). Com
-  /// inclinação, o tabuleiro aparece em perspectiva, com espessura, e as
-  /// peças viram peões em pé.
-  final double tilt;
+  /// Tabuleiro em perspectiva isométrica, em blocos com espessura, e as
+  /// peças viram peões em pé. Sem isso, é reto, visto de cima.
+  final bool isometric;
 
   final GameState state;
   final List<Move> selectableMoves;
@@ -213,11 +213,8 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
     final now = _trailTime();
     final segments = motion.path.length - 1;
     final walk = (_anim.value / motion.walkEnd).clamp(0.0, 1.0);
-    Offset cellAt(int step) => BoardGeometry.pieceCenter(
-      move.color,
-      move.pieceIndex,
-      motion.path[step],
-    );
+    Offset cellAt(int step) =>
+        _centerOf(move.color, move.pieceIndex, motion.path[step]);
     if (kind.continuous) {
       // 0: nada ainda; 1: andando; 2: já chegou.
       if (_markedSteps == 2) return;
@@ -270,13 +267,29 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
     }
   }
 
-  /// "Para baixo" da tela no plano do tabuleiro girado.
-  Offset get _screenDown {
-    var d = const Offset(0, 1);
+  /// Centro da casa da peça, em casas. No isométrico as bases são um pouco
+  /// menores.
+  Offset _centerOf(PlayerColor color, int index, int progress) {
+    final center = BoardGeometry.pieceCenter(color, index, progress);
+    return widget.isometric && progress == inBase
+        ? IsoProjection.insetBase(center)
+        : center;
+  }
+
+  /// Um deslocamento na tela (em casas) no plano do tabuleiro, desfazendo o
+  /// giro e a perspectiva.
+  Offset _fromScreen(Offset d) {
+    if (widget.isometric) d = IsoProjection.unproject(d);
     for (var i = 0; i < widget.quarterTurns % 4; i++) {
       d = Offset(d.dy, -d.dx);
     }
     return d;
+  }
+
+  /// "Para baixo" da tela no plano do tabuleiro.
+  Offset get _screenDown {
+    final d = _fromScreen(const Offset(0, 1));
+    return d / d.distance;
   }
 
   /// Quantos passos da animação atual já tocaram som.
@@ -382,8 +395,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
 
   Widget _board(BuildContext context, BoardStyle style) {
     _trailKind = BoardViewDebug.trail ?? style.trail;
-    final tilt = widget.tilt;
-    if (tilt == 0) {
+    if (!widget.isometric) {
       return AspectRatio(
         aspectRatio: 1,
         child: LayoutBuilder(
@@ -391,50 +403,8 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
         ),
       );
     }
-    // Inclinado: calcula onde os cantos do quadrado caem depois da
-    // perspectiva, para o tabuleiro caber inteiro e ficar centralizado.
-    // A perspectiva é proporcional ao lado, então a forma não muda com o
-    // tamanho.
-    const depth = 0.5;
-    final sinT = math.sin(tilt), cosT = math.cos(tilt);
-    final topW = 1 + 0.5 * depth * sinT; // borda de trás: mais longe
-    final bottomW = 1 - 0.5 * depth * sinT; // borda da frente: mais perto
-    final top = -0.5 * cosT / topW;
-    final bottom = 0.5 * cosT / bottomW;
-    final front = 1 / bottomW; // largura da borda da frente
     return LayoutBuilder(
-      builder: (context, c) {
-        // Folga em cima para os peões da fileira de trás e embaixo para a
-        // espessura do tabuleiro.
-        final side = math.min(
-          c.maxHeight / (bottom - top + 0.1),
-          c.maxWidth / (front + 0.04),
-        );
-        final shift = -(top + bottom) / 2 * side + 0.02 * side;
-        final transform =
-            Matrix4.translationValues(0, shift, 0) *
-            (Matrix4.identity()
-              ..setEntry(3, 2, depth / side)
-              ..rotateX(-tilt));
-        return SizedBox(
-          width: c.maxWidth,
-          height: c.maxHeight,
-          child: OverflowBox(
-            minWidth: 0,
-            minHeight: 0,
-            maxWidth: side,
-            maxHeight: side,
-            child: Transform(
-              alignment: Alignment.center,
-              transform: transform,
-              child: SizedBox.square(
-                dimension: side,
-                child: _plane(context, style, side),
-              ),
-            ),
-          ),
-        );
-      },
+      builder: (context, c) => _blocks(context, style, c.biggest),
     );
   }
 
@@ -484,41 +454,154 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
     );
   }
 
+  /// Anéis, rastro, estouro e brilho, no plano do tabuleiro.
+  Widget _effects(
+    BoardStyle style,
+    LudoPalette palette,
+    List<_PieceLayout> pieces,
+  ) => IgnorePointer(
+    child: RotatedBox(
+      quarterTurns: widget.quarterTurns,
+      child: CustomPaint(
+        painter: _EffectsPainter(
+          pulse: _reduceMotion ? null : _pulse,
+          rings: [
+            for (final p in pieces)
+              if (p.move != null && !p.animating)
+                (
+                  p.center + p.shift,
+                  style.effectColor(p.color, palette),
+                  0.41 * p.scale,
+                ),
+          ],
+          preview: _previewMark(style, palette),
+          burst: _burst(style, palette),
+          glow: _glow(style, palette),
+          trail: (_trailKind, List.of(_trail), _trailNow, _screenDown),
+        ),
+      ),
+    ),
+  );
+
+  /// O tabuleiro isométrico, em blocos, com os peões em pé.
+  Widget _blocks(BuildContext context, BoardStyle style, Size size) {
+    final palette = context.palette;
+    final state = widget.state;
+    final iso = IsoProjection(size);
+    final side = BoardGeometry.gridSize * iso.cell;
+    // As peças de trás são desenhadas primeiro.
+    final pieces = _layoutPieces()
+      ..sort(
+        (a, b) =>
+            iso.project(_place(a)).dy.compareTo(iso.project(_place(b)).dy),
+      );
+    _tapTargets = [
+      for (final p in pieces)
+        if (p.move != null) (_pawnCenter(iso, p), p.move!),
+    ];
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          // Só redesenha quando a vez ou o estilo mudam, não a cada quadro
+          // das peças.
+          child: RepaintBoundary(
+            child: CustomPaint(
+              painter: IsoBoardPainter(
+                style,
+                palette,
+                turn: state.isFinished ? null : state.currentPlayer,
+                quarterTurns: widget.quarterTurns,
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: 0,
+          top: 0,
+          width: side,
+          height: side,
+          child: Transform(
+            transform: iso.plane,
+            child: _effects(style, palette, pieces),
+          ),
+        ),
+        for (final piece in pieces) _standing(piece, iso, style),
+      ],
+    );
+  }
+
+  double _pawnWidth(IsoProjection iso, _PieceLayout piece) =>
+      iso.cell * 0.98 * piece.scale;
+
+  /// Meio do corpo do peão na tela, com o pé no centro da casa.
+  Offset _pawnCenter(IsoProjection iso, _PieceLayout piece) =>
+      iso.project(_place(piece)) -
+      Offset(
+        0,
+        _pawnWidth(iso, piece) *
+            BoardStyle.pawnAspect *
+            (BoardStyle.pawnFoot - 0.04 - 0.5),
+      );
+
+  /// Peças que podem andar agora e onde está o corpo de cada uma.
+  List<(Offset, Move)> _tapTargets = const [];
+
+  /// Na perspectiva as áreas de toque se sobrepõem: vale a peça mais
+  /// próxima do dedo, não a que está na frente.
+  Move? _nearestMove(Offset global) {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || _tapTargets.isEmpty) return null;
+    final at = box.globalToLocal(global);
+    return _tapTargets
+        .reduce(
+          (a, b) => (a.$1 - at).distanceSquared <= (b.$1 - at).distanceSquared
+              ? a
+              : b,
+        )
+        .$2;
+  }
+
+  Widget _standing(_PieceLayout piece, IsoProjection iso, BoardStyle style) {
+    final width = _pawnWidth(iso, piece);
+    final center = _pawnCenter(iso, piece);
+    final box = piece.move != null ? math.max(48.0, iso.cell) : iso.cell;
+    return AnimatedPositioned(
+      key: ValueKey('piece-${piece.color.name}-${piece.index}'),
+      duration: piece.animating
+          ? Duration.zero
+          : const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
+      left: center.dx - box / 2,
+      top: center.dy - box / 2,
+      width: box,
+      height: box,
+      child: _PieceWidget(
+        style: style,
+        color: piece.color,
+        index: piece.index,
+        diameter: width,
+        standing: true,
+        lift: piece.hop * iso.cell * 1.6,
+        lifted: piece.lifted,
+        move: piece.move,
+        onPick: widget.onPick,
+        onPreview: (move) => setState(() => _preview = move),
+        moveAt: _nearestMove,
+      ),
+    );
+  }
+
   /// O tabuleiro visto de cima, com [side] de lado.
   Widget _plane(BuildContext context, BoardStyle style, double side) {
     final palette = context.palette;
     final state = widget.state;
-    final tilted = widget.tilt != 0;
     final cell = side / BoardGeometry.gridSize;
     final pieces = _layoutPieces();
-    // Inclinado, as peças de trás são desenhadas primeiro.
-    if (tilted) {
-      pieces.sort((a, b) => _place(a).dy.compareTo(_place(b).dy));
-    }
     final radius = BorderRadius.circular(style.boardRadius);
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        if (tilted)
-          // Espessura: uma cópia mais escura do contorno, um pouco abaixo,
-          // aparece como a lateral da frente do tabuleiro.
-          Positioned.fill(
-            top: cell * 0.35,
-            bottom: -cell * 0.35,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: radius,
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    style.edgeColor(palette),
-                    Color.lerp(style.edgeColor(palette), Colors.black, 0.3)!,
-                  ],
-                ),
-              ),
-            ),
-          ),
         Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
@@ -541,31 +624,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
             ),
           ),
         ),
-        Positioned.fill(
-          child: IgnorePointer(
-            child: RotatedBox(
-              quarterTurns: widget.quarterTurns,
-              child: CustomPaint(
-                painter: _EffectsPainter(
-                  pulse: _reduceMotion ? null : _pulse,
-                  rings: [
-                    for (final p in pieces)
-                      if (p.move != null && !p.animating)
-                        (
-                          p.center + p.shift,
-                          style.effectColor(p.color, palette),
-                          0.41 * p.scale,
-                        ),
-                  ],
-                  preview: _previewMark(style, palette),
-                  burst: _burst(style, palette),
-                  glow: _glow(style, palette),
-                  trail: (_trailKind, List.of(_trail), _trailNow, _screenDown),
-                ),
-              ),
-            ),
-          ),
-        ),
+        Positioned.fill(child: _effects(style, palette, pieces)),
         for (final e in widget.names.entries)
           _nameTag(context, e.key, e.value, cell),
         for (final piece in pieces) _positioned(piece, cell, style),
@@ -575,11 +634,11 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
 
   /// Onde a peça aparece (em casas), já com o giro do tabuleiro. O pulo é
   /// sempre para cima na tela: no plano quando o tabuleiro é reto e, no
-  /// inclinado, feito pelo próprio peão.
+  /// isométrico, feito pelo próprio peão.
   Offset _place(_PieceLayout piece) {
     final spread = piece.shift + Offset(0, piece.hop);
     final at = BoardGeometry.rotate(piece.center + spread, widget.quarterTurns);
-    return widget.tilt != 0 ? at : at - Offset(0, piece.hop);
+    return widget.isometric ? at : at - Offset(0, piece.hop);
   }
 
   /// Casa de destino da peça que a pessoa está segurando.
@@ -639,8 +698,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
       final pos = walk * segments;
       final i = math.min(pos.floor(), segments - 1);
       final local = pos - i;
-      Offset at(int progress) =>
-          BoardGeometry.pieceCenter(piece.color, piece.index, progress);
+      Offset at(int progress) => _centerOf(piece.color, piece.index, progress);
       final from = at(motion.path[i]);
       final to = at(motion.path[i + 1]);
       // Cada passo acelera e freia, e a peça dá um pulinho no meio.
@@ -696,8 +754,6 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
         color: piece.color,
         index: piece.index,
         diameter: cell * 0.82 * piece.scale,
-        tilt: widget.tilt,
-        lift: piece.hop * cell * 2.2,
         lifted: piece.lifted,
         move: piece.move,
         onPick: widget.onPick,
@@ -720,7 +776,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
         final layout = _PieceLayout(
           color: color,
           index: i,
-          center: BoardGeometry.pieceCenter(color, i, progresses[i]),
+          center: _centerOf(color, i, progresses[i]),
           move: move,
         );
         layouts.add(layout);
@@ -739,7 +795,12 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
     for (final group in byCell.values) {
       if (group.length < 2) continue;
       for (var i = 0; i < group.length; i++) {
-        group[i].shift = offsets[i % offsets.length];
+        final offset = offsets[i % offsets.length];
+        // No isométrico, espalha na tela: lado a lado, sem um esconder o
+        // outro.
+        group[i].shift = widget.isometric
+            ? _fromScreen(Offset(offset.dx * 1.3, offset.dy * 0.7))
+            : offset;
         group[i].scale = 0.72;
       }
     }
@@ -786,12 +847,17 @@ class _PieceWidget extends StatelessWidget {
     required this.onPick,
     required this.onPreview,
     this.lifted = false,
-    this.tilt = 0,
+    this.standing = false,
     this.lift = 0,
+    this.moveAt,
   });
 
-  /// Inclinação do tabuleiro: com ela, a peça é um peão em pé.
-  final double tilt;
+  /// Um peão em pé (tabuleiro isométrico), com [diameter] de largura, em
+  /// vez de uma ficha.
+  final bool standing;
+
+  /// Qual peça foi tocada, pela posição do dedo na tela. Sem ele, é esta.
+  final Move? Function(Offset global)? moveAt;
 
   /// Quanto o peão está no ar (px, na vertical), durante o pulo.
   final double lift;
@@ -811,7 +877,7 @@ class _PieceWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final selectable = move != null;
     final Widget disc;
-    if (tilt == 0) {
+    if (!standing) {
       disc = Center(
         child: SizedBox.square(
           dimension: diameter,
@@ -825,31 +891,20 @@ class _PieceWidget extends StatelessWidget {
         ),
       );
     } else {
-      // Peão em pé: o pé fica no centro da casa e o corpo é girado de volta
-      // para ficar de frente para a tela, apesar da inclinação.
-      final width = diameter * 1.15;
-      final height = width * BoardStyle.pawnAspect;
-      const foot = BoardStyle.pawnFoot;
+      final height = diameter * BoardStyle.pawnAspect;
       disc = OverflowBox(
         minWidth: 0,
         minHeight: 0,
-        maxWidth: width,
+        maxWidth: diameter,
         maxHeight: height,
         child: Transform.translate(
-          offset: Offset(0, -(foot - 0.5) * height),
-          child: Transform(
-            alignment: const Alignment(0, foot * 2 - 1),
-            transform: Matrix4.rotationX(tilt),
-            child: Transform.translate(
-              offset: Offset(0, -lift),
-              child: style.pawn(
-                color: color,
-                width: width,
-                palette: context.palette,
-                lifted: lifted,
-                selectable: selectable,
-              ),
-            ),
+          offset: Offset(0, -lift),
+          child: style.pawn(
+            color: color,
+            width: diameter,
+            palette: context.palette,
+            lifted: lifted,
+            selectable: selectable,
           ),
         ),
       );
@@ -857,11 +912,13 @@ class _PieceWidget extends StatelessWidget {
     if (!selectable) return IgnorePointer(child: disc);
     return Semantics(
       button: true,
+      onTap: () => onPick(move!),
       label: context.s.movePiece(index + 1, context.s.colorName(color)),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => onPick(move!),
-        onLongPressStart: (_) => onPreview(move),
+        onTapUp: (d) => onPick(moveAt?.call(d.globalPosition) ?? move!),
+        onLongPressStart: (d) =>
+            onPreview(moveAt?.call(d.globalPosition) ?? move),
         onLongPressEnd: (_) => onPreview(null),
         onLongPressCancel: () => onPreview(null),
         child: disc,

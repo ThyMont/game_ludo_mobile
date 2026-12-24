@@ -367,7 +367,7 @@ class _ThemePreviewState extends State<_ThemePreview> {
                         state: _scene,
                         selectableMoves: const [],
                         onPick: (_) {},
-                        tilt: 0.62,
+                        isometric: true,
                       ),
                     ),
                   ),

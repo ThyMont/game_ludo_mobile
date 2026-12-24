@@ -29,9 +29,8 @@ Future<void> main() async {
     final nunito = await rootBundle.loadString('assets/fonts/Nunito-OFL.txt');
     yield LicenseEntryWithLineBreaks(['Nunito'], nunito);
   });
-  // Protótipo só em retrato: o tabuleiro precisa da largura toda.
+  // Só em paisagem: o tabuleiro isométrico é desenhado para a tela deitada.
   SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
     DeviceOrientation.landscapeLeft,
     DeviceOrientation.landscapeRight,
   ]);
