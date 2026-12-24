@@ -34,6 +34,12 @@ Future<void> main() async {
     DeviceOrientation.landscapeLeft,
     DeviceOrientation.landscapeRight,
   ]);
+  // Sem a barra de status (hora, bateria), que tomaria altura do tabuleiro;
+  // os botões de navegação do Android continuam.
+  SystemChrome.setEnabledSystemUIMode(
+    SystemUiMode.manual,
+    overlays: [SystemUiOverlay.bottom],
+  );
   final (store, version) = await (_openStore(), readAppVersion()).wait;
   // Os sons do estilo escolhido carregam enquanto a abertura aparece.
   runApp(

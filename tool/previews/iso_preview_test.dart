@@ -118,7 +118,12 @@ void main() {
     });
   }
 
-  for (final size in const [Size(640, 360), Size(800, 360), Size(1280, 800)]) {
+  for (final size in const [
+    Size(745, 386),
+    Size(640, 360),
+    Size(800, 360),
+    Size(1280, 800),
+  ]) {
     final name = '${size.width.round()}x${size.height.round()}';
     testWidgets('partida em $name', (tester) async {
       await _open(tester, size, game: _midGame());
