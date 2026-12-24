@@ -341,16 +341,35 @@ class _NeonPawnPainter extends PawnPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(size.width / 2, size.height * 0.88),
-        width: size.width * 1.15,
-        height: size.height * 0.24,
-      ),
-      Paint()
-        ..color = color.withValues(alpha: lifted ? 0.35 : 0.6)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, size.width * 0.15),
+    // Degradê em vez de borrão: são até 16 peões a cada quadro.
+    final pool = Rect.fromCenter(
+      center: Offset(size.width / 2, size.height * 0.88),
+      width: size.width * 1.75,
+      height: size.height * 0.24 + size.width * 0.6,
     );
+    final alpha = lifted ? 0.35 : 0.6;
+    canvas
+      ..save()
+      ..translate(pool.center.dx, pool.center.dy)
+      ..scale(1, pool.height / pool.width)
+      ..drawCircle(
+        Offset.zero,
+        pool.width / 2,
+        Paint()
+          ..shader =
+              RadialGradient(
+                colors: [
+                  color.withValues(alpha: alpha),
+                  color.withValues(alpha: alpha * 0.85),
+                  color.withValues(alpha: alpha * 0.3),
+                  color.withValues(alpha: 0),
+                ],
+                stops: const [0, 0.4, 0.72, 1],
+              ).createShader(
+                Rect.fromCircle(center: Offset.zero, radius: pool.width / 2),
+              ),
+      )
+      ..restore();
     super.paint(canvas, size);
   }
 }

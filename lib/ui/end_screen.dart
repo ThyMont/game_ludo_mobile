@@ -638,15 +638,17 @@ class EndEffectPainter extends CustomPainter {
         final dir = Offset(math.cos(a), math.sin(a));
         final tip = center + dir * reach + Offset(0, age * age * 18);
         final tail = center + dir * reach * 0.55;
-        canvas.drawLine(
-          tail,
-          tip,
-          Paint()
-            ..strokeWidth = 5
-            ..strokeCap = StrokeCap.round
-            ..color = color.withValues(alpha: 0.35 * fade)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
-        );
+        // Halo em faixas, sem borrão: são até 72 raios por quadro.
+        for (final (width, alpha) in const [(13.0, 0.06), (8.0, 0.13)]) {
+          canvas.drawLine(
+            tail,
+            tip,
+            Paint()
+              ..strokeWidth = width
+              ..strokeCap = StrokeCap.round
+              ..color = color.withValues(alpha: alpha * fade),
+          );
+        }
         canvas.drawLine(
           tail,
           tip,

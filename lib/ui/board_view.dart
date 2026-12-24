@@ -14,6 +14,7 @@ import 'board_painter.dart';
 import 'colors.dart';
 import 'fonts.dart';
 import 'iso_board.dart';
+import 'still_paint.dart';
 import 'style/style_colors.dart';
 import 'style/board_style.dart';
 import 'style/classic_style.dart';
@@ -506,7 +507,9 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
           // Só redesenha quando a vez ou o estilo mudam, não a cada quadro
           // das peças.
           child: RepaintBoundary(
-            child: CustomPaint(
+            child: StillPaint(
+              // A sombra no chão passa um pouco da área.
+              bleed: iso.cell,
               painter: IsoBoardPainter(
                 style,
                 palette,
@@ -612,7 +615,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
               borderRadius: radius,
               child: RotatedBox(
                 quarterTurns: widget.quarterTurns,
-                child: CustomPaint(
+                child: StillPaint(
                   painter: BoardPainter(
                     style,
                     palette,

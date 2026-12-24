@@ -11,6 +11,7 @@ import 'board_view.dart';
 import 'colors.dart';
 import 'fit_page.dart';
 import 'fonts.dart';
+import 'still_paint.dart';
 import 'style/board_style.dart';
 import 'style/style_backdrop.dart';
 import 'style/style_colors.dart';
@@ -651,7 +652,7 @@ class _ThemeTile extends StatelessWidget {
       thumb: ClipRRect(
         borderRadius: BorderRadius.circular(10),
         child: RepaintBoundary(
-          child: CustomPaint(
+          child: StillPaint(
             painter: BoardPainter(boardStyleFor(id), context.palette),
           ),
         ),
