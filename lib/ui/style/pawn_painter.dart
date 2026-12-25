@@ -1,4 +1,37 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
+
+/// Oval de borda macia, como um borrão de intensidade [blur], mas feita com
+/// degradê. Um borrão de verdade custa caro para a placa de vídeo, e isto é
+/// usado em coisas desenhadas muitas vezes por quadro.
+void paintSoftOval(Canvas canvas, Rect oval, Color color, double blur) {
+  final box = oval.inflate(blur * 2);
+  final radius = box.width / 2;
+  // Onde a borda começa a sumir, na direção mais estreita.
+  final solid = math.max(0.0, 1 - 4 * blur / (box.shortestSide / 2));
+  Color at(double alpha) => color.withValues(alpha: color.a * alpha);
+  canvas
+    ..save()
+    ..translate(box.center.dx, box.center.dy)
+    ..scale(1, box.height / box.width)
+    ..drawCircle(
+      Offset.zero,
+      radius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [at(1), at(0.85), at(0.5), at(0.15), at(0)],
+          stops: [
+            solid,
+            solid + (1 - solid) * 0.25,
+            solid + (1 - solid) * 0.5,
+            solid + (1 - solid) * 0.75,
+            1,
+          ],
+        ).createShader(Rect.fromCircle(center: Offset.zero, radius: radius)),
+    )
+    ..restore();
+}
 
 /// Peão desenhado numa caixa de 26×40: base, corpo afunilando e cabeça
 /// redonda com brilho, a luz vindo de cima à esquerda.
@@ -22,11 +55,11 @@ class PawnPainter extends CustomPainter {
     final dark = shade(-0.18);
 
     // Sombra no chão: some um pouco quando a peça está no ar.
-    canvas.drawOval(
+    paintSoftOval(
+      canvas,
       Rect.fromCenter(center: const Offset(13, 36.5), width: 22, height: 7),
-      Paint()
-        ..color = Colors.black.withValues(alpha: lifted ? 0.12 : 0.28)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.2),
+      Colors.black.withValues(alpha: lifted ? 0.12 : 0.28),
+      1.2,
     );
     final body = Path()
       ..moveTo(2.5, 33)

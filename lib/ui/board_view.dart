@@ -461,24 +461,27 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
     LudoPalette palette,
     List<_PieceLayout> pieces,
   ) => IgnorePointer(
-    child: RotatedBox(
-      quarterTurns: widget.quarterTurns,
-      child: CustomPaint(
-        painter: _EffectsPainter(
-          pulse: _reduceMotion ? null : _pulse,
-          rings: [
-            for (final p in pieces)
-              if (p.move != null && !p.animating)
-                (
-                  p.center + p.shift,
-                  style.effectColor(p.color, palette),
-                  0.41 * p.scale,
-                ),
-          ],
-          preview: _previewMark(style, palette),
-          burst: _burst(style, palette),
-          glow: _glow(style, palette),
-          trail: (_trailKind, List.of(_trail), _trailNow, _screenDown),
+    // Numa camada própria: o pulso dos anéis não redesenha os peões.
+    child: RepaintBoundary(
+      child: RotatedBox(
+        quarterTurns: widget.quarterTurns,
+        child: CustomPaint(
+          painter: _EffectsPainter(
+            pulse: _reduceMotion ? null : _pulse,
+            rings: [
+              for (final p in pieces)
+                if (p.move != null && !p.animating)
+                  (
+                    p.center + p.shift,
+                    style.effectColor(p.color, palette),
+                    0.41 * p.scale,
+                  ),
+            ],
+            preview: _previewMark(style, palette),
+            burst: _burst(style, palette),
+            glow: _glow(style, palette),
+            trail: (_trailKind, List.of(_trail), _trailNow, _screenDown),
+          ),
         ),
       ),
     ),

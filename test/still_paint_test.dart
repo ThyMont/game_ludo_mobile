@@ -1,8 +1,12 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ludo/engine.dart';
+import 'package:ludo/ui/colors.dart';
+import 'package:ludo/ui/end_screen.dart';
 import 'package:ludo/ui/still_paint.dart';
+import 'package:ludo/ui/style/board_style.dart';
 import 'package:ludo/ui/style/trail.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -78,17 +82,63 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test('o rastro de luz usa um borrão só, com qualquer tamanho', () {
-    final canvas = _BlurCounter();
-    paintTrail(canvas, 27, TrailKind.light, [
-      for (var i = 0; i < 70; i++)
-        TrailMark(
-          at: Offset(i * 0.05, 3),
-          color: const ui.Color(0xFFFF3D7F),
-          born: Duration(milliseconds: i * 8),
-          owner: PlayerColor.red,
-        ),
-    ], const Duration(milliseconds: 560));
-    expect(canvas.blurs, 1);
-  });
+  // Borrão em coisa animada é o que travava o Neon: a placa de vídeo refaz
+  // cada um a cada quadro.
+  for (final id in BoardStyleId.values) {
+    test('${id.name}: rastro e peões sem borrão a cada quadro', () {
+      final style = boardStyleFor(id);
+      final trail = _BlurCounter();
+      for (var ms = 0; ms < 1500; ms += 100) {
+        final frame = _BlurCounter();
+        paintTrail(frame, 27, style.trail, [
+          for (var i = 0; i < 70; i++)
+            TrailMark(
+              at: Offset(i * 0.05, 3),
+              color: const ui.Color(0xFFFF3D7F),
+              born: Duration(milliseconds: i * 8),
+              heading: const Offset(1, 0),
+              seed: i,
+              owner: PlayerColor.values[i % 4],
+            ),
+        ], Duration(milliseconds: 560 + ms));
+        trail.blurs = math.max(trail.blurs, frame.blurs);
+      }
+      // O rastro de luz do Neon borra a faixa inteira de uma vez.
+      expect(trail.blurs, lessThanOrEqualTo(1));
+
+      final pawns = _BlurCounter();
+      for (final color in PlayerColor.values) {
+        for (final lifted in [true, false]) {
+          final pawn = style.pawn(
+            color: color,
+            width: 26,
+            palette: LudoPalette.light,
+            lifted: lifted,
+            selectable: false,
+          ) as CustomPaint;
+          pawn.painter!.paint(pawns, pawn.size);
+          pawn.foregroundPainter?.paint(pawns, pawn.size);
+        }
+      }
+      expect(pawns.blurs, 0);
+    });
+    test('${id.name}: fim de partida sem borrão a cada quadro', () {
+      final canvas = _BlurCounter();
+      for (final won in [true, false]) {
+        for (var t = 0.0; t < 6; t += 0.3) {
+          EndEffectPainter(
+            style: id,
+            won: won,
+            time: t,
+            colors: [
+              for (final c in PlayerColor.values)
+                boardStyleFor(id).pieceColor(c),
+            ],
+            winnerColor: const Color(0xFFFF3D7F),
+          ).paint(canvas, const Size(827, 386));
+        }
+      }
+      expect(canvas.blurs, 0);
+    });
+  }
 }

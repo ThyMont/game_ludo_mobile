@@ -163,17 +163,20 @@ class _EndOverlayState extends State<EndOverlay>
         children: [
           ColoredBox(color: look.overlay),
           IgnorePointer(
-            child: AnimatedBuilder(
-              animation: _clock,
-              builder: (context, _) => CustomPaint(
-                painter: EndEffectPainter(
-                  style: style.id,
-                  won: won,
-                  time: _clock.value * 12,
-                  colors: [
-                    for (final c in PlayerColor.values) style.pieceColor(c),
-                  ],
-                  winnerColor: winnerColor,
+            // Numa camada própria: só o efeito é refeito a cada quadro.
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _clock,
+                builder: (context, _) => CustomPaint(
+                  painter: EndEffectPainter(
+                    style: style.id,
+                    won: won,
+                    time: _clock.value * 12,
+                    colors: [
+                      for (final c in PlayerColor.values) style.pieceColor(c),
+                    ],
+                    winnerColor: winnerColor,
+                  ),
                 ),
               ),
             ),

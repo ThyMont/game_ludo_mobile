@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../engine.dart';
 import 'dogs_style.dart' show paintPaw;
 import 'elements_style.dart';
+import 'pawn_painter.dart' show paintSoftOval;
 
 /// O rastro que a peça deixa ao andar, em cada estilo.
 enum TrailKind {
@@ -356,12 +357,11 @@ void _paintElement(
           const Color(0xFFFFE08A),
           rnd.nextDouble(),
         )!;
-        canvas.drawCircle(
-          at * cell,
-          r * 2.2,
-          Paint()
-            ..color = main.withValues(alpha: 0.25 * fade)
-            ..maskFilter = MaskFilter.blur(BlurStyle.normal, r),
+        paintSoftOval(
+          canvas,
+          Rect.fromCircle(center: at * cell, radius: r * 2.2),
+          main.withValues(alpha: 0.25 * fade),
+          r,
         );
         canvas.drawCircle(
           at * cell,
