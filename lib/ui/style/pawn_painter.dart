@@ -3,9 +3,13 @@ import 'package:material_ui/material_ui.dart';
 /// Peão desenhado numa caixa de 26×40: base, corpo afunilando e cabeça
 /// redonda com brilho, a luz vindo de cima à esquerda.
 class PawnPainter extends CustomPainter {
-  PawnPainter(this.color, {required this.lifted});
+  PawnPainter(this.color, {required this.lifted, this.outline});
 
   final Color color;
+
+  /// Contorno em volta do peão, para ele se destacar de uma casa da mesma
+  /// cor.
+  final Color? outline;
   final bool lifted;
 
   @override
@@ -24,10 +28,6 @@ class PawnPainter extends CustomPainter {
         ..color = Colors.black.withValues(alpha: lifted ? 0.12 : 0.28)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.2),
     );
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(13, 34), width: 21, height: 7.6),
-      Paint()..color = dark,
-    );
     final body = Path()
       ..moveTo(2.5, 33)
       ..quadraticBezierTo(2.5, 29, 7, 28)
@@ -37,6 +37,24 @@ class PawnPainter extends CustomPainter {
       ..quadraticBezierTo(23.5, 29, 23.5, 33)
       ..quadraticBezierTo(13, 37.5, 2.5, 33)
       ..close();
+    const head = Rect.fromLTWH(5.8, 4.3, 14.4, 14.4);
+    final footRect = Rect.fromCenter(
+      center: const Offset(13, 34),
+      width: 21,
+      height: 7.6,
+    );
+    if (outline case final outline?) {
+      final line = Paint()
+        ..color = outline
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.6
+        ..strokeJoin = StrokeJoin.round;
+      canvas
+        ..drawOval(footRect, line)
+        ..drawPath(body, line)
+        ..drawOval(head, line);
+    }
+    canvas.drawOval(footRect, Paint()..color = dark);
     canvas.drawPath(
       body,
       Paint()
@@ -49,7 +67,6 @@ class PawnPainter extends CustomPainter {
       Rect.fromCenter(center: const Offset(13, 18.5), width: 11, height: 4),
       Paint()..color = dark,
     );
-    const head = Rect.fromLTWH(5.8, 4.3, 14.4, 14.4);
     canvas.drawOval(
       head,
       Paint()
@@ -68,5 +85,5 @@ class PawnPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(PawnPainter old) =>
-      old.color != color || old.lifted != lifted;
+      old.color != color || old.lifted != lifted || old.outline != outline;
 }

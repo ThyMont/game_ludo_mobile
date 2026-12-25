@@ -9,15 +9,21 @@ import 'board_style.dart';
 import 'classic_style.dart' show centerTriangle;
 import 'pawn_painter.dart';
 
-/// Doce: tabuleiro de glacê creme, casas fofas como marshmallow, cores de
-/// bala (morango, menta, limão, mirtilo) com brilho, e peças como jujubas.
+/// Doce: tabuleiro de chocolate, casas fofas como marshmallow, cores de bala
+/// (morango, menta, limão, mirtilo) com brilho, e peças como jujubas. O
+/// chocolate faz as casas claras se destacarem; no escuro ele é mais amargo.
 class CandyStyle extends BoardStyle {
   const CandyStyle();
 
   static const _frosting = Color(0xFFFFF4EA);
-  static const _frostingEdge = Color(0xFFF6D9DF);
   static const _marshmallow = Color(0xFFFFFFFF);
   static const _cocoa = Color(0xFF6B3F2A);
+
+  /// O chocolate entre as casas e a sombra delas.
+  static Color _chocolate(LudoPalette palette) =>
+      palette.isDark ? const Color(0xFF8F5A42) : const Color(0xFFB07A58);
+  static Color _chocolateShade(LudoPalette palette) =>
+      palette.isDark ? const Color(0xFF5A3426) : const Color(0xFF85543A);
 
   @override
   BoardStyleId get id => BoardStyleId.candy;
@@ -36,10 +42,10 @@ class CandyStyle extends BoardStyle {
 
   @override
   Color pieceColor(PlayerColor color) => switch (color) {
-    PlayerColor.red => const Color(0xFFFF6F91),
-    PlayerColor.green => const Color(0xFF4CC98A),
-    PlayerColor.yellow => const Color(0xFFFFC44D),
-    PlayerColor.blue => const Color(0xFF5AA8FF),
+    PlayerColor.red => const Color(0xFFF0386B),
+    PlayerColor.green => const Color(0xFF1FA866),
+    PlayerColor.yellow => const Color(0xFFFFB31A),
+    PlayerColor.blue => const Color(0xFF2A83F0),
   };
 
   @override
@@ -47,7 +53,11 @@ class CandyStyle extends BoardStyle {
       color == PlayerColor.yellow ? _cocoa : Colors.white;
 
   @override
-  Color edgeColor(LudoPalette palette) => const Color(0xFFF0BFCD);
+  Color edgeColor(LudoPalette palette) => _chocolate(palette);
+
+  /// Filete de glacê, que separa as bases do chocolate e do fundo.
+  @override
+  Color baseRimColor(PlayerColor color, LudoPalette palette) => _frosting;
 
   @override
   TrailKind get trail => TrailKind.sprinkles;
@@ -99,10 +109,10 @@ class CandyStyle extends BoardStyle {
     int quarterTurns = 0,
   }) {
     final cell = size.width / BoardGeometry.gridSize;
-    canvas.drawRect(Offset.zero & size, Paint()..color = _frosting);
+    canvas.drawRect(Offset.zero & size, Paint()..color = _chocolate(palette));
 
     final round = Radius.circular(cell * 0.3);
-    // Casa fofa: uma sombrinha rosada embaixo e o topo arredondado.
+    // Casa fofa: uma sombrinha de chocolate embaixo e o topo arredondado.
     RRect puff(int r, int c, Color top, {Color? bottom}) {
       final rect = Rect.fromLTWH(
         c * cell,
@@ -112,7 +122,7 @@ class CandyStyle extends BoardStyle {
       ).deflate(cell * 0.07);
       canvas.drawRRect(
         RRect.fromRectAndRadius(rect.shift(Offset(0, cell * 0.08)), round),
-        Paint()..color = bottom ?? _frostingEdge,
+        Paint()..color = bottom ?? _chocolateShade(palette),
       );
       final shape = RRect.fromRectAndRadius(rect, round);
       canvas.drawRRect(
@@ -132,32 +142,24 @@ class CandyStyle extends BoardStyle {
     }
     for (final color in PlayerColor.values) {
       final candy = pieceColor(color);
-      final pastel = Color.lerp(candy, Colors.white, 0.45)!;
+      final light = Color.lerp(candy, Colors.white, 0.22)!;
       for (var i = 0; i < 5; i++) {
         final (r, c) = BoardGeometry.homeColumnCell(color, i);
-        _gloss(canvas, puff(r, c, pastel, bottom: _shade(candy, -0.08)));
+        _gloss(canvas, puff(r, c, light, bottom: _shade(candy, -0.16)));
       }
       final (sr, sc) = BoardGeometry.track[color.startSquare];
       _gloss(
         canvas,
-        puff(sr, sc, candy, bottom: _shade(candy, -0.16)),
+        puff(sr, sc, _shade(candy, -0.06), bottom: _shade(candy, -0.24)),
         strength: 0.7,
       );
     }
-    // Estrelas de açúcar cor-de-rosa.
+    // Estrelas de chocolate.
     for (final square in starSquares) {
       final (r, c) = BoardGeometry.track[square];
       final center = Offset((c + 0.5) * cell, (r + 0.5) * cell);
       final star = _star(center, cell * 0.3);
-      canvas.drawPath(star, Paint()..color = const Color(0xFFFF9EB8));
-      canvas.drawPath(
-        star,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = math.max(1, cell * 0.04)
-          ..strokeJoin = StrokeJoin.round
-          ..color = Colors.white,
-      );
+      canvas.drawPath(star, Paint()..color = _cocoa);
     }
 
     // Bases: bloco de bala listrado, glacê creme em cima e forminhas.
@@ -227,7 +229,7 @@ class CandyStyle extends BoardStyle {
       );
       canvas.drawRRect(inner, Paint()..color = _frosting);
       // Bolinhas de glacê em volta do creme.
-      final dots = Paint()..color = Color.lerp(candy, Colors.white, 0.55)!;
+      final dots = Paint()..color = Color.lerp(candy, Colors.white, 0.25)!;
       final ir = inner.outerRect.deflate(cell * 0.32);
       for (var side = 0; side < 4; side++) {
         for (var k = 0; k < 7; k++) {
@@ -252,8 +254,8 @@ class CandyStyle extends BoardStyle {
               center: const Alignment(0, -0.4),
               radius: 0.8,
               colors: [
-                _shade(_frostingEdge, -0.06),
-                Color.lerp(_frostingEdge, _frosting, 0.5)!,
+                Color.lerp(_cocoa, _frosting, 0.35)!,
+                Color.lerp(_cocoa, _frosting, 0.65)!,
               ],
             ).createShader(cup),
         );
@@ -362,7 +364,11 @@ class CandyStyle extends BoardStyle {
     required bool selectable,
   }) => CustomPaint(
     size: Size(width, width * BoardStyle.pawnAspect),
-    painter: PawnPainter(pieceColor(color), lifted: lifted),
+    painter: PawnPainter(
+      pieceColor(color),
+      lifted: lifted,
+      outline: Colors.white,
+    ),
   );
 }
 
@@ -387,7 +393,7 @@ class CandyBackgroundPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(
       Offset.zero & size,
-      Paint()..color = dark ? const Color(0xFF2B1D24) : const Color(0xFFFFF4F1),
+      Paint()..color = dark ? const Color(0xFF241519) : const Color(0xFFFFE6EA),
     );
     final alpha = dark ? 0.32 : 0.55;
     final paint = Paint();

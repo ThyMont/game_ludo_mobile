@@ -101,6 +101,7 @@ void main() {
     for (final s in BoardStyleId.values) (s, 'light'),
     (BoardStyleId.classic, 'dark'),
     (BoardStyleId.neon, 'dark'),
+    (BoardStyleId.candy, 'dark'),
   ]) {
     testWidgets('partida ${style.name} $theme', (tester) async {
       await _open(tester, _phone, style: style, theme: theme, game: _midGame());
