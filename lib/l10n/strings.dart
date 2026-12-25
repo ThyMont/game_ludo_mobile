@@ -7,7 +7,7 @@ import 'strings_en.dart';
 import 'strings_es.dart';
 import 'strings_fr.dart';
 import 'strings_pt.dart';
-import '../ui/app_settings.dart' show TextSize;
+import '../ui/app_settings.dart' show ScreenRotation, TextSize;
 
 /// Idioma escolhido nas Configurações. [system] segue o celular e, se o
 /// idioma dele não estiver entre os nossos, usa o inglês.
@@ -87,6 +87,8 @@ abstract class Strings {
 
   // Configurações
   String themeLabel(ThemeMode mode);
+  String get rotationTitle;
+  String rotationLabel(ScreenRotation rotation);
   String get textSizeTitle;
   String textSizeLabel(TextSize size);
   String styleLabel(BoardStyleId id);

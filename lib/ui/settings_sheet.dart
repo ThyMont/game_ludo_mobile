@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
@@ -51,7 +52,7 @@ class SettingsSheet extends StatelessWidget {
       builder: (context, _) {
         final palette = context.palette;
         final s = context.s;
-        return FitSheet(
+        final sheet = FitSheet(
           title: s.settings,
           columns: [
             Column(
@@ -137,6 +138,28 @@ class SettingsSheet extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // No navegador quem gira é a janela.
+                if (!kIsWeb) ...[
+                  _SectionTitle(s.rotationTitle, color: palette.mutedInk),
+                  const SizedBox(height: 8),
+                  SegmentedButton<ScreenRotation>(
+                    segments: [
+                      for (final rotation in ScreenRotation.values)
+                        ButtonSegment(
+                          value: rotation,
+                          icon: Icon(rotation.icon),
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(s.rotationLabel(rotation), maxLines: 1),
+                          ),
+                        ),
+                    ],
+                    selected: {settings.rotation},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (s) => settings.rotation = s.first,
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 _SectionTitle(s.sound, color: palette.mutedInk),
                 const SizedBox(height: 4),
                 VolumeControl(
@@ -196,6 +219,12 @@ class SettingsSheet extends StatelessWidget {
               ],
             ),
           ],
+        );
+        if (!isLandscape(context)) return sheet;
+        // Deitada sobra pouca altura.
+        return ListTileTheme.merge(
+          visualDensity: VisualDensity.compact,
+          child: sheet,
         );
       },
     );

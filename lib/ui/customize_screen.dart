@@ -369,7 +369,7 @@ class _ThemePreviewState extends State<_ThemePreview> {
                         state: _scene,
                         selectableMoves: const [],
                         onPick: (_) {},
-                        isometric: true,
+                        isometric: isLandscape(context),
                       ),
                     ),
                   ),

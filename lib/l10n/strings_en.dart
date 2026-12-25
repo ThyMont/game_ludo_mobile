@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../engine.dart';
 import '../ui/style/board_style.dart';
 import 'strings.dart';
-import '../ui/app_settings.dart' show TextSize;
+import '../ui/app_settings.dart' show ScreenRotation, TextSize;
 
 /// English. Also used when the phone's language isn't one of ours.
 class StringsEn extends Strings {
@@ -57,6 +57,14 @@ class StringsEn extends Strings {
   String levelName(int index) =>
       const ['Beginner', 'Apprentice', 'Strategist', 'Master', 'Legend'][index];
 
+  @override
+  String get rotationTitle => 'Screen rotation';
+  @override
+  String rotationLabel(ScreenRotation rotation) => switch (rotation) {
+    ScreenRotation.auto => 'Auto',
+    ScreenRotation.landscape => 'Landscape',
+    ScreenRotation.portrait => 'Portrait',
+  };
   @override
   String get textSizeTitle => 'Text size';
   @override

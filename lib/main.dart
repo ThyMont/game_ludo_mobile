@@ -29,18 +29,10 @@ Future<void> main() async {
     final nunito = await rootBundle.loadString('assets/fonts/Nunito-OFL.txt');
     yield LicenseEntryWithLineBreaks(['Nunito'], nunito);
   });
-  // Só em paisagem: o tabuleiro isométrico é desenhado para a tela deitada.
-  SystemChrome.setPreferredOrientations([
-    DeviceOrientation.landscapeLeft,
-    DeviceOrientation.landscapeRight,
-  ]);
-  // Sem a barra de status (hora, bateria), que tomaria altura do tabuleiro;
-  // os botões de navegação do Android continuam.
-  SystemChrome.setEnabledSystemUIMode(
-    SystemUiMode.manual,
-    overlays: [SystemUiOverlay.bottom],
-  );
   final (store, version) = await (_openStore(), readAppVersion()).wait;
+  // Antes do primeiro quadro, para a abertura já aparecer na posição certa.
+  final rotation = AppSettings(store).rotation;
+  await SystemChrome.setPreferredOrientations(rotation.orientations);
   // Os sons do estilo escolhido carregam enquanto a abertura aparece.
   runApp(
     LudoApp(
@@ -129,6 +121,33 @@ class _LudoAppState extends State<LudoApp> {
     super.initState();
     _music;
     _lifecycle;
+    _rotation = _settings.rotation;
+    _settings.addListener(_applyRotation);
+  }
+
+  late ScreenRotation _rotation;
+
+  void _applyRotation() {
+    if (_settings.rotation == _rotation) return;
+    _rotation = _settings.rotation;
+    SystemChrome.setPreferredOrientations(_rotation.orientations);
+  }
+
+  bool? _barHidden;
+
+  /// Deitada, some a barra de status (hora, bateria), que tomaria altura do
+  /// tabuleiro; os botões de navegação do Android continuam.
+  void _applyStatusBar(bool landscape) {
+    if (landscape == _barHidden) return;
+    _barHidden = landscape;
+    if (landscape) {
+      SystemChrome.setEnabledSystemUIMode(
+        SystemUiMode.manual,
+        overlays: [SystemUiOverlay.bottom],
+      );
+    } else {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    }
   }
 
   late final SoundEffects _sounds = SoundEffects(
@@ -194,6 +213,7 @@ class _LudoAppState extends State<LudoApp> {
           builder: (context, child) {
             final palette = context.palette;
             final media = MediaQuery.of(context);
+            _applyStatusBar(media.orientation == Orientation.landscape);
             final scale = _settings.textSize.scale(
               screen: media.size,
               system: media.textScaler.scale(14) / 14,

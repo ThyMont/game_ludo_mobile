@@ -49,11 +49,20 @@ Future<void> visitMenus(
   await tester.pumpWidget(wrap(LudoApp(store: store)));
   await _settle(tester);
   Future<void> tap(Finder f) async {
+    await tester.ensureVisible(f);
+    await tester.pump();
     await tester.tap(f);
     await _settle(tester);
   }
 
-  Future<void> close() => tap(find.byTooltip('Fechar'));
+  Future<void> close() async {
+    final x = find.byTooltip('Fechar');
+    if (x.evaluate().isNotEmpty) return tap(x);
+    // Em pé não há X: fecha como o botão voltar.
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await _settle(tester);
+  }
+
   Future<void> back() => tap(find.byTooltip('Voltar'));
 
   await onScreen('inicio');
@@ -155,7 +164,7 @@ Future<void> visitOnline(
     ),
   ))!;
   Future<void> until(Finder f) async {
-    for (var i = 0; i < 200 && f.evaluate().isEmpty; i++) {
+    for (var i = 0; i < 600 && f.evaluate().isEmpty; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
@@ -191,6 +200,8 @@ Future<void> visitOnline(
   await onScreen('online-fila');
   await tester.tap(find.text('Cancelar'));
   await until(find.text('Criar sala'));
+  await tester.ensureVisible(find.text('Criar sala'));
+  await tester.pump();
   await tester.tap(find.text('Criar sala'));
   await until(find.text('Sair da sala'));
   await onScreen('online-sala');

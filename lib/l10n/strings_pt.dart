@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../engine.dart';
 import '../ui/style/board_style.dart';
 import 'strings.dart';
-import '../ui/app_settings.dart' show TextSize;
+import '../ui/app_settings.dart' show ScreenRotation, TextSize;
 
 /// Português (Brasil).
 class StringsPt extends Strings {
@@ -57,6 +57,14 @@ class StringsPt extends Strings {
   String levelName(int index) =>
       const ['Iniciante', 'Aprendiz', 'Estrategista', 'Mestre', 'Lenda'][index];
 
+  @override
+  String get rotationTitle => 'Rotação da tela';
+  @override
+  String rotationLabel(ScreenRotation rotation) => switch (rotation) {
+    ScreenRotation.auto => 'Auto',
+    ScreenRotation.landscape => 'Paisagem',
+    ScreenRotation.portrait => 'Retrato',
+  };
   @override
   String get textSizeTitle => 'Tamanho do texto';
   @override

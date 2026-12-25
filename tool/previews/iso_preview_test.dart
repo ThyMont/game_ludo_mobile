@@ -124,6 +124,7 @@ void main() {
     Size(640, 360),
     Size(800, 360),
     Size(1280, 800),
+    Size(412, 900),
   ]) {
     final name = '${size.width.round()}x${size.height.round()}';
     testWidgets('partida em $name', (tester) async {
@@ -140,6 +141,7 @@ void main() {
   for (final (size, text) in const [
     (_phone, 'medium'),
     (Size(640, 360), 'large'),
+    (Size(412, 900), 'medium'),
   ]) {
     final suffix = '${size.width.round()}x${size.height.round()}';
     testWidgets('menus em $suffix', (tester) async {

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../engine.dart';
 import '../ui/style/board_style.dart';
 import 'strings.dart';
-import '../ui/app_settings.dart' show TextSize;
+import '../ui/app_settings.dart' show ScreenRotation, TextSize;
 
 /// Español.
 class StringsEs extends Strings {
@@ -62,6 +62,14 @@ class StringsEs extends Strings {
     'Leyenda',
   ][index];
 
+  @override
+  String get rotationTitle => 'Rotación de pantalla';
+  @override
+  String rotationLabel(ScreenRotation rotation) => switch (rotation) {
+    ScreenRotation.auto => 'Auto',
+    ScreenRotation.landscape => 'Horizontal',
+    ScreenRotation.portrait => 'Vertical',
+  };
   @override
   String get textSizeTitle => 'Tamaño del texto';
   @override

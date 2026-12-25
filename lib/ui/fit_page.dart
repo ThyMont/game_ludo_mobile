@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
+import 'colors.dart';
 import 'fonts.dart';
 
 /// A tela está deitada (o normal no celular; na web pode estar em pé).
@@ -110,19 +111,50 @@ class SideBySide extends StatelessWidget {
 
 /// Abre uma janela que sobe de baixo. Deitada, ela é mais larga (para o
 /// conteúdo ir em duas colunas) e troca a alça por um botão de fechar, que
-/// ocupa menos altura.
+/// ocupa menos altura. O celular pode girar com ela aberta.
 Future<T?> showFitSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
-}) {
-  final wide = isLandscape(context);
-  return showModalBottomSheet<T>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: wide,
-    showDragHandle: !wide,
-    constraints: wide ? const BoxConstraints(maxWidth: 860) : null,
-    builder: builder,
+}) => showModalBottomSheet<T>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  constraints: const BoxConstraints(maxWidth: 860),
+  builder: (context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      if (!isLandscape(context)) const _DragHandle(),
+      Flexible(key: const ValueKey('sheet'), child: builder(context)),
+    ],
+  ),
+);
+
+/// A alça das janelas em pé; tocar nela também fecha.
+class _DragHandle extends StatelessWidget {
+  const _DragHandle();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: context.s.close,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.of(context).maybePop(),
+      child: SizedBox(
+        height: 48,
+        width: 96,
+        child: Center(
+          child: Container(
+            width: 32,
+            height: 4,
+            decoration: BoxDecoration(
+              color: context.palette.mutedInk.withValues(alpha: 0.6),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ),
+      ),
+    ),
   );
 }
 
