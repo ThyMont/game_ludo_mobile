@@ -7,6 +7,7 @@ import '../l10n/strings.dart';
 import '../engine.dart';
 import '../players.dart';
 import 'colors.dart';
+import 'fit_page.dart';
 import '../progress/progress.dart';
 import 'profile_widgets.dart' show playerLabel;
 import 'progress_widgets.dart';
@@ -80,114 +81,135 @@ class _EndOverlayState extends State<EndOverlay>
     final winnerColor = context.playerColor(widget.winner.color);
     final buttonColor = context.playerColor(you?.color ?? widget.winner.color);
 
+    final wide = isLandscape(context);
+    final result = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Icon(
+          won ? Icons.emoji_events : Icons.flag,
+          size: 56,
+          color: won ? winnerColor : look.muted,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          won
+              ? context.s.youWon
+              : context.s.playerWon(context.s.playerName(widget.winner)),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: AppFonts.title,
+            fontSize: 28,
+            fontWeight: FontWeight.w800,
+            color: won ? winnerColor : look.ink,
+            shadows: look.titleGlow(winnerColor),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          won ? context.s.allPiecesHome : context.s.notThisTime,
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 15, color: look.muted),
+        ),
+        if (widget.outcome case final outcome?) ...[
+          const SizedBox(height: 16),
+          MatchXpPanel(
+            outcome: outcome,
+            color: buttonColor,
+            ink: look.ink,
+            muted: look.muted,
+            track: look.line.withValues(alpha: 0.35),
+          ),
+        ],
+      ],
+    );
+    final actions = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Standings(players: widget.players, state: widget.state, look: look),
+        const SizedBox(height: 20),
+        SizedBox(
+          height: 52,
+          child: FilledButton(
+            onPressed: widget.onPlayAgain,
+            style: FilledButton.styleFrom(
+              backgroundColor: buttonColor,
+              foregroundColor: context.onPlayerColor(
+                you?.color ?? widget.winner.color,
+              ),
+            ),
+            child: Text(won ? context.s.playAgain : context.s.rematch),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 52,
+          child: OutlinedButton(
+            onPressed: widget.onMenu,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: look.ink,
+              side: BorderSide(color: look.line),
+            ),
+            child: Text(context.s.backToMenu),
+          ),
+        ),
+      ],
+    );
+
     return Positioned.fill(
       child: Stack(
         fit: StackFit.expand,
         children: [
           ColoredBox(color: look.overlay),
           IgnorePointer(
-            child: AnimatedBuilder(
-              animation: _clock,
-              builder: (context, _) => CustomPaint(
-                painter: EndEffectPainter(
-                  style: style.id,
-                  won: won,
-                  time: _clock.value * 12,
-                  colors: [
-                    for (final c in PlayerColor.values) style.pieceColor(c),
-                  ],
-                  winnerColor: winnerColor,
-                ),
-              ),
-            ),
-          ),
-          Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 420),
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 22),
-                decoration: look.card(winnerColor),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Icon(
-                      won ? Icons.emoji_events : Icons.flag,
-                      size: 56,
-                      color: won ? winnerColor : look.muted,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      won
-                          ? context.s.youWon
-                          : context.s.playerWon(
-                              context.s.playerName(widget.winner),
-                            ),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: AppFonts.title,
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                        color: won ? winnerColor : look.ink,
-                        shadows: look.titleGlow(winnerColor),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      won ? context.s.allPiecesHome : context.s.notThisTime,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 15, color: look.muted),
-                    ),
-                    if (widget.outcome case final outcome?) ...[
-                      const SizedBox(height: 16),
-                      MatchXpPanel(
-                        outcome: outcome,
-                        color: buttonColor,
-                        ink: look.ink,
-                        muted: look.muted,
-                        track: look.line.withValues(alpha: 0.35),
-                      ),
+            // Numa camada própria: só o efeito é refeito a cada quadro.
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _clock,
+                builder: (context, _) => CustomPaint(
+                  painter: EndEffectPainter(
+                    style: style.id,
+                    won: won,
+                    time: _clock.value * 12,
+                    colors: [
+                      for (final c in PlayerColor.values) style.pieceColor(c),
                     ],
-                    const SizedBox(height: 18),
-                    _Standings(
-                      players: widget.players,
-                      state: widget.state,
-                      look: look,
-                    ),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      height: 52,
-                      child: FilledButton(
-                        onPressed: widget.onPlayAgain,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: buttonColor,
-                          foregroundColor: context.onPlayerColor(
-                            you?.color ?? widget.winner.color,
-                          ),
-                        ),
-                        child: Text(
-                          won ? context.s.playAgain : context.s.rematch,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      height: 52,
-                      child: OutlinedButton(
-                        onPressed: widget.onMenu,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: look.ink,
-                          side: BorderSide(color: look.line),
-                        ),
-                        child: Text(context.s.backToMenu),
-                      ),
-                    ),
-                  ],
+                    winnerColor: winnerColor,
+                  ),
                 ),
               ),
             ),
           ),
+          if (wide)
+            FitPage(
+              minWidth: 720,
+              maxWidth: 780,
+              padding: const EdgeInsets.all(12),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(28, 20, 28, 20),
+                decoration: look.card(winnerColor),
+                child: SideBySide([
+                  result,
+                  actions,
+                ], align: CrossAxisAlignment.center),
+              ),
+            )
+          else
+            Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 22),
+                  decoration: look.card(winnerColor),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [result, const SizedBox(height: 18), actions],
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -619,15 +641,17 @@ class EndEffectPainter extends CustomPainter {
         final dir = Offset(math.cos(a), math.sin(a));
         final tip = center + dir * reach + Offset(0, age * age * 18);
         final tail = center + dir * reach * 0.55;
-        canvas.drawLine(
-          tail,
-          tip,
-          Paint()
-            ..strokeWidth = 5
-            ..strokeCap = StrokeCap.round
-            ..color = color.withValues(alpha: 0.35 * fade)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
-        );
+        // Halo em faixas, sem borrão: são até 72 raios por quadro.
+        for (final (width, alpha) in const [(13.0, 0.06), (8.0, 0.13)]) {
+          canvas.drawLine(
+            tail,
+            tip,
+            Paint()
+              ..strokeWidth = width
+              ..strokeCap = StrokeCap.round
+              ..color = color.withValues(alpha: alpha * fade),
+          );
+        }
         canvas.drawLine(
           tail,
           tip,

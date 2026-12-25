@@ -78,17 +78,29 @@ class LevelBar extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(
-                  name,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: ink,
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          name,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: ink,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      LevelStars(
+                        stars: level.stars,
+                        color: color,
+                        empty: muted,
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 6),
-                LevelStars(stars: level.stars, color: color, empty: muted),
-                const Spacer(),
                 Text(
                   '${level.xp} XP',
                   style: TextStyle(fontSize: 13, color: muted),

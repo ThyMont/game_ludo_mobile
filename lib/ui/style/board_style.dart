@@ -124,7 +124,7 @@ abstract class BoardStyle {
     required bool selectable,
   });
 
-  /// Peão em pé, para o tabuleiro inclinado. Largura [width]; a altura é
+  /// Peão em pé, para o tabuleiro isométrico. Largura [width]; a altura é
   /// [pawnAspect] vezes a largura, com o pé em [pawnFoot] (fração da altura).
   Widget pawn({
     required PlayerColor color,
@@ -140,8 +140,16 @@ abstract class BoardStyle {
   /// Onde fica o pé do peão, em fração da altura (a partir do topo).
   static const pawnFoot = 37 / 40;
 
-  /// Cor da lateral do tabuleiro (a espessura, quando inclinado).
+  /// Cor da lateral do caminho (a espessura, no tabuleiro isométrico).
   Color edgeColor(LudoPalette palette) => palette.gridLine;
+
+  /// Cor da lateral de cada base no tabuleiro isométrico.
+  Color baseSideColor(PlayerColor color, LudoPalette palette) =>
+      pieceColor(color);
+
+  /// Filete na borda de cima de cada base, onde a luz bate.
+  Color baseRimColor(PlayerColor color, LudoPalette palette) =>
+      Colors.white.withValues(alpha: 0.5);
 
   /// A cor de cada jogador neste estilo (peças, bases e dado).
   Color pieceColor(PlayerColor color) => color.color;

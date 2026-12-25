@@ -9,7 +9,9 @@ import 'app_settings.dart';
 import 'board_painter.dart';
 import 'board_view.dart';
 import 'colors.dart';
+import 'fit_page.dart';
 import 'fonts.dart';
+import 'still_paint.dart';
 import 'style/board_style.dart';
 import 'style/style_backdrop.dart';
 import 'style/style_colors.dart';
@@ -74,7 +76,7 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
                                   ),
                                 ),
                                 Expanded(
-                                  child: SingleChildScrollView(
+                                  child: FitPage(
                                     padding: const EdgeInsets.fromLTRB(
                                       8,
                                       4,
@@ -367,7 +369,7 @@ class _ThemePreviewState extends State<_ThemePreview> {
                         state: _scene,
                         selectableMoves: const [],
                         onPick: (_) {},
-                        tilt: 0.62,
+                        isometric: isLandscape(context),
                       ),
                     ),
                   ),
@@ -396,13 +398,16 @@ class _ThemeList extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.s;
     const all = BoardStyleId.values;
-    Widget grid(Iterable<BoardStyleId> ids) => _TwoColumns([
+    // Deitada, os três temas de cada grupo cabem numa linha.
+    final wide = isLandscape(context);
+    Widget grid(Iterable<BoardStyleId> ids) => _Grid(columns: wide ? 3 : 2, [
       for (final id in ids)
         _ThemeTile(
           id: id,
           inUse: id == settings.boardStyle,
           locked: !settings.canUse(id),
           shown: id == shown,
+          stacked: wide,
           onTap: () => onTap(id),
         ),
     ]);
@@ -470,28 +475,28 @@ class _SectionNote extends StatelessWidget {
   }
 }
 
-class _TwoColumns extends StatelessWidget {
-  const _TwoColumns(this.children);
+class _Grid extends StatelessWidget {
+  const _Grid(this.children, {required this.columns});
 
   final List<Widget> children;
+  final int columns;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        for (var i = 0; i < children.length; i += 2) ...[
+        for (var i = 0; i < children.length; i += columns) ...[
           if (i > 0) const SizedBox(height: 10),
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(child: children[i]),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: i + 1 < children.length
-                      ? children[i + 1]
-                      : const SizedBox(),
-                ),
+                for (var k = i; k < i + columns; k++) ...[
+                  if (k > i) const SizedBox(width: 10),
+                  Expanded(
+                    child: k < children.length ? children[k] : const SizedBox(),
+                  ),
+                ],
               ],
             ),
           ),
@@ -510,8 +515,12 @@ class _Tile extends StatelessWidget {
     required this.selected,
     required this.outlined,
     this.locked = false,
+    this.stacked = false,
     this.onTap,
   });
+
+  /// Miniatura em cima do nome, em vez de ao lado.
+  final bool stacked;
 
   final Widget thumb;
   final String label;
@@ -526,6 +535,51 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final picture = SizedBox.square(
+      dimension: 60,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Opacity(opacity: locked ? 0.55 : 1, child: thumb),
+          if (locked)
+            const Center(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color(0xD91B1F2A),
+                ),
+                child: Padding(
+                  padding: EdgeInsets.all(6),
+                  child: Icon(Icons.lock, size: 18, color: Colors.white),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    final texts = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: stacked
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+          ),
+        ),
+        Text(
+          status,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: selected ? FontWeight.w700 : null,
+            color: palette.mutedInk,
+          ),
+        ),
+      ],
+    );
     return Semantics(
       button: true,
       selected: selected,
@@ -545,63 +599,15 @@ class _Tile extends StatelessWidget {
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(8),
-            child: Row(
-              children: [
-                SizedBox.square(
-                  dimension: 60,
-                  child: Stack(
-                    fit: StackFit.expand,
+            child: stacked
+                ? Column(children: [picture, const SizedBox(height: 6), texts])
+                : Row(
                     children: [
-                      Opacity(opacity: locked ? 0.55 : 1, child: thumb),
-                      if (locked)
-                        const Center(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Color(0xD91B1F2A),
-                            ),
-                            child: Padding(
-                              padding: EdgeInsets.all(6),
-                              child: Icon(
-                                Icons.lock,
-                                size: 18,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ),
+                      picture,
+                      const SizedBox(width: 10),
+                      Expanded(child: texts),
                     ],
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          label,
-                          style: const TextStyle(
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        status,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: selected ? FontWeight.w700 : null,
-                          color: palette.mutedInk,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
       ),
@@ -615,10 +621,12 @@ class _ThemeTile extends StatelessWidget {
     required this.inUse,
     required this.shown,
     required this.locked,
+    required this.stacked,
     required this.onTap,
   });
 
   final BoardStyleId id;
+  final bool stacked;
   final bool inUse;
   final bool shown;
   final bool locked;
@@ -639,11 +647,12 @@ class _ThemeTile extends StatelessWidget {
       selected: inUse,
       outlined: shown,
       locked: locked,
+      stacked: stacked,
       onTap: onTap,
       thumb: ClipRRect(
         borderRadius: BorderRadius.circular(10),
         child: RepaintBoundary(
-          child: CustomPaint(
+          child: StillPaint(
             painter: BoardPainter(boardStyleFor(id), context.palette),
           ),
         ),
