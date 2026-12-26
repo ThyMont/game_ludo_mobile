@@ -9,6 +9,7 @@ import '../app_info.dart';
 import '../engine.dart';
 import '../l10n/nicknames.dart';
 import '../l10n/strings.dart';
+import '../online/invites.dart';
 import '../online/online_client.dart';
 import '../online/online_match.dart';
 import '../online/online_strings.dart';
@@ -50,6 +51,36 @@ class _OnlineScreenState extends State<OnlineScreen>
 
   OnlineClient get client => _client!;
 
+  Invites? _invites;
+  bool _askingName = false;
+
+  /// Entra na sala do convite assim que der: conectado, com o nome já
+  /// escolhido e sem outra sala no meio.
+  void _useInvite() {
+    final code = _invites?.code;
+    if (!mounted || code == null || _askingName) return;
+    if (client.status != OnlineStatus.online || client.updateRequired) return;
+    final room = client.room;
+    // Ainda voltando à sala guardada neste aparelho.
+    if (room == null && client.savedSession != null && !_inGame) return;
+    if (_inGame && room?.phase == 'finished') {
+      // Só faltava sair do placar; ao voltar, o convite segue.
+      final here = ModalRoute.of(context);
+      Navigator.of(context).popUntil((route) => route == here);
+      return;
+    }
+    _invites!.clear();
+    if (room != null || _inGame || client.queueWaiting != null) {
+      if (room?.code == code) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.s.online.inviteBusy)));
+      return;
+    }
+    _code.text = code;
+    final me = _me;
+    client.joinRoom(code: code, name: me.name, avatar: me.avatar);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -67,6 +98,7 @@ class _OnlineScreenState extends State<OnlineScreen>
     super.didChangeDependencies();
     if (_client != null) return;
     _store = AppScope.maybeOf(context)?.store ?? MemoryStore();
+    _invites = AppScope.maybeOf(context)?.invites?..addListener(_useInvite);
     _use(
       widget.client ??
           OnlineClient(
@@ -77,6 +109,7 @@ class _OnlineScreenState extends State<OnlineScreen>
     );
     if (_store.read(_namedKey) == null &&
         AppScope.maybeOf(context)?.profile != null) {
+      _askingName = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => _askName());
     }
   }
@@ -96,8 +129,14 @@ class _OnlineScreenState extends State<OnlineScreen>
       builder: (_) => _AskNameDialog(initial: current),
     );
     unawaited(_store.write(_namedKey, '1'));
-    if (!mounted || name == null) return;
-    final auto = autoNickname(s.language, profiles.profile.id);
+    _askingName = false;
+    if (!mounted) return;
+    if (name != null) _rename(profiles, name, current);
+    _useInvite();
+  }
+
+  void _rename(ProfileStore profiles, String name, String current) {
+    final auto = autoNickname(context.s.language, profiles.profile.id);
     final clean = name.trim();
     if (clean.isNotEmpty && clean != current) {
       profiles.update(nickname: clean == auto ? '' : clean);
@@ -113,6 +152,9 @@ class _OnlineScreenState extends State<OnlineScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _invites
+      ?..removeListener(_useInvite)
+      ..clear();
     _client?.removeListener(_onClient);
     if (widget.client == null) _client?.dispose();
     _code.dispose();
@@ -146,6 +188,7 @@ class _OnlineScreenState extends State<OnlineScreen>
         ),
       );
     }
+    _useInvite();
     if (_inGame || room == null || game == null) return;
     if (room.phase == 'finished' || game.state.isFinished) {
       // Partida que acabou enquanto o app estava fechado.
@@ -169,6 +212,11 @@ class _OnlineScreenState extends State<OnlineScreen>
       // Na sala com amigos o lugar fica guardado; o app volta ao menu e a
       // máquina joga até a pessoa voltar.
       Navigator.of(context).pop();
+      return;
+    }
+    if (exit == OnlineExit.rematch) {
+      final me = _me;
+      client.rematch(name: me.name, avatar: me.avatar);
       return;
     }
     client.finishRoom();
@@ -272,6 +320,7 @@ class _OnlineScreenState extends State<OnlineScreen>
     final columns =
         (client.status == OnlineStatus.online || room != null) &&
         !(client.updateRequired && !_inGame) &&
+        !client.rematching &&
         (room?.waiting ?? (!_inGame && client.queueWaiting == null));
     if (columns || !isLandscape(context)) return _content(context);
     // Aviso ou espera: uma coluna só, no meio.
@@ -290,6 +339,7 @@ class _OnlineScreenState extends State<OnlineScreen>
     if (client.status != OnlineStatus.online && room == null) {
       return client.unreachable ? _unreachable(context) : _busy(o.connecting);
     }
+    if (client.rematching) return _busy(o.preparingRematch);
     if (room != null && room.waiting) return _lobby(context, room);
     if (room != null || _inGame) return _busy(o.reconnecting);
     if (client.queueWaiting != null) return _queue(context);
@@ -374,6 +424,29 @@ class _OnlineScreenState extends State<OnlineScreen>
     } on Object {
       // Sem loja nem navegador: o aviso na tela já diz o que fazer.
     }
+  }
+
+  /// Abre o WhatsApp com o convite pronto. Se não abrir nada, o convite
+  /// vai para a área de transferência.
+  Future<void> _invite(String code) async {
+    final o = context.s.online;
+    final messenger = ScaffoldMessenger.of(context);
+    final base = client.room?.inviteUrl;
+    final text = base == null
+        ? o.inviteText(code)
+        : o.inviteLink(code, '${Invites.link(client.url, code, base: base)}');
+    var opened = false;
+    try {
+      opened = await launchUrl(
+        Uri.https('wa.me', '/', {'text': text}),
+        mode: LaunchMode.externalApplication,
+      );
+    } on Object {
+      // Sem WhatsApp nem navegador.
+    }
+    if (opened) return;
+    await Clipboard.setData(ClipboardData(text: text));
+    messenger.showSnackBar(SnackBar(content: Text(o.inviteCopied)));
   }
 
   Widget _card(BuildContext context, List<Widget> children) {
@@ -587,6 +660,15 @@ class _OnlineScreenState extends State<OnlineScreen>
               letterSpacing: 8,
             ),
           ),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 48,
+            child: FilledButton.tonalIcon(
+              onPressed: () => unawaited(_invite(room.code)),
+              icon: const Icon(Icons.chat_outlined, size: 20),
+              label: Text(o.inviteWhatsApp),
+            ),
+          ),
           Center(
             child: TextButton.icon(
               onPressed: () =>
@@ -600,7 +682,7 @@ class _OnlineScreenState extends State<OnlineScreen>
     );
     final seats = _card(context, [
       Text(
-        o.waitingPlayers(room.seats.length, room.capacity),
+        o.waitingPlayers(room.readySeats.length, room.capacity),
         style: const TextStyle(fontWeight: FontWeight.w700),
       ),
       const SizedBox(height: 10),
@@ -622,13 +704,25 @@ class _OnlineScreenState extends State<OnlineScreen>
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                  seat.color == client.me
-                      ? '${seat.name} (${context.s.you})'
-                      : seat.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      seat.color == client.me
+                          ? '${seat.name} (${context.s.you})'
+                          : seat.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    if (!seat.ready)
+                      Text(
+                        o.seatDeciding,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, color: palette.mutedInk),
+                      ),
+                  ],
                 ),
               ),
               if (!seat.connected)
@@ -678,7 +772,7 @@ class _OnlineScreenState extends State<OnlineScreen>
           SizedBox(
             height: 52,
             child: FilledButton(
-              onPressed: room.seats.length >= 2 ? client.startNow : null,
+              onPressed: room.readySeats.length >= 2 ? client.startNow : null,
               child: Text(o.startNow),
             ),
           ),

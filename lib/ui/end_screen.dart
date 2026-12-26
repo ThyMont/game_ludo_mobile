@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/strings.dart';
 
 import '../engine.dart';
+import '../online/online_strings.dart';
 import '../players.dart';
 import 'colors.dart';
 import 'fit_page.dart';
@@ -29,7 +30,15 @@ class EndOverlay extends StatefulWidget {
     required this.onPlayAgain,
     required this.onMenu,
     this.outcome,
+    this.rematch = false,
+    this.waitingRematch = const [],
   });
+
+  /// Jogar de novo é com os mesmos amigos (sala online).
+  final bool rematch;
+
+  /// Quem já está esperando a revanche.
+  final List<String> waitingRematch;
 
   /// Pontos ganhos e nível (null quando a partida não conta pontos).
   final MatchOutcome? outcome;
@@ -129,6 +138,14 @@ class _EndOverlayState extends State<EndOverlay>
       children: [
         _Standings(players: widget.players, state: widget.state, look: look),
         const SizedBox(height: 20),
+        if (widget.waitingRematch.isNotEmpty) ...[
+          Text(
+            context.s.online.waitingRematch(widget.waitingRematch),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontWeight: FontWeight.w700, color: look.ink),
+          ),
+          const SizedBox(height: 10),
+        ],
         SizedBox(
           height: 52,
           child: FilledButton(
@@ -139,7 +156,9 @@ class _EndOverlayState extends State<EndOverlay>
                 you?.color ?? widget.winner.color,
               ),
             ),
-            child: Text(won ? context.s.playAgain : context.s.rematch),
+            child: Text(
+              won && !widget.rematch ? context.s.playAgain : context.s.rematch,
+            ),
           ),
         ),
         const SizedBox(height: 10),

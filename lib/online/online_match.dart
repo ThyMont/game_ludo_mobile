@@ -18,6 +18,9 @@ enum OnlineExit {
 
   /// Quer jogar outra.
   again,
+
+  /// Quer jogar outra com a mesma sala de amigos.
+  rematch,
 }
 
 /// Fila das jogadas confirmadas pelo servidor, na ordem em que chegaram.
@@ -82,6 +85,18 @@ class OnlineMatch {
   PlayerColor get me => client.me!;
 
   bool get quick => client.room?.quick ?? false;
+
+  /// Dá para jogar outra com os mesmos amigos, sem criar sala.
+  bool get canRematch => client.room?.canRematch ?? false;
+
+  /// Amigos que já pediram a revanche, enquanto a pessoa vê o placar.
+  List<String> get waitingRematch => switch (client.room) {
+    final room? when room.waiting => [
+      for (final seat in room.readySeats)
+        if (seat.color != client.me) seat.name,
+    ],
+    _ => const [],
+  };
 
   /// A máquina está jogando por quem usa este aparelho, e dá para retomar.
   bool get canTakeBack {

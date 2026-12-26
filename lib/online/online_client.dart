@@ -67,6 +67,7 @@ class OnlineSeat {
     this.connected = true,
     this.away = false,
     this.forfeited = false,
+    this.ready = true,
   });
 
   /// [colors] troca as cores do servidor pelas que aparecem na tela daqui.
@@ -83,6 +84,7 @@ class OnlineSeat {
       connected: json['connected'] as bool? ?? true,
       away: json['away'] as bool? ?? false,
       forfeited: json['forfeited'] as bool? ?? false,
+      ready: json['ready'] as bool? ?? true,
     );
   }
 
@@ -94,6 +96,9 @@ class OnlineSeat {
   final bool connected;
   final bool away;
   final bool forfeited;
+
+  /// Quer a próxima partida; falso para quem ainda não pediu a revanche.
+  final bool ready;
 
   /// A máquina está jogando por esta pessoa (caiu, ficou ausente ou saiu).
   bool get replacedByBot => !connected || away || forfeited;
@@ -108,6 +113,8 @@ class OnlineRoom {
     required this.phase,
     required this.host,
     required this.seats,
+    this.canRematch = false,
+    this.inviteUrl,
   });
 
   factory OnlineRoom.fromJson(
@@ -126,6 +133,8 @@ class OnlineRoom {
       for (final s in (json['seats'] as List).cast<Map>())
         OnlineSeat.fromJson(s, colors),
     ],
+    canRematch: json['rematch'] as bool? ?? false,
+    inviteUrl: json['inviteUrl'] as String?,
   );
 
   final String code;
@@ -139,7 +148,17 @@ class OnlineRoom {
   final PlayerColor? host;
   final List<OnlineSeat> seats;
 
+  /// O servidor aceita revanche nesta sala (os antigos não conhecem).
+  final bool canRematch;
+
   bool get waiting => phase == 'lobby';
+
+  /// Endereço da página do convite; vazio, é o do próprio servidor. Os
+  /// servidores antigos não têm a página (null).
+  final String? inviteUrl;
+
+  /// Quem já está na sala de espera para jogar.
+  Iterable<OnlineSeat> get readySeats => seats.where((s) => s.ready);
 
   OnlineSeat? seatOf(PlayerColor color) =>
       seats.where((s) => s.color == color).firstOrNull;
@@ -275,6 +294,14 @@ class OnlineClient extends ChangeNotifier {
   /// Esperando na fila da partida rápida: quantos já estão nela.
   int? queueWaiting;
 
+  /// Pedido de revanche ainda sem resposta. Se a conexão cair, ele vai de
+  /// novo quando ela voltar.
+  Map<String, Object?>? _rematch;
+  bool get rematching => _rematch != null;
+
+  /// Segredo do lugar atual, para pedir a revanche.
+  String? _token;
+
   /// Última atualização da partida (null antes de ela começar).
   OnlineGameUpdate? game;
 
@@ -358,7 +385,9 @@ class OnlineClient extends ChangeNotifier {
     send({'type': 'hello', 'protocol': onlineProtocol});
     _ping(heartbeat);
     final saved = savedSession;
-    if (saved != null) {
+    if (_rematch case final request?) {
+      send(request);
+    } else if (saved != null) {
       send({'type': 'resume', 'code': saved.code, 'token': saved.token});
     }
     _notify();
@@ -420,6 +449,21 @@ class OnlineClient extends ChangeNotifier {
 
   void startNow() => _ask({'type': 'start'});
 
+  /// Joga de novo com a mesma sala de amigos, depois do fim da partida.
+  void rematch({required String name, required PlayerColor avatar}) {
+    game = null;
+    turnDeadline = null;
+    _ask(
+      _rematch = {
+        'type': 'rematch',
+        'code': room!.code,
+        'token': _token,
+        'name': name,
+        'avatar': avatar.name,
+      },
+    );
+  }
+
   void roll() => send({'type': 'roll'});
 
   /// Retoma o controle quando a máquina está jogando por esta pessoa.
@@ -453,6 +497,8 @@ class OnlineClient extends ChangeNotifier {
     me = null;
     game = null;
     queueWaiting = null;
+    _rematch = null;
+    _token = null;
     turnDeadline = null;
     forfeited = false;
     matchLost = false;
@@ -476,6 +522,8 @@ class OnlineClient extends ChangeNotifier {
         queueWaiting = msg['waiting'] as int?;
       case 'joined':
         queueWaiting = null;
+        _rematch = null;
+        _token = msg['token'] as String?;
         forfeited = false;
         _rejoined = true;
         final seat = PlayerColor.values.byName(msg['color'] as String);
@@ -521,6 +569,12 @@ class OnlineClient extends ChangeNotifier {
           // Com uma partida na tela, ela avisa que acabou.
           if (game != null) matchLost = true;
           unawaited(store.remove(_sessionKey));
+          break;
+        }
+        if (rematching) {
+          // A revanche já começou, lotou ou a sala acabou.
+          _forgetRoom();
+          error = code == 'bad_token' || code == 'no_room' ? 'room_gone' : code;
           break;
         }
         final gone = code == 'bad_token' || code == 'no_room';

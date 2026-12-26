@@ -54,7 +54,7 @@ void main() {
     }
 
     expect(await get('/health'), 'ok');
-    expect(await get('/'), contains('teste'));
+    expect(await get('/teste'), contains('teste'));
     client.close();
   });
 

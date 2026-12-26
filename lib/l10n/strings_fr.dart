@@ -97,6 +97,24 @@ class StringsFr extends Strings {
   @override
   String get soundEffects => 'Effets sonores';
   @override
+  String get vibration => 'Vibration';
+  @override
+  String get vibrationInfo => 'À ton tour, sur ton dé et aux captures';
+  @override
+  String get feedback => 'Donner ton avis';
+  @override
+  String get feedbackInfo => 'Idées ou problèmes, par e-mail';
+  @override
+  String feedbackSubject(String app) => 'Avis sur $app';
+  @override
+  String get feedbackBody =>
+      'Dis-nous ce que tu en penses ou ce qui n’a pas marché :';
+  @override
+  String get noMailApp =>
+      'Aucune application d’e-mail trouvée sur cet appareil. Écris à :';
+  @override
+  String get copyEmail => 'Copier l’e-mail';
+  @override
   String get languageTitle => 'Langue';
   @override
   String get languageAuto => 'Automatique';
@@ -379,7 +397,7 @@ class StringsFr extends Strings {
   @override
   String get privacySubtitle => 'Comment V-Ludo traite tes données';
   @override
-  String get privacyUpdated => 'Mise à jour le 23 décembre 2026';
+  String get privacyUpdated => 'Mise à jour le 26 décembre 2026';
   @override
   List<(String, String)> privacySections({
     required String app,
@@ -428,7 +446,7 @@ class StringsFr extends Strings {
     ),
     (
       'Contact',
-      'Responsable : $author.${email.isEmpty ? '' : ' E-mail : $email'}',
+      'Responsable : $author.${email.isEmpty ? '' : ' E-mail : $email. Si tu envoies ton avis depuis l’application, le message part de ta propre adresse e-mail et contient déjà la version de l’application, le modèle et le système de l’appareil. Tu peux tout voir et tout effacer avant l’envoi.'}',
     ),
   ];
 }

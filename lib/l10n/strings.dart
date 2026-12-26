@@ -96,6 +96,18 @@ abstract class Strings {
   String get sound;
   String get music;
   String get soundEffects;
+  String get vibration;
+  String get vibrationInfo;
+
+  // Enviar opinião
+  String get feedback;
+  String get feedbackInfo;
+  String feedbackSubject(String app);
+
+  /// Convite para escrever, no começo do e-mail.
+  String get feedbackBody;
+  String get noMailApp;
+  String get copyEmail;
   String get languageTitle;
   String get languageAuto;
   String get about;

@@ -39,7 +39,8 @@ class AppSettings extends ChangeNotifier {
           TextSize.medium,
       _rotation =
           ScreenRotation.values.asNameMap()[_store.read(_rotationKey)] ??
-          ScreenRotation.auto {
+          ScreenRotation.auto,
+      _vibration = _store.read(_vibrationKey) != 'false' {
     if (phase == ReleasePhase.beta && _store.read(_testerKey) != 'true') {
       _store.write(_testerKey, 'true');
     }
@@ -75,6 +76,7 @@ class AppSettings extends ChangeNotifier {
   static const _languageKey = 'ludo.language';
   static const _textSizeKey = 'ludo.textSize';
   static const _rotationKey = 'ludo.rotation';
+  static const _vibrationKey = 'ludo.vibration';
   final KeyValueStore _store;
 
   ThemeMode _themeMode;
@@ -152,6 +154,17 @@ class AppSettings extends ChangeNotifier {
     _rotation = value;
     notifyListeners();
     _store.write(_rotationKey, value.name);
+  }
+
+  bool _vibration;
+
+  /// Vibração leve durante a partida (veja haptics.dart).
+  bool get vibration => _vibration;
+  set vibration(bool value) {
+    if (value == _vibration) return;
+    _vibration = value;
+    notifyListeners();
+    _store.write(_vibrationKey, '$value');
   }
 
   int _soundVolume;
