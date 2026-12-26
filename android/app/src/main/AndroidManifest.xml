@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Modo online: conexão com o servidor (WebSocket). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <application
@@ -28,6 +29,13 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- O SDK do Play Games se inicia sozinho por este provider, mesmo sem
+             projeto configurado. Quem o inicia aqui é o LudoApplication, só
+             quando há número do projeto. -->
+        <provider
+            android:name="com.google.android.gms.games.provider.PlayGamesInitProvider"
+            android:authorities="${applicationId}.playgamesinitprovider"
+            tools:node="remove" />
         <!-- ID do app no AdMob, vindo do android/local.properties (fora do
              git). Sem ele, usa o ID de teste do Google. Veja docs/anuncios.md. -->
         <meta-data
