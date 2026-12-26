@@ -19,6 +19,8 @@ COPY --from=build /runtime/ /
 COPY --from=build /src/server/bin/server /app/bin/server
 COPY --from=build /src/server/web/ /app/web/
 COPY build/web/ /app/web-app/
+COPY landing/ /app/previa/animada/
+COPY landing-simples/ /app/previa/simples/
 ENV VLUDO_WEB=/app/web-app
 
 EXPOSE 8080
