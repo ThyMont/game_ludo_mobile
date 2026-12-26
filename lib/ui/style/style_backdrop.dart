@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_scope.dart';
+import '../still_paint.dart';
 import 'board_style.dart';
 
 /// Pinta o fundo do estilo de tabuleiro escolhido atrás de [child].
@@ -21,11 +22,10 @@ class StyleBackdrop extends StatelessWidget {
         final style = boardStyleFor(settings.boardStyle);
         final painter = style.background(Theme.of(context).brightness);
         if (painter == null) return child!;
-        // O fundo fica numa camada própria para não ser redesenhado a cada
-        // quadro das animações do jogo.
-        return CustomPaint(
+        // O fundo vira uma imagem, e o resto fica numa camada própria: as
+        // animações do jogo não redesenham o fundo.
+        return StillPaint(
           painter: painter,
-          isComplex: true,
           child: RepaintBoundary(child: child),
         );
       },

@@ -6,6 +6,7 @@ import '../engine.dart';
 import '../game/game_setup.dart';
 import 'app_scope.dart';
 import 'colors.dart';
+import 'fit_page.dart';
 import 'style/style_colors.dart';
 import 'fonts.dart';
 
@@ -15,10 +16,8 @@ Future<LocalGameSetup?> showLocalSetupSheet(
   BuildContext context, {
   LocalGameSetup initial = LocalGameSetup.standard,
 }) {
-  return showModalBottomSheet<LocalGameSetup>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
+  return showFitSheet<LocalGameSetup>(
+    context,
     builder: (_) => LocalSetupSheet(initial: initial),
   );
 }
@@ -50,97 +49,86 @@ class _LocalSetupSheetState extends State<LocalSetupSheet> {
       for (final c in setup.activeColors)
         if (c != _you) s.colorName(c),
     ];
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+    return FitSheet(
+      title: s.newGame,
+      gap: 18,
+      portraitWidth: 480,
+      columns: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Title(s.yourColor, color: palette.mutedInk),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                Text(
-                  s.newGame,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontFamily: AppFonts.title,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                _Title(s.yourColor, color: palette.mutedInk),
-                const SizedBox(height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    for (final color in PlayerColor.values)
-                      Expanded(
-                        child: _ColorOption(
-                          color: color,
-                          selected: color == _you,
-                          preferred: color == preferred,
-                          onTap: () => setState(() => _you = color),
-                        ),
-                      ),
-                  ],
-                ),
-                if (preferred != null) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    _you == preferred ? s.preferredSelected : s.onlyThisGame,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13, color: palette.mutedInk),
-                  ),
-                ],
-                const SizedBox(height: 18),
-                _Title(s.bots, color: palette.mutedInk),
-                const SizedBox(height: 10),
-                SegmentedButton<int>(
-                  segments: [
-                    for (final n in [1, 2, 3])
-                      ButtonSegment(
-                        value: n,
-                        icon: const Icon(Icons.smart_toy_outlined),
-                        label: Text('$n'),
-                        tooltip: s.botCount(n),
-                      ),
-                  ],
-                  selected: {_opponents},
-                  showSelectedIcon: false,
-                  onSelectionChanged: (s) =>
-                      setState(() => _opponents = s.first),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  '${s.setupSummary(s.colorName(_you), rivals)}\n'
-                  '${s.everyoneRolls}',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, color: palette.mutedInk),
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  height: 56,
-                  child: FilledButton(
-                    onPressed: () => Navigator.of(context).pop(setup),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: context.playerColor(_you),
-                      foregroundColor: context.onPlayerColor(_you),
-                      textStyle: const TextStyle(
-                        fontFamily: AppFonts.title,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                      ),
+                for (final color in PlayerColor.values)
+                  Expanded(
+                    child: _ColorOption(
+                      color: color,
+                      selected: color == _you,
+                      preferred: color == preferred,
+                      onTap: () => setState(() => _you = color),
                     ),
-                    child: Text(s.startGame),
                   ),
-                ),
               ],
             ),
-          ),
+            if (preferred != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                _you == preferred ? s.preferredSelected : s.onlyThisGame,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: palette.mutedInk),
+              ),
+            ],
+          ],
         ),
-      ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Title(s.bots, color: palette.mutedInk),
+            const SizedBox(height: 10),
+            SegmentedButton<int>(
+              segments: [
+                for (final n in [1, 2, 3])
+                  ButtonSegment(
+                    value: n,
+                    icon: const Icon(Icons.smart_toy_outlined),
+                    label: Text('$n'),
+                    tooltip: s.botCount(n),
+                  ),
+              ],
+              selected: {_opponents},
+              showSelectedIcon: false,
+              onSelectionChanged: (s) => setState(() => _opponents = s.first),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              '${s.setupSummary(s.colorName(_you), rivals)}\n'
+              '${s.everyoneRolls}',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, color: palette.mutedInk),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 56,
+              child: FilledButton(
+                onPressed: () => Navigator.of(context).pop(setup),
+                style: FilledButton.styleFrom(
+                  backgroundColor: context.playerColor(_you),
+                  foregroundColor: context.onPlayerColor(_you),
+                  textStyle: const TextStyle(
+                    fontFamily: AppFonts.title,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                child: Text(s.startGame),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

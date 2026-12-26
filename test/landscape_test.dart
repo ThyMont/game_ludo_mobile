@@ -28,14 +28,14 @@ Future<void> startGame(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('deitado: tabuleiro inclinado, jogadores nos cantos e dado', (
+  testWidgets('deitado: tabuleiro isométrico, jogadores nos cantos e dado', (
     tester,
   ) async {
     useLandscape(tester);
     await startGame(tester);
 
     final board = tester.widget<BoardView>(find.byType(BoardView));
-    expect(board.tilt, greaterThan(0));
+    expect(board.isometric, isTrue);
     expect(find.textContaining(RegExp(r'^\S+ \S+ \d\d$')), findsOneWidget);
     expect(find.text('Verde'), findsOneWidget);
     expect(find.text('Amarelo'), findsOneWidget);
@@ -72,7 +72,7 @@ void main() {
     addTearDown(tester.view.reset);
     calmAnimations(tester);
     await startGame(tester);
-    expect(tester.widget<BoardView>(find.byType(BoardView)).tilt, 0);
+    expect(tester.widget<BoardView>(find.byType(BoardView)).isometric, isFalse);
     expect(find.text('ÚLTIMAS JOGADAS'), findsNothing);
   });
 }

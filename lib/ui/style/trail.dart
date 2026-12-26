@@ -1,10 +1,12 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../engine.dart';
 import 'dogs_style.dart' show paintPaw;
 import 'elements_style.dart';
+import 'pawn_painter.dart' show paintSoftOval;
 
 /// O rastro que a peça deixa ao andar, em cada estilo.
 enum TrailKind {
@@ -130,6 +132,10 @@ void _paintLight(
   List<TrailMark> marks,
   Duration now,
 ) {
+  // A faixa ganha um pedaço por quadro. O brilho é borrado de uma vez só, na
+  // camada inteira: um borrão por pedaço (dezenas) travava o celular.
+  final lines = <(Offset, Offset, Color, double)>[];
+  Rect? area;
   for (var i = 1; i < marks.length; i++) {
     final a = marks[i - 1];
     final b = marks[i];
@@ -138,22 +144,39 @@ void _paintLight(
     if (fade <= 0) continue;
     final p1 = a.at * cell;
     final p2 = b.at * cell;
-    // Brilho largo e borrado por baixo, miolo claro por cima.
+    lines.add((p1, p2, b.color, fade));
+    final box = Rect.fromPoints(p1, p2);
+    area = area?.expandToInclude(box) ?? box;
+  }
+  if (area == null) return;
+  // Brilho largo e borrado por baixo, miolo claro por cima.
+  canvas.saveLayer(
+    area.inflate(cell),
+    Paint()
+      ..imageFilter = ui.ImageFilter.blur(
+        sigmaX: cell * 0.14,
+        sigmaY: cell * 0.14,
+        tileMode: TileMode.decal,
+      ),
+  );
+  for (final (p1, p2, color, fade) in lines) {
     canvas.drawLine(
       p1,
       p2,
       Paint()
-        ..color = b.color.withValues(alpha: 0.7 * fade)
+        ..color = color.withValues(alpha: 0.7 * fade)
         ..strokeWidth = cell * 0.6 * fade
-        ..strokeCap = StrokeCap.round
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, cell * 0.14),
+        ..strokeCap = StrokeCap.round,
     );
+  }
+  canvas.restore();
+  for (final (p1, p2, color, fade) in lines) {
     canvas.drawLine(
       p1,
       p2,
       Paint()
         ..color = Color.lerp(
-          b.color,
+          color,
           Colors.white,
           0.55,
         )!.withValues(alpha: 0.9 * fade)
@@ -334,12 +357,11 @@ void _paintElement(
           const Color(0xFFFFE08A),
           rnd.nextDouble(),
         )!;
-        canvas.drawCircle(
-          at * cell,
-          r * 2.2,
-          Paint()
-            ..color = main.withValues(alpha: 0.25 * fade)
-            ..maskFilter = MaskFilter.blur(BlurStyle.normal, r),
+        paintSoftOval(
+          canvas,
+          Rect.fromCircle(center: at * cell, radius: r * 2.2),
+          main.withValues(alpha: 0.25 * fade),
+          r,
         );
         canvas.drawCircle(
           at * cell,

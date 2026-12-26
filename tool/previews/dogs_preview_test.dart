@@ -65,10 +65,10 @@ Widget _host(
 void main() {
   const style = DogsStyle();
 
-  for (final (name, palette, turns, tilt) in [
-    ('claro', LudoPalette.light, 0, 0.0),
-    ('escuro-girado', LudoPalette.dark, 2, 0.0),
-    ('inclinado', LudoPalette.light, 0, 1.0),
+  for (final (name, palette, turns, isometric) in [
+    ('claro', LudoPalette.light, 0, false),
+    ('escuro-girado', LudoPalette.dark, 2, false),
+    ('isometrico', LudoPalette.light, 0, true),
   ]) {
     testWidgets('tabuleiro $name', (tester) async {
       tester.view.physicalSize = const Size(560, 720);
@@ -91,7 +91,7 @@ void main() {
                 selectableMoves: const [],
                 onPick: (_) {},
                 quarterTurns: turns,
-                tilt: tilt,
+                isometric: isometric,
               ),
             ),
           ),

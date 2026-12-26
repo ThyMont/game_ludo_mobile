@@ -10,11 +10,7 @@ import 'game_screen_test.dart' show calmAnimations, usePhone;
 
 const _beta = ReleasePhase.beta;
 const _launch = ReleasePhase.launch;
-const _free = [
-  BoardStyleId.classic,
-  BoardStyleId.wood,
-  BoardStyleId.candy,
-];
+const _free = [BoardStyleId.classic, BoardStyleId.wood, BoardStyleId.candy];
 
 Future<void> _open(
   WidgetTester tester,

@@ -6,6 +6,7 @@ import '../progress/profile.dart';
 import '../progress/progress.dart';
 import 'app_scope.dart';
 import 'colors.dart';
+import 'fit_page.dart';
 import 'profile_widgets.dart';
 import 'progress_widgets.dart';
 import 'style/style_backdrop.dart';
@@ -18,6 +19,16 @@ class StatsScreen extends StatelessWidget {
 
   final PlayerProgress progress;
 
+  static Widget _stack(List<Widget> cards) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (i, card) in cards.indexed) ...[
+        if (i > 0) const SizedBox(height: 12),
+        card,
+      ],
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
@@ -25,6 +36,91 @@ class StatsScreen extends StatelessWidget {
     final p = progress;
     final level = p.level;
     final s = context.s;
+    final header = switch (AppScope.maybeOf(context)?.profile) {
+      final store? => _ProfileHeader(store: store),
+      null => null,
+    };
+    final levelCard = _Card(
+      child: LevelBar(
+        level: level,
+        color: accent,
+        ink: palette.ink,
+        muted: palette.mutedInk,
+        track: palette.gridLine,
+      ),
+    );
+    final numbers = _Card(
+      child: Wrap(
+        runSpacing: 14,
+        children: [
+          _Stat(s.games, '${p.games}'),
+          _Stat(s.wins, '${p.wins}'),
+          _Stat(s.winRate, '${(p.winRate * 100).round()}%'),
+          _Stat(s.currentStreak, '${p.streak}'),
+          _Stat(s.bestStreak, '${p.bestStreak}'),
+          _Stat(s.captures, '${p.captures}'),
+          _Stat(s.piecesHome, '${p.piecesHome}'),
+          _Stat(s.resigns, '${p.resigns}'),
+        ],
+      ),
+    );
+    final modes = _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Title(s.perMode),
+          for (final n in [1, 2, 3])
+            _ModeRow(
+              label: s.vsBots(n),
+              stats: p.modes[n] ?? const ModeStats(),
+            ),
+        ],
+      ),
+    );
+    final rules = _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Title(s.howToEarnXp),
+          _Rule(s.rulePlacement),
+          _Rule(s.ruleDuel(Scoring.duelWin)),
+          _Rule(s.rulePerPiece(Scoring.perCapture, Scoring.perPieceHome)),
+          _Rule(s.ruleStreak),
+          _Rule(s.ruleResign),
+          const SizedBox(height: 8),
+          _Title(s.levels),
+          for (final (i, l) in LevelProgress.levels.indexed)
+            _Rule('${s.levelName(i)}: ${l.xp} XP'),
+        ],
+      ),
+    );
+    final backup = _Card(
+      child: Row(
+        children: [
+          Icon(Icons.cloud_outlined, color: palette.mutedInk),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${s.backupTitle} · ${s.comingSoon}',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: palette.ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  s.backupBody,
+                  style: TextStyle(fontSize: 13, color: palette.mutedInk),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
     return Scaffold(
       body: StyleBackdrop(
         child: SafeArea(
@@ -55,125 +151,37 @@ class StatsScreen extends StatelessWidget {
                 ),
               ),
               Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 480),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (AppScope.maybeOf(context)?.profile
-                              case final store?) ...[
-                            _ProfileHeader(store: store),
-                            const SizedBox(height: 12),
+                child: isLandscape(context)
+                    ? FitPage(
+                        minWidth: 980,
+                        maxWidth: 980,
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                        child: SideBySide(
+                          gap: 12,
+                          flex: const [6, 5, 6],
+                          [
+                            _stack([?header, levelCard, modes]),
+                            _stack([numbers, backup]),
+                            rules,
                           ],
-                          _Card(
-                            child: LevelBar(
-                              level: level,
-                              color: accent,
-                              ink: palette.ink,
-                              muted: palette.mutedInk,
-                              track: palette.gridLine,
-                            ),
+                        ),
+                      )
+                    : SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 480),
+                            child: _stack([
+                              ?header,
+                              levelCard,
+                              numbers,
+                              modes,
+                              rules,
+                              backup,
+                            ]),
                           ),
-                          const SizedBox(height: 12),
-                          _Card(
-                            child: Wrap(
-                              runSpacing: 14,
-                              children: [
-                                _Stat(s.games, '${p.games}'),
-                                _Stat(s.wins, '${p.wins}'),
-                                _Stat(
-                                  s.winRate,
-                                  '${(p.winRate * 100).round()}%',
-                                ),
-                                _Stat(s.currentStreak, '${p.streak}'),
-                                _Stat(s.bestStreak, '${p.bestStreak}'),
-                                _Stat(s.captures, '${p.captures}'),
-                                _Stat(s.piecesHome, '${p.piecesHome}'),
-                                _Stat(s.resigns, '${p.resigns}'),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          _Card(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _Title(s.perMode),
-                                for (final n in [1, 2, 3])
-                                  _ModeRow(
-                                    label: s.vsBots(n),
-                                    stats: p.modes[n] ?? const ModeStats(),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          _Card(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _Title(s.howToEarnXp),
-                                _Rule(s.rulePlacement),
-                                _Rule(s.ruleDuel(Scoring.duelWin)),
-                                _Rule(
-                                  s.rulePerPiece(
-                                    Scoring.perCapture,
-                                    Scoring.perPieceHome,
-                                  ),
-                                ),
-                                _Rule(s.ruleStreak),
-                                _Rule(s.ruleResign),
-                                const SizedBox(height: 8),
-                                _Title(s.levels),
-                                for (final (i, l)
-                                    in LevelProgress.levels.indexed)
-                                  _Rule('${s.levelName(i)}: ${l.xp} XP'),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          _Card(
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.cloud_outlined,
-                                  color: palette.mutedInk,
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '${s.backupTitle} · ${s.comingSoon}',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                          color: palette.ink,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        s.backupBody,
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          color: palette.mutedInk,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
-                ),
               ),
             ],
           ),
@@ -280,7 +288,14 @@ class _ModeRow extends StatelessWidget {
           Expanded(
             child: Text(label, style: TextStyle(color: palette.ink)),
           ),
-          Text(summary, style: TextStyle(color: palette.mutedInk)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              summary,
+              textAlign: TextAlign.end,
+              style: TextStyle(color: palette.mutedInk),
+            ),
+          ),
         ],
       ),
     );

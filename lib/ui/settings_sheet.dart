@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
@@ -9,6 +10,7 @@ import 'app_settings.dart';
 import 'colors.dart';
 import 'flag.dart';
 import 'customize_screen.dart';
+import 'fit_page.dart';
 import 'fonts.dart';
 import '../tutorial/tutorial_strings.dart';
 import 'tutorial_screen.dart';
@@ -31,10 +33,8 @@ class SettingsButton extends StatelessWidget {
 }
 
 Future<void> showSettingsSheet(BuildContext context, AppSettings settings) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
+  return showFitSheet<void>(
+    context,
     builder: (_) => SettingsSheet(settings: settings),
   );
 }
@@ -52,23 +52,12 @@ class SettingsSheet extends StatelessWidget {
       builder: (context, _) {
         final palette = context.palette;
         final s = context.s;
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+        final sheet = FitSheet(
+          title: s.settings,
+          columns: [
+            Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  s.settings,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontFamily: AppFonts.title,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 20),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.palette_outlined),
@@ -135,7 +124,42 @@ class SettingsSheet extends StatelessWidget {
                   showSelectedIcon: false,
                   onSelectionChanged: (s) => settings.textSize = s.first,
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
+                _SectionTitle(s.languageTitle, color: palette.mutedInk),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: LanguageFlag(settings.language),
+                  title: Text(languageName(s, settings.language)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _pickLanguage(context, settings),
+                ),
+              ],
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // No navegador quem gira é a janela.
+                if (!kIsWeb) ...[
+                  _SectionTitle(s.rotationTitle, color: palette.mutedInk),
+                  const SizedBox(height: 8),
+                  SegmentedButton<ScreenRotation>(
+                    segments: [
+                      for (final rotation in ScreenRotation.values)
+                        ButtonSegment(
+                          value: rotation,
+                          icon: Icon(rotation.icon),
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(s.rotationLabel(rotation), maxLines: 1),
+                          ),
+                        ),
+                    ],
+                    selected: {settings.rotation},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (s) => settings.rotation = s.first,
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 _SectionTitle(s.sound, color: palette.mutedInk),
                 const SizedBox(height: 4),
                 VolumeControl(
@@ -153,15 +177,6 @@ class SettingsSheet extends StatelessWidget {
                   onChanged: (v) => settings.soundVolume = v,
                 ),
                 const SizedBox(height: 12),
-                _SectionTitle(s.languageTitle, color: palette.mutedInk),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: LanguageFlag(settings.language),
-                  title: Text(languageName(s, settings.language)),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _pickLanguage(context, settings),
-                ),
-                const SizedBox(height: 4),
                 _SectionTitle(s.about, color: palette.mutedInk),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -203,7 +218,13 @@ class SettingsSheet extends StatelessWidget {
                 ),
               ],
             ),
-          ),
+          ],
+        );
+        if (!isLandscape(context)) return sheet;
+        // Deitada sobra pouca altura.
+        return ListTileTheme.merge(
+          visualDensity: VisualDensity.compact,
+          child: sheet,
         );
       },
     );
@@ -335,6 +356,11 @@ Future<void> _pickLanguage(BuildContext context, AppSettings settings) =>
           children: [
             for (final language in AppLanguage.values)
               ListTile(
+                // Deitada, a lista inteira cabe sem rolar.
+                dense: isLandscape(context),
+                visualDensity: isLandscape(context)
+                    ? VisualDensity.compact
+                    : null,
                 leading: LanguageFlag(language),
                 title: Text(languageName(s, language)),
                 trailing: settings.language == language

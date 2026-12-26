@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_info.dart';
@@ -35,7 +36,10 @@ class AppSettings extends ChangeNotifier {
           AppLanguage.system,
       _textSize =
           TextSize.values.asNameMap()[_store.read(_textSizeKey)] ??
-          TextSize.medium {
+          TextSize.medium,
+      _rotation =
+          ScreenRotation.values.asNameMap()[_store.read(_rotationKey)] ??
+          ScreenRotation.auto {
     if (phase == ReleasePhase.beta && _store.read(_testerKey) != 'true') {
       _store.write(_testerKey, 'true');
     }
@@ -70,6 +74,7 @@ class AppSettings extends ChangeNotifier {
   static const _testerKey = 'ludo.betaTester';
   static const _languageKey = 'ludo.language';
   static const _textSizeKey = 'ludo.textSize';
+  static const _rotationKey = 'ludo.rotation';
   final KeyValueStore _store;
 
   ThemeMode _themeMode;
@@ -138,6 +143,17 @@ class AppSettings extends ChangeNotifier {
     _store.write(_textSizeKey, value.name);
   }
 
+  ScreenRotation _rotation;
+
+  /// Se a tela gira com o celular ou fica sempre deitada ou em pé.
+  ScreenRotation get rotation => _rotation;
+  set rotation(ScreenRotation value) {
+    if (value == _rotation) return;
+    _rotation = value;
+    notifyListeners();
+    _store.write(_rotationKey, value.name);
+  }
+
   int _soundVolume;
 
   /// Volume dos efeitos sonoros, de 0 (sem efeitos) a [maxVolume].
@@ -162,6 +178,27 @@ extension ThemeModeLabel on ThemeMode {
     ThemeMode.light => Icons.light_mode,
     ThemeMode.dark => Icons.dark_mode,
   };
+}
+
+/// Rotação da tela escolhida nas Configurações.
+enum ScreenRotation {
+  /// O celular decide, conforme a posição dele (e a trava de rotação do
+  /// sistema).
+  auto(Icons.screen_rotation, [
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ]),
+  landscape(Icons.stay_current_landscape, [
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ]),
+  portrait(Icons.stay_current_portrait, [DeviceOrientation.portraitUp]);
+
+  const ScreenRotation(this.icon, this.orientations);
+
+  final IconData icon;
+  final List<DeviceOrientation> orientations;
 }
 
 /// Os 3 tamanhos de texto das Configurações.

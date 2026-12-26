@@ -69,6 +69,15 @@ class NeonStyle extends BoardStyle {
   @override
   Color edgeColor(LudoPalette palette) => const Color(0xFF2C2470);
 
+  /// Lateral escura, só com um reflexo da cor: quem acende é o filete.
+  @override
+  Color baseSideColor(PlayerColor color, LudoPalette palette) =>
+      Color.lerp(_screenLit, pieceColor(color), 0.42)!;
+
+  @override
+  Color baseRimColor(PlayerColor color, LudoPalette palette) =>
+      pieceColor(color);
+
   @override
   TrailKind get trail => TrailKind.light;
 
@@ -332,15 +341,15 @@ class _NeonPawnPainter extends PawnPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawOval(
+    paintSoftOval(
+      canvas,
       Rect.fromCenter(
         center: Offset(size.width / 2, size.height * 0.88),
         width: size.width * 1.15,
         height: size.height * 0.24,
       ),
-      Paint()
-        ..color = color.withValues(alpha: lifted ? 0.35 : 0.6)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, size.width * 0.15),
+      color.withValues(alpha: lifted ? 0.35 : 0.6),
+      size.width * 0.15,
     );
     super.paint(canvas, size);
   }

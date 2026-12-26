@@ -10,6 +10,7 @@ import 'brand/logo.dart';
 import 'board_geometry.dart';
 import 'board_view.dart';
 import 'colors.dart';
+import 'fit_page.dart';
 import 'fonts.dart';
 import 'style/style_colors.dart';
 
@@ -46,10 +47,8 @@ class ProfileAvatar extends StatelessWidget {
 /// tabuleiro mostrando como a pessoa vai aparecer nas partidas.
 Future<void> showEditProfile(BuildContext context, ProfileStore store) async {
   final s = context.s;
-  final result = await showModalBottomSheet<(String, PlayerColor)>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
+  final result = await showFitSheet<(String, PlayerColor)>(
+    context,
     builder: (_) => _EditProfileSheet(
       profile: store.profile,
       name: displayName(s, store.profile),
@@ -93,23 +92,14 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
   Widget build(BuildContext context) {
     final s = context.s;
     final palette = context.palette;
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+    return FitSheet(
+      title: s.editProfile,
+      gap: 18,
+      columns: [
+        Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              s.editProfile,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontFamily: AppFonts.title,
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 6),
             TextField(
               key: const Key('nicknameField'),
               controller: _name,
@@ -151,7 +141,11 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                   ),
               ],
             ),
-            const SizedBox(height: 18),
+          ],
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             Center(
               child: SizedBox.square(
                 dimension: 212,
@@ -188,7 +182,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 }
