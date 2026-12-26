@@ -9,6 +9,7 @@ import 'audio/platform_sound_player.dart';
 import 'audio/sound_effects.dart';
 import 'game/saved_game.dart';
 import 'l10n/strings.dart';
+import 'online/invites.dart';
 import 'online/online_client.dart';
 import 'progress/profile.dart';
 import 'progress/progress.dart';
@@ -43,9 +44,16 @@ Future<void> main() async {
       musicPlayer: createPlatformMusicPlayer(),
       showSplash: true,
       serverProbe: probeServer,
+      invite: Invites.codeIn(_openedLink()),
     ),
   );
 }
+
+/// Link que abriu o app: no navegador, o endereço da página; no celular, o
+/// que o Android entregou (`/` quando foi pelo ícone).
+Uri _openedLink() => kIsWeb
+    ? Uri.base
+    : Uri.tryParse(PlatformDispatcher.instance.defaultRouteName) ?? Uri();
 
 /// Armazenamento do aparelho; se não estiver disponível (ex.: navegador que
 /// bloqueia o localStorage), o app funciona sem salvar.
@@ -67,7 +75,11 @@ class LudoApp extends StatefulWidget {
     this.serverProbe,
     this.version,
     this.phase = AppInfo.phase,
+    this.invite,
   });
+
+  /// Código da sala do convite que abriu o app.
+  final String? invite;
 
   /// Versão do pacote instalado. Sem ela, as telas não mostram a versão.
   final String? version;
@@ -96,7 +108,8 @@ class LudoApp extends StatefulWidget {
   State<LudoApp> createState() => _LudoAppState();
 }
 
-class _LudoAppState extends State<LudoApp> {
+class _LudoAppState extends State<LudoApp> with WidgetsBindingObserver {
+  late final Invites _invites = Invites(widget.invite);
   late final KeyValueStore _store = widget.store ?? MemoryStore();
   late final AppSettings _settings = AppSettings(_store, phase: widget.phase);
   late final GameSaves _saves = GameSaves(_store);
@@ -121,10 +134,21 @@ class _LudoAppState extends State<LudoApp> {
   @override
   void initState() {
     super.initState();
+    // Antes do MaterialApp, que trataria o link como nome de tela.
+    WidgetsBinding.instance.addObserver(this);
     _music;
     _lifecycle;
     _rotation = _settings.rotation;
     _settings.addListener(_applyRotation);
+  }
+
+  /// Um convite foi tocado com o app já aberto.
+  @override
+  Future<bool> didPushRouteInformation(RouteInformation route) async {
+    if (!Invites.isInvite(route.uri)) return false;
+    final code = Invites.codeIn(route.uri);
+    if (code != null) _invites.receive(code);
+    return true;
   }
 
   late ScreenRotation _rotation;
@@ -184,13 +208,22 @@ class _LudoAppState extends State<LudoApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _lifecycle.dispose();
     _music.dispose();
     _sounds.dispose();
     _profile.dispose();
     _settings.dispose();
+    _invites.dispose();
     super.dispose();
   }
+
+  Route<void> get _firstRoute => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: Navigator.defaultRouteName),
+    builder: (_) => widget.showSplash
+        ? const SplashScreen(next: FirstScreen())
+        : const HomeScreen(),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -203,6 +236,7 @@ class _LudoAppState extends State<LudoApp> {
       store: _store,
       serverProbe: _serverProbe,
       version: widget.version,
+      invites: _invites,
       child: ListenableBuilder(
         listenable: _settings,
         builder: (context, _) => MaterialApp(
@@ -238,9 +272,10 @@ class _LudoAppState extends State<LudoApp> {
               ),
             );
           },
-          home: widget.showSplash
-              ? const SplashScreen(next: FirstScreen())
-              : const HomeScreen(),
+          // Aberto por um convite, a rota inicial é o link dele: a primeira
+          // tela é a mesma, e o convite segue por [Invites].
+          onGenerateInitialRoutes: (_) => [_firstRoute],
+          onGenerateRoute: (_) => _firstRoute,
         ),
       ),
     );

@@ -100,6 +100,13 @@ dart test
 - `GET /ws`: conexão WebSocket do jogo, com mensagens em JSON.
 - `GET /health`: responde `ok`.
 - `GET /app/`: o app (build web), se existir.
+- `GET /sala/CODIGO`: página do convite. No Android com o app instalado, o
+  link abre direto na sala; sem ele, a página oferece jogar no navegador.
+- `GET /.well-known/assetlinks.json`: autoriza o app a abrir esses links. Usa
+  `VLUDO_ANDROID_PACKAGE` e `VLUDO_ANDROID_SHA256` (`fly.toml` e
+  `fly.dev.toml`). Na loja vale o SHA-256 da chave de assinatura do app, que
+  está no Play Console, e não o da chave de envio. Confira no celular com
+  `adb shell pm get-app-links com.thymont.ludo`.
 - `GET /`: página simples de teste (`web/index.html`).
 
 Mensagens que o app envia:

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../audio/sound_effects.dart';
 import '../game/saved_game.dart';
+import '../online/invites.dart';
 import '../progress/profile.dart';
 import '../progress/progress.dart';
 import '../storage/key_value_store.dart';
@@ -19,6 +20,7 @@ class AppScope extends InheritedWidget {
     this.store,
     this.serverProbe,
     this.version,
+    this.invites,
     required super.child,
   });
 
@@ -41,6 +43,9 @@ class AppScope extends InheritedWidget {
   /// Versão do pacote instalado (null: não deu para ler, ou testes).
   final String? version;
 
+  /// Convite que chegou por um link (null nas telas isoladas dos testes).
+  final Invites? invites;
+
   static AppScope of(BuildContext context) => maybeOf(context)!;
 
   static AppScope? maybeOf(BuildContext context) =>
@@ -57,5 +62,6 @@ class AppScope extends InheritedWidget {
       sounds != oldWidget.sounds ||
       progress != oldWidget.progress ||
       profile != oldWidget.profile ||
-      version != oldWidget.version;
+      version != oldWidget.version ||
+      invites != oldWidget.invites;
 }

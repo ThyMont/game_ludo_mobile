@@ -9,9 +9,11 @@ import 'package:shelf_static/shelf_static.dart';
 import 'package:shelf_web_socket/shelf_web_socket.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import 'src/invite_page.dart';
 import 'src/lobby.dart';
 import 'src/room.dart';
 
+export 'src/invite_page.dart' show InviteConfig;
 export 'src/lobby.dart';
 export 'src/room.dart';
 
@@ -29,10 +31,18 @@ class _SocketPeer implements Peer {
 ///
 /// * `/ws`: conexão WebSocket do jogo;
 /// * `/health`: responde `ok`, para o provedor saber que está no ar;
+/// * `/sala/CODIGO`: página do convite, para quem não tem o app;
+/// * `/.well-known/assetlinks.json`: autoriza o app Android a abrir esses
+///   links direto;
 /// * `/`: página simples para testar salas pelo navegador;
 /// * `/app/`: o app (build web), se [appDir] existir, para testar pelo
 ///   celular no mesmo Wi-Fi.
-Handler buildHandler(Lobby lobby, {String? testPage, String? appDir}) {
+Handler buildHandler(
+  Lobby lobby, {
+  String? testPage,
+  String? appDir,
+  InviteConfig invite = const InviteConfig(),
+}) {
   final app = appDir != null && Directory(appDir).existsSync()
       ? createStaticHandler(appDir, defaultDocument: 'index.html')
       : null;
@@ -55,7 +65,13 @@ Handler buildHandler(Lobby lobby, {String? testPage, String? appDir}) {
       if (path == 'app') return Response.movedPermanently('/app/');
       return app(request.change(path: 'app'));
     }
+    if (path.startsWith('sala/')) return invitePage(request, lobby, invite);
     switch (path) {
+      case '.well-known/assetlinks.json':
+        return Response.ok(
+          invite.assetLinks,
+          headers: {'content-type': 'application/json'},
+        );
       case 'ws':
         return ws(request);
       case 'health':

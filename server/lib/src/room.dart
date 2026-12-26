@@ -413,6 +413,8 @@ class Room {
     'phase': phase.name,
     // Este servidor aceita pedidos de revanche.
     'rematch': kind == RoomKind.private,
+    // Este servidor tem a página do convite (veja invite_page.dart).
+    'invite': kind == RoomKind.private,
     'host': host?.color.name,
     'seats': [for (final s in seats) s.toJson()],
   };

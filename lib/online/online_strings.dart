@@ -53,7 +53,16 @@ abstract class OnlineStrings {
   String waitingRematch(List<String> names);
   String get preparingRematch;
   String get inviteWhatsApp;
+
+  /// Convite com o link que abre a sala. Sem emoji: o wa.me estraga os
+  /// emojis no caminho até o WhatsApp do computador.
+  String inviteLink(String code, String link);
+
+  /// Convite sem link, para servidores que ainda não têm a página dele.
   String inviteText(String code);
+
+  /// Chegou um convite, mas a pessoa já está em outra sala.
+  String get inviteBusy;
   String get inviteCopied;
   String errorText(String code);
 }
@@ -176,8 +185,14 @@ class _Pt extends OnlineStrings {
   @override
   String get inviteWhatsApp => 'Convidar no WhatsApp';
   @override
+  String inviteLink(String code, String link) =>
+      'Vamos jogar V-Ludo? Toque no link para entrar na sala *$code*:\n$link';
+  @override
+  String get inviteBusy =>
+      'Você já está em uma sala. Saia dela para usar o convite.';
+  @override
   String inviteText(String code) =>
-      'Vamos jogar V-Ludo? 🎲 Toque em Online, vá em Sala com amigos e entre com o código *$code*.';
+      'Vamos jogar V-Ludo? Toque em Online, vá em Sala com amigos e entre com o código *$code*.';
   @override
   String get inviteCopied => 'Convite copiado. É só colar na conversa.';
   @override
@@ -302,8 +317,14 @@ class _En extends OnlineStrings {
   @override
   String get inviteWhatsApp => 'Invite on WhatsApp';
   @override
+  String inviteLink(String code, String link) =>
+      'Up for a game of V-Ludo? Tap the link to join room *$code*:\n$link';
+  @override
+  String get inviteBusy =>
+      'You’re already in a room. Leave it to use the invite.';
+  @override
   String inviteText(String code) =>
-      'Up for a game of V-Ludo? 🎲 Tap Online, go to Room with friends and join with the code *$code*.';
+      'Up for a game of V-Ludo? Tap Online, go to Room with friends and join with the code *$code*.';
   @override
   String get inviteCopied => 'Invite copied. Just paste it in the chat.';
   @override
@@ -428,8 +449,14 @@ class _Es extends OnlineStrings {
   @override
   String get inviteWhatsApp => 'Invitar por WhatsApp';
   @override
+  String inviteLink(String code, String link) =>
+      '¿Jugamos a V-Ludo? Toca el enlace para entrar en la sala *$code*:\n$link';
+  @override
+  String get inviteBusy =>
+      'Ya estás en una sala. Sal de ella para usar la invitación.';
+  @override
   String inviteText(String code) =>
-      '¿Jugamos a V-Ludo? 🎲 Toca En línea, ve a Sala con amigos y entra con el código *$code*.';
+      '¿Jugamos a V-Ludo? Toca En línea, ve a Sala con amigos y entra con el código *$code*.';
   @override
   String get inviteCopied => 'Invitación copiada. Solo pégala en el chat.';
   @override
@@ -554,8 +581,14 @@ class _Fr extends OnlineStrings {
   @override
   String get inviteWhatsApp => 'Inviter sur WhatsApp';
   @override
+  String inviteLink(String code, String link) =>
+      'Une partie de V-Ludo ? Touche le lien pour entrer dans la salle *$code* :\n$link';
+  @override
+  String get inviteBusy =>
+      'Tu es déjà dans une salle. Quitte-la pour utiliser l’invitation.';
+  @override
   String inviteText(String code) =>
-      'Une partie de V-Ludo ? 🎲 Touche En ligne, va dans Salle entre amis et entre avec le code *$code*.';
+      'Une partie de V-Ludo ? Touche En ligne, va dans Salle entre amis et entre avec le code *$code*.';
   @override
   String get inviteCopied =>
       'Invitation copiée. Il suffit de la coller dans la discussion.';

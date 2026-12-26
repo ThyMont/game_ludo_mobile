@@ -9,6 +9,7 @@ import '../app_info.dart';
 import '../engine.dart';
 import '../l10n/nicknames.dart';
 import '../l10n/strings.dart';
+import '../online/invites.dart';
 import '../online/online_client.dart';
 import '../online/online_match.dart';
 import '../online/online_strings.dart';
@@ -50,6 +51,36 @@ class _OnlineScreenState extends State<OnlineScreen>
 
   OnlineClient get client => _client!;
 
+  Invites? _invites;
+  bool _askingName = false;
+
+  /// Entra na sala do convite assim que der: conectado, com o nome já
+  /// escolhido e sem outra sala no meio.
+  void _useInvite() {
+    final code = _invites?.code;
+    if (!mounted || code == null || _askingName) return;
+    if (client.status != OnlineStatus.online || client.updateRequired) return;
+    final room = client.room;
+    // Ainda voltando à sala guardada neste aparelho.
+    if (room == null && client.savedSession != null && !_inGame) return;
+    if (_inGame && room?.phase == 'finished') {
+      // Só faltava sair do placar; ao voltar, o convite segue.
+      final here = ModalRoute.of(context);
+      Navigator.of(context).popUntil((route) => route == here);
+      return;
+    }
+    _invites!.clear();
+    if (room != null || _inGame || client.queueWaiting != null) {
+      if (room?.code == code) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.s.online.inviteBusy)));
+      return;
+    }
+    _code.text = code;
+    final me = _me;
+    client.joinRoom(code: code, name: me.name, avatar: me.avatar);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -67,6 +98,7 @@ class _OnlineScreenState extends State<OnlineScreen>
     super.didChangeDependencies();
     if (_client != null) return;
     _store = AppScope.maybeOf(context)?.store ?? MemoryStore();
+    _invites = AppScope.maybeOf(context)?.invites?..addListener(_useInvite);
     _use(
       widget.client ??
           OnlineClient(
@@ -77,6 +109,7 @@ class _OnlineScreenState extends State<OnlineScreen>
     );
     if (_store.read(_namedKey) == null &&
         AppScope.maybeOf(context)?.profile != null) {
+      _askingName = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => _askName());
     }
   }
@@ -96,8 +129,14 @@ class _OnlineScreenState extends State<OnlineScreen>
       builder: (_) => _AskNameDialog(initial: current),
     );
     unawaited(_store.write(_namedKey, '1'));
-    if (!mounted || name == null) return;
-    final auto = autoNickname(s.language, profiles.profile.id);
+    _askingName = false;
+    if (!mounted) return;
+    if (name != null) _rename(profiles, name, current);
+    _useInvite();
+  }
+
+  void _rename(ProfileStore profiles, String name, String current) {
+    final auto = autoNickname(context.s.language, profiles.profile.id);
     final clean = name.trim();
     if (clean.isNotEmpty && clean != current) {
       profiles.update(nickname: clean == auto ? '' : clean);
@@ -113,6 +152,9 @@ class _OnlineScreenState extends State<OnlineScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _invites
+      ?..removeListener(_useInvite)
+      ..clear();
     _client?.removeListener(_onClient);
     if (widget.client == null) _client?.dispose();
     _code.dispose();
@@ -146,6 +188,7 @@ class _OnlineScreenState extends State<OnlineScreen>
         ),
       );
     }
+    _useInvite();
     if (_inGame || room == null || game == null) return;
     if (room.phase == 'finished' || game.state.isFinished) {
       // Partida que acabou enquanto o app estava fechado.
@@ -388,10 +431,9 @@ class _OnlineScreenState extends State<OnlineScreen>
   Future<void> _invite(String code) async {
     final o = context.s.online;
     final messenger = ScaffoldMessenger.of(context);
-    // No teste fechado a página da loja só abre para quem está no teste.
-    final text = AppInfo.phase == ReleasePhase.beta
-        ? o.inviteText(code)
-        : '${o.inviteText(code)}\n${AppInfo.storeUrl}';
+    final text = client.room?.canInvite ?? false
+        ? o.inviteLink(code, '${Invites.link(client.url, code)}')
+        : o.inviteText(code);
     var opened = false;
     try {
       opened = await launchUrl(

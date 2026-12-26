@@ -12,7 +12,12 @@ Future<void> main() async {
   final handler = const Pipeline()
       .addMiddleware(logRequests())
       .addHandler(
-        buildHandler(lobby, testPage: loadTestPage(), appDir: appWebDir()),
+        buildHandler(
+          lobby,
+          testPage: loadTestPage(),
+          appDir: appWebDir(),
+          invite: InviteConfig.fromEnvironment(Platform.environment),
+        ),
       );
 
   // Aceita conexões de outros aparelhos da rede (ex.: o celular no Wi-Fi).

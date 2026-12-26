@@ -1,0 +1,46 @@
+import 'package:flutter/foundation.dart';
+
+/// Convite para uma sala que chegou por um link e ainda não foi usado.
+class Invites extends ChangeNotifier {
+  Invites([this._code]);
+
+  String? _code;
+  String? get code => _code;
+
+  void receive(String code) {
+    _code = code;
+    notifyListeners();
+  }
+
+  /// Convite usado, ou deixado de lado.
+  void clear() => _code = null;
+
+  static final _valid = RegExp(r'^[A-Z0-9]{4}$');
+
+  /// O link é um convite (mesmo com o código errado)?
+  static bool isInvite(Uri link) =>
+      link.pathSegments.firstOrNull == 'sala' ||
+      link.queryParameters.containsKey('sala');
+
+  /// Código da sala em `https://servidor/sala/K7QX` ou, no navegador, em
+  /// `/app/?sala=K7QX`.
+  static String? codeIn(Uri link) {
+    final segments = link.pathSegments;
+    final raw = segments.length == 2 && segments.first == 'sala'
+        ? segments.last
+        : link.queryParameters['sala'];
+    final code = raw?.toUpperCase();
+    return code != null && _valid.hasMatch(code) ? code : null;
+  }
+
+  /// Link do convite no servidor [socketUrl] (`wss://servidor/ws`).
+  static Uri link(String socketUrl, String code) {
+    final server = Uri.parse(socketUrl);
+    return Uri(
+      scheme: server.scheme == 'wss' ? 'https' : 'http',
+      host: server.host,
+      port: server.hasPort ? server.port : null,
+      path: '/sala/$code',
+    );
+  }
+}

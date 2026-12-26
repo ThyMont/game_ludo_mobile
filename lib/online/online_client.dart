@@ -114,6 +114,7 @@ class OnlineRoom {
     required this.host,
     required this.seats,
     this.canRematch = false,
+    this.canInvite = false,
   });
 
   factory OnlineRoom.fromJson(
@@ -133,6 +134,7 @@ class OnlineRoom {
         OnlineSeat.fromJson(s, colors),
     ],
     canRematch: json['rematch'] as bool? ?? false,
+    canInvite: json['invite'] as bool? ?? false,
   );
 
   final String code;
@@ -150,6 +152,9 @@ class OnlineRoom {
   final bool canRematch;
 
   bool get waiting => phase == 'lobby';
+
+  /// O servidor tem a página que abre o convite (os antigos não têm).
+  final bool canInvite;
 
   /// Quem já está na sala de espera para jogar.
   Iterable<OnlineSeat> get readySeats => seats.where((s) => s.ready);
