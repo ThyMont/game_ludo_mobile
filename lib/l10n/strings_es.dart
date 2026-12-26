@@ -357,6 +357,13 @@ class StringsEs extends Strings {
   @override
   String get onlyThisGame => 'Solo en esta partida. Tu preferido sigue igual.';
   @override
+  String get firstColorTitle => '¿De qué color es tu peón?';
+  @override
+  String get firstColorInfo =>
+      'Siempre juegas con él. Puedes cambiarlo cuando quieras: toca tu nombre en la pantalla de inicio.';
+  @override
+  String get firstColorDone => 'Empezar';
+  @override
   String get preferred => 'Preferido';
   @override
   String get save => 'Guardar';

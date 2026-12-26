@@ -352,6 +352,13 @@ class StringsPt extends Strings {
   String get onlyThisGame =>
       'Só nesta partida. Sua preferida continua a mesma.';
   @override
+  String get firstColorTitle => 'Qual é a cor do seu peão?';
+  @override
+  String get firstColorInfo =>
+      'Você joga sempre com ela. Dá para mudar quando quiser: toque no seu nome na tela inicial.';
+  @override
+  String get firstColorDone => 'Começar';
+  @override
   String get preferred => 'Preferida';
   @override
   String get save => 'Salvar';

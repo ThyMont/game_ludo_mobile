@@ -220,6 +220,11 @@ abstract class Strings {
   String get preferredSelected;
   String get onlyThisGame;
 
+  // Primeira abertura: a cor do peão
+  String get firstColorTitle;
+  String get firstColorInfo;
+  String get firstColorDone;
+
   /// Marca da cor preferida, para leitores de tela.
   String get preferred;
   String get save;
