@@ -10,7 +10,8 @@ import 'app_scope.dart';
 import 'colors.dart';
 import 'style/board_style.dart';
 
-/// Face do dado desenhada com pontos. Sem valor, mostra o dado vazio.
+/// Face do dado desenhada com pontos. Antes da primeira rolagem mostra uma
+/// face com os pontos apagados: sem ponto nenhum, não parece um dado.
 ///
 /// A cada rolagem nova ([rollId] mudou), o dado gira, quica e passa por
 /// algumas faces aleatórias antes de parar em [value].
@@ -30,6 +31,7 @@ class DiceView extends StatefulWidget {
   /// Quanto dura o giro. A partida espera esse tempo antes de seguir.
   static const rollDuration = Duration(milliseconds: 520);
 
+  /// O valor que saiu, ou null se ninguém rolou ainda.
   final int? value;
 
   /// Cor de quem rolou; sem cor, o dado fica com a cor das superfícies.
@@ -87,6 +89,9 @@ class _DiceViewState extends State<DiceView>
         .toColor();
   }
 
+  /// Face mostrada, apagada, enquanto ninguém rolou.
+  static const _idleFace = 5;
+
   static const _pips = {
     1: [4],
     2: [0, 8],
@@ -101,7 +106,8 @@ class _DiceViewState extends State<DiceView>
     final palette = context.palette;
     final size = widget.size;
     final color = widget.color;
-    final on = _pips[_face] ?? const <int>[];
+    final idle = widget.value == null;
+    final on = _pips[_face ?? _idleFace]!;
     final t = _roll.isAnimating ? _roll.value : 1.0;
     // Giro de uma volta e meia que freia no fim, com um quique no meio.
     final angle = (1 - Curves.easeOutCubic.transform(t)) * math.pi * 3;
@@ -109,7 +115,8 @@ class _DiceViewState extends State<DiceView>
     final settings = AppScope.maybeOf(context)?.settings;
     final style = boardStyleFor(settings?.boardStyle ?? BoardStyleId.classic);
     final face = color == null ? palette.surface : style.pieceColor(color);
-    final pip = color == null ? palette.ink : style.pipColor(color);
+    final ink = color == null ? palette.ink : style.pipColor(color);
+    final pip = idle ? Color.lerp(face, ink, 0.6)! : ink;
     // Direção da luz (topo à esquerda) no sistema do dado girado.
     final lightAngle = -3 * math.pi / 4 - angle;
     final light = Alignment(math.cos(lightAngle), math.sin(lightAngle));

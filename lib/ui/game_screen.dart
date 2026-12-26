@@ -890,7 +890,9 @@ class _DiceRow extends StatelessWidget {
     }
     final dice = DiceView(
       value: controller.lastRoll,
-      color: controller.lastRollBy,
+      // Antes da primeira rolagem, a cor de quem vai rolar: na cor das
+      // superfícies o dado some no tema escuro.
+      color: controller.lastRollBy ?? turn,
       rollId: controller.rollCount,
       size: vertical ? diceSize : 72,
       onTap: canRoll ? controller.roll : null,
