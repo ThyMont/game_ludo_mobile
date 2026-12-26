@@ -7,6 +7,7 @@ import '../progress/progress.dart';
 import 'app_scope.dart';
 import 'colors.dart';
 import 'fit_page.dart';
+import 'play_games_card.dart';
 import 'profile_widgets.dart';
 import 'progress_widgets.dart';
 import 'style/style_backdrop.dart';
@@ -31,9 +32,20 @@ class StatsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scope = AppScope.maybeOf(context);
+    final playGames = scope?.playGames;
+    if (playGames == null) return _page(context, progress);
+    // O progresso pode chegar da nuvem com esta tela aberta.
+    return ListenableBuilder(
+      listenable: playGames,
+      builder: (context, _) =>
+          _page(context, scope?.progress?.progress ?? progress),
+    );
+  }
+
+  Widget _page(BuildContext context, PlayerProgress p) {
     final palette = context.palette;
     final accent = Theme.of(context).colorScheme.primary;
-    final p = progress;
     final level = p.level;
     final s = context.s;
     final header = switch (AppScope.maybeOf(context)?.profile) {
@@ -94,33 +106,11 @@ class StatsScreen extends StatelessWidget {
         ],
       ),
     );
-    final backup = _Card(
-      child: Row(
-        children: [
-          Icon(Icons.cloud_outlined, color: palette.mutedInk),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${s.backupTitle} · ${s.comingSoon}',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: palette.ink,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  s.backupBody,
-                  style: TextStyle(fontSize: 13, color: palette.mutedInk),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+    final cloud = switch (AppScope.maybeOf(context)?.playGames) {
+      final games? => PlayGamesCard(service: games),
+      null => null,
+    };
+    final backup = _Card(child: cloud ?? const _BackupSoon());
     return Scaffold(
       body: StyleBackdrop(
         child: SafeArea(
@@ -174,10 +164,11 @@ class StatsScreen extends StatelessWidget {
                             child: _stack([
                               ?header,
                               levelCard,
+                              if (cloud != null) backup,
                               numbers,
                               modes,
                               rules,
-                              backup,
+                              if (cloud == null) backup,
                             ]),
                           ),
                         ),
@@ -187,6 +178,42 @@ class StatsScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Onde não há Google Play Games: o backup na nuvem ainda vai chegar.
+class _BackupSoon extends StatelessWidget {
+  const _BackupSoon();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final s = context.s;
+    return Row(
+      children: [
+        Icon(Icons.cloud_outlined, color: palette.mutedInk),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${s.backupTitle} · ${s.comingSoon}',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: palette.ink,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                s.backupBody,
+                style: TextStyle(fontSize: 13, color: palette.mutedInk),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

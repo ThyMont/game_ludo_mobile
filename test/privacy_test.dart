@@ -22,7 +22,7 @@ void main() {
         author: 'Autor',
         email: '',
       );
-      expect(withEmail, hasLength(11), reason: lang.name);
+      expect(withEmail, hasLength(12), reason: lang.name);
       expect(withEmail.first.$2, contains('V-Ludo'), reason: lang.name);
       expect(withEmail.last.$2, contains('a@b.c'), reason: lang.name);
       expect(without.last.$2, isNot(contains('@')), reason: lang.name);

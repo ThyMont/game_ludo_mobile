@@ -139,8 +139,7 @@ class ProfileStore extends ChangeNotifier {
 /// Tudo o que a pessoa perderia ao trocar de celular, num pacote só:
 /// perfil, progresso, estatísticas e histórico de partidas.
 ///
-/// Ainda não há tela para isso. É o formato que o backup na nuvem (ou um
-/// arquivo exportado) vai usar.
+/// É o formato do progresso salvo na nuvem pelo Google Play Games.
 abstract final class Backup {
   static const format = 'vludo-backup';
   static const version = 1;
@@ -164,22 +163,36 @@ abstract final class Backup {
     ProfileStore profile,
     ProgressStore progress,
   ) {
-    if (data['format'] != format) return false;
+    final saved = read(data);
+    if (saved == null) return false;
+    // O progresso primeiro: a troca do perfil avisa as telas.
+    progress.replace(saved.progress);
+    profile._replace(saved.profile);
+    return true;
+  }
+
+  /// Lê um pacote de [export] sem mudar nada. Devolve null se ele não for um
+  /// backup válido.
+  static ({PlayerProfile profile, PlayerProgress progress})? read(
+    Map<String, Object?> data,
+  ) {
+    if (data['format'] != format) return null;
     final v = data['version'];
-    if (v is! int || v > version) return false;
+    if (v is! int || v > version) return null;
     final savedProfile = data['profile'];
     final savedProgress = data['progress'];
-    if (savedProfile is! Map || savedProgress is! Map) return false;
+    if (savedProfile is! Map || savedProgress is! Map) return null;
     final p = PlayerProfile.fromJson(savedProfile.cast<String, Object?>());
-    if (p == null) return false;
-    final PlayerProgress pr;
+    if (p == null) return null;
     try {
-      pr = PlayerProgress.fromJson(savedProgress.cast<String, Object?>());
+      return (
+        profile: p,
+        progress: PlayerProgress.fromJson(
+          savedProgress.cast<String, Object?>(),
+        ),
+      );
     } on Object {
-      return false;
+      return null;
     }
-    profile._replace(p);
-    progress.replace(pr);
-    return true;
   }
 }

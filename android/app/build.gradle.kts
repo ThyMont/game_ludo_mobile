@@ -94,6 +94,12 @@ kotlin {
     }
 }
 
+dependencies {
+    // O mesmo SDK que o pacote games_services usa; aqui só para iniciá-lo no
+    // LudoApplication.
+    implementation("com.google.android.gms:play-services-games-v2:21.0.0")
+}
+
 flutter {
     source = "../.."
 }

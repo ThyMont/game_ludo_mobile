@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +12,9 @@ import 'audio/sound_effects.dart';
 import 'game/saved_game.dart';
 import 'l10n/strings.dart';
 import 'online/online_client.dart';
+import 'play_games/play_games_api.dart';
+import 'play_games/play_games_ids.dart';
+import 'play_games/play_games_service.dart';
 import 'progress/profile.dart';
 import 'progress/progress.dart';
 import 'storage/key_value_store.dart';
@@ -42,6 +47,7 @@ Future<void> main() async {
       musicPlayer: createPlatformMusicPlayer(),
       showSplash: true,
       serverProbe: probeServer,
+      playGames: createPlayGamesApi(),
     ),
   );
 }
@@ -65,11 +71,15 @@ class LudoApp extends StatefulWidget {
     this.showSplash = false,
     this.serverProbe,
     this.version,
+    this.playGames,
     this.phase = AppInfo.phase,
   });
 
   /// Versão do pacote instalado. Sem ela, as telas não mostram a versão.
   final String? version;
+
+  /// Google Play Games. Sem ele, o app não fala do assunto.
+  final PlayGamesApi? playGames;
 
   /// Beta ou lançamento (os testes conferem os dois).
   final ReleasePhase phase;
@@ -100,6 +110,16 @@ class _LudoAppState extends State<LudoApp> {
   late final GameSaves _saves = GameSaves(_store);
   late final ProgressStore _progress = ProgressStore(_store);
   late final ProfileStore _profile = ProfileStore(_store);
+  late final PlayGamesService? _playGames = switch (widget.playGames) {
+    final api? => PlayGamesService(
+      api: api,
+      ids: playGamesAchievementIds,
+      store: _store,
+      progress: _progress,
+      profile: _profile,
+    ),
+    null => null,
+  };
   late final Future<bool> Function()? _serverProbe =
       switch (widget.serverProbe) {
         final probe? => () => probe(OnlineConfig.read(_store)),
@@ -121,6 +141,7 @@ class _LudoAppState extends State<LudoApp> {
     super.initState();
     _music;
     _lifecycle;
+    unawaited(_playGames?.start());
     _rotation = _settings.rotation;
     _settings.addListener(_applyRotation);
   }
@@ -185,6 +206,7 @@ class _LudoAppState extends State<LudoApp> {
     _lifecycle.dispose();
     _music.dispose();
     _sounds.dispose();
+    _playGames?.dispose();
     _profile.dispose();
     _settings.dispose();
     super.dispose();
@@ -201,6 +223,7 @@ class _LudoAppState extends State<LudoApp> {
       store: _store,
       serverProbe: _serverProbe,
       version: widget.version,
+      playGames: _playGames,
       child: ListenableBuilder(
         listenable: _settings,
         builder: (context, _) => MaterialApp(

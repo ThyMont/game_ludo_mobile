@@ -395,6 +395,9 @@ class ProgressStore {
 
   PlayerProgress get progress => _progress;
 
+  /// Avisa que a pessoa terminou uma partida ou o tutorial.
+  void Function()? onChanged;
+
   static PlayerProgress _load(KeyValueStore store) {
     final raw = store.read(_key);
     if (raw == null) return const PlayerProgress();
@@ -415,7 +418,9 @@ class ProgressStore {
 
   /// Marca que a pessoa terminou o tutorial completo.
   void completeTutorial() {
-    if (!_progress.tutorialDone) replace(_progress._withTutorial());
+    if (_progress.tutorialDone) return;
+    replace(_progress._withTutorial());
+    onChanged?.call();
   }
 
   /// Soma a partida ao progresso e salva.
@@ -424,6 +429,7 @@ class ProgressStore {
     final score = Scoring.score(result, streakBefore: before.streak);
     _progress = before._with(result, score, at ?? DateTime.now());
     _store.write(_key, jsonEncode(_progress.toJson()));
+    onChanged?.call();
     return MatchOutcome(
       score: score,
       before: before.level,

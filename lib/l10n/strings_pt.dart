@@ -371,7 +371,7 @@ class StringsPt extends Strings {
   @override
   String get privacySubtitle => 'Como o V-Ludo cuida dos seus dados';
   @override
-  String get privacyUpdated => 'Atualizada em 23 de dezembro de 2026';
+  String get privacyUpdated => 'Atualizada em 26 de dezembro de 2026';
   @override
   List<(String, String)> privacySections({
     required String app,
@@ -380,7 +380,7 @@ class StringsPt extends Strings {
   }) => [
     (
       'Resumo',
-      'O $app não vende dados pessoais e não tem anúncios. Contra a máquina, tudo fica só no seu aparelho. No modo online, o jogo envia ao nosso servidor apenas o necessário para a partida acontecer.',
+      'O $app não vende dados pessoais e não tem anúncios. Contra a máquina, tudo fica só no seu aparelho, a não ser que você use o Google Play Games. No modo online, o jogo envia ao nosso servidor apenas o necessário para a partida acontecer.',
     ),
     (
       'O que fica salvo no aparelho',
@@ -395,12 +395,16 @@ class StringsPt extends Strings {
       'O servidor está hospedado na Fly.io, nos Estados Unidos. Como em qualquer serviço na internet, ele recebe o endereço IP do seu aparelho para conseguir responder, e a Fly.io pode manter registros técnicos por um tempo limitado, para segurança e funcionamento. Nós não usamos o endereço IP para identificar você.',
     ),
     (
+      'Google Play Games',
+      'No app Android da Play Store, o jogo pode se ligar ao Google Play Games. Se você já usa o Play Games, a entrada pode ser automática; você controla isso nas configurações do app Google Play Games. Conectado, o jogo envia ao Google as conquistas e, se a opção "Salvar progresso na nuvem" estiver ligada no Perfil, uma cópia do seu progresso e do seu perfil no jogo (apelido, cor preferida e o código aleatório). Essa cópia fica na sua conta Google, para você recuperá-la em outro celular. O Google também trata dados da sua conta de jogos e dados técnicos de uso e diagnóstico, conforme a política de privacidade dele. Nós não recebemos seu e-mail nem seu nome real, e nada disso vai para o nosso servidor. Sem entrar, o jogo funciona igual.',
+    ),
+    (
       'Anúncios e terceiros',
-      'Não há anúncios nem ferramentas de análise ou rastreamento. Além da hospedagem do servidor, não compartilhamos dados com outras empresas.',
+      'Não há anúncios nem ferramentas de análise ou rastreamento. Além da hospedagem do servidor e do Google Play Games, não compartilhamos dados com outras empresas.',
     ),
     (
       'Permissões',
-      'O $app usa só o acesso à internet, para o modo online. Ele não pede acesso a contatos, localização, câmera, microfone, fotos ou arquivos.',
+      'O $app usa só o acesso à internet, para o modo online e o Google Play Games. Ele não pede acesso a contatos, localização, câmera, microfone, fotos ou arquivos.',
     ),
     (
       'Crianças',
@@ -408,15 +412,15 @@ class StringsPt extends Strings {
     ),
     (
       'Como apagar seus dados',
-      'Para apagar tudo do aparelho, desinstale o app ou limpe os dados dele nas configurações do celular. No navegador, basta limpar os dados do site. Os dados de uma partida online somem do servidor sozinhos quando a sala termina.',
+      'Para apagar tudo do aparelho, desinstale o app ou limpe os dados dele nas configurações do celular. No navegador, basta limpar os dados do site. Os dados de uma partida online somem do servidor sozinhos quando a sala termina. O que está no Google Play Games (conquistas e progresso na nuvem) você apaga nas configurações do app Google Play Games ou da sua Conta Google.',
     ),
     (
       'Seus direitos (LGPD)',
-      'Como não guardamos dados pessoais depois que a partida termina, não temos dados seus para consultar, corrigir ou excluir. Se tiver dúvidas ou quiser exercer seus direitos, fale com a gente pelo contato abaixo.',
+      'Como não guardamos dados pessoais no nosso servidor depois que a partida termina, não temos dados seus para consultar, corrigir ou excluir. Se tiver dúvidas ou quiser exercer seus direitos, fale com a gente pelo contato abaixo.',
     ),
     (
       'Mudanças nesta política',
-      'Quando o jogo ganhar conta, backup na nuvem, ranking ou anúncios, esta política será atualizada antes. Ela vai explicar quais dados passam a ser usados e por quê, e você poderá escolher se quer usar esses recursos.',
+      'Quando o jogo ganhar conta própria, ranking ou anúncios, esta política será atualizada antes. Ela vai explicar quais dados passam a ser usados e por quê, e você poderá escolher se quer usar esses recursos.',
     ),
     (
       'Contato',

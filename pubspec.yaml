@@ -10,6 +10,7 @@ dependencies:
   audioplayers: ^6.8.1
   flutter:
     sdk: flutter
+  games_services: ^5.4.2
   material_ui: ^1.1.0
   package_info_plus: ^10.2.2
   shared_preferences: ^2.5.6
@@ -40,6 +41,7 @@ flutter:
     - assets/sounds/elements/
     - assets/sounds/dogs/
     - assets/music/
+    - assets/play_games/
     - assets/fonts/Fredoka-OFL.txt
     - assets/fonts/Nunito-OFL.txt
   fonts:

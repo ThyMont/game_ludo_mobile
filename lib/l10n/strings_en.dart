@@ -373,7 +373,7 @@ class StringsEn extends Strings {
   @override
   String get privacySubtitle => 'How V-Ludo handles your data';
   @override
-  String get privacyUpdated => 'Last updated December 23, 2026';
+  String get privacyUpdated => 'Last updated December 26, 2026';
   @override
   List<(String, String)> privacySections({
     required String app,
@@ -382,7 +382,7 @@ class StringsEn extends Strings {
   }) => [
     (
       'Summary',
-      '$app does not sell personal data and has no ads. Against the computer, everything stays on your device. In online mode, the game sends our server only what is needed for the match to happen.',
+      '$app does not sell personal data and has no ads. Against the computer, everything stays on your device unless you use Google Play Games. In online mode, the game sends our server only what is needed for the match to happen.',
     ),
     (
       'What is saved on your device',
@@ -397,12 +397,16 @@ class StringsEn extends Strings {
       'The server is hosted by Fly.io in the United States. Like any internet service, it receives your device’s IP address so it can reply, and Fly.io may keep technical logs for a limited time for security and operation. We do not use your IP address to identify you.',
     ),
     (
+      'Google Play Games',
+      'In the Android app from the Play Store, the game can connect to Google Play Games. If you already use Play Games, sign-in may be automatic; you control this in the Google Play Games app settings. When connected, the game sends Google your achievements and, if "Save progress to the cloud" is on in your Profile, a copy of your progress and your in-game profile (nickname, favorite color and the random code). That copy stays in your Google account, so you can get it back on another phone. Google also processes data about your games account and technical usage and diagnostic data, under its own privacy policy. We do not receive your email or your real name, and none of this goes to our server. If you do not sign in, the game works just the same.',
+    ),
+    (
       'Ads and third parties',
-      'There are no ads and no analytics or tracking tools. Apart from the server hosting, we share no data with other companies.',
+      'There are no ads and no analytics or tracking tools. Apart from the server hosting and Google Play Games, we share no data with other companies.',
     ),
     (
       'Permissions',
-      '$app only uses internet access, for online mode. It does not ask for access to your contacts, location, camera, microphone, photos or files.',
+      '$app only uses internet access, for online mode and Google Play Games. It does not ask for access to your contacts, location, camera, microphone, photos or files.',
     ),
     (
       'Children',
@@ -410,15 +414,15 @@ class StringsEn extends Strings {
     ),
     (
       'How to delete your data',
-      'To delete everything from your device, uninstall the app or clear its data in your phone settings. In the browser, clear the site data. Online match data disappears from the server on its own when the room ends.',
+      'To delete everything from your device, uninstall the app or clear its data in your phone settings. In the browser, clear the site data. Online match data disappears from the server on its own when the room ends. What is in Google Play Games (achievements and cloud progress) can be deleted in the settings of the Google Play Games app or of your Google Account.',
     ),
     (
       'Your rights',
-      'Since we keep no personal data after a match ends, we hold no data about you to access, correct or delete. If you have questions or want to exercise your rights, contact us below.',
+      'Since we keep no personal data on our server after a match ends, we hold no data about you to access, correct or delete. If you have questions or want to exercise your rights, contact us below.',
     ),
     (
       'Changes to this policy',
-      'When the game gets accounts, cloud backup, rankings or ads, this policy will be updated first. It will explain which data is used and why, and you will be able to choose whether to use those features.',
+      'When the game gets its own accounts, rankings or ads, this policy will be updated first. It will explain which data is used and why, and you will be able to choose whether to use those features.',
     ),
     (
       'Contact',

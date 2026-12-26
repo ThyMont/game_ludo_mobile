@@ -376,7 +376,7 @@ class StringsEs extends Strings {
   @override
   String get privacySubtitle => 'Cómo V-Ludo cuida tus datos';
   @override
-  String get privacyUpdated => 'Actualizada el 23 de diciembre de 2026';
+  String get privacyUpdated => 'Actualizada el 26 de diciembre de 2026';
   @override
   List<(String, String)> privacySections({
     required String app,
@@ -385,7 +385,7 @@ class StringsEs extends Strings {
   }) => [
     (
       'Resumen',
-      '$app no vende datos personales y no tiene anuncios. Contra la máquina, todo se queda solo en tu dispositivo. En el modo en línea, el juego envía a nuestro servidor solo lo necesario para que la partida funcione.',
+      '$app no vende datos personales y no tiene anuncios. Contra la máquina, todo se queda solo en tu dispositivo, a menos que uses Google Play Juegos. En el modo en línea, el juego envía a nuestro servidor solo lo necesario para que la partida funcione.',
     ),
     (
       'Qué se guarda en el dispositivo',
@@ -400,12 +400,16 @@ class StringsEs extends Strings {
       'El servidor está alojado en Fly.io, en Estados Unidos. Como cualquier servicio de internet, recibe la dirección IP de tu dispositivo para poder responder, y Fly.io puede guardar registros técnicos durante un tiempo limitado, por seguridad y funcionamiento. No usamos la dirección IP para identificarte.',
     ),
     (
+      'Google Play Juegos',
+      'En la app de Android de Play Store, el juego puede conectarse a Google Play Juegos. Si ya usas Play Juegos, la entrada puede ser automática; lo controlas en los ajustes de la app Google Play Juegos. Al estar conectado, el juego envía a Google tus logros y, si la opción "Guardar progreso en la nube" está activada en el Perfil, una copia de tu progreso y de tu perfil en el juego (apodo, color preferido y el código aleatorio). Esa copia queda en tu cuenta de Google, para recuperarla en otro móvil. Google también trata datos de tu cuenta de juegos y datos técnicos de uso y diagnóstico, según su propia política de privacidad. Nosotros no recibimos tu correo ni tu nombre real, y nada de esto va a nuestro servidor. Sin entrar, el juego funciona igual.',
+    ),
+    (
       'Anuncios y terceros',
-      'No hay anuncios ni herramientas de análisis o rastreo. Aparte del alojamiento del servidor, no compartimos datos con otras empresas.',
+      'No hay anuncios ni herramientas de análisis o rastreo. Aparte del alojamiento del servidor y de Google Play Juegos, no compartimos datos con otras empresas.',
     ),
     (
       'Permisos',
-      '$app usa solo el acceso a internet, para el modo en línea. No pide acceso a contactos, ubicación, cámara, micrófono, fotos ni archivos.',
+      '$app usa solo el acceso a internet, para el modo en línea y Google Play Juegos. No pide acceso a contactos, ubicación, cámara, micrófono, fotos ni archivos.',
     ),
     (
       'Niños',
@@ -413,15 +417,15 @@ class StringsEs extends Strings {
     ),
     (
       'Cómo borrar tus datos',
-      'Para borrarlo todo del dispositivo, desinstala la app o borra sus datos en los ajustes del móvil. En el navegador, borra los datos del sitio. Los datos de una partida en línea desaparecen del servidor solos cuando termina la sala.',
+      'Para borrarlo todo del dispositivo, desinstala la app o borra sus datos en los ajustes del móvil. En el navegador, borra los datos del sitio. Los datos de una partida en línea desaparecen del servidor solos cuando termina la sala. Lo que está en Google Play Juegos (logros y progreso en la nube) se borra en los ajustes de la app Google Play Juegos o de tu Cuenta de Google.',
     ),
     (
       'Tus derechos',
-      'Como no guardamos datos personales después de que termina la partida, no tenemos datos tuyos para consultar, corregir o eliminar. Si tienes dudas o quieres ejercer tus derechos, escríbenos al contacto de abajo.',
+      'Como no guardamos datos personales en nuestro servidor después de que termina la partida, no tenemos datos tuyos para consultar, corregir o eliminar. Si tienes dudas o quieres ejercer tus derechos, escríbenos al contacto de abajo.',
     ),
     (
       'Cambios en esta política',
-      'Cuando el juego tenga cuenta, copia en la nube, ranking o anuncios, esta política se actualizará antes. Explicará qué datos se usan y por qué, y podrás elegir si quieres usar esas funciones.',
+      'Cuando el juego tenga cuenta propia, ranking o anuncios, esta política se actualizará antes. Explicará qué datos se usan y por qué, y podrás elegir si quieres usar esas funciones.',
     ),
     (
       'Contacto',

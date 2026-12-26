@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Número do projeto do Play Games, do Play Console. 0 = desligado.
+         Veja docs/play-games.md. -->
+    <string name="play_games_project_id" translatable="false">0</string>
+</resources>

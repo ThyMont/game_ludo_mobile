@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Google Play Games: só no app dos jogadores. O V-Ludo Dev tem outro
+             ID de pacote e não entra. -->
+        <meta-data
+            android:name="com.google.android.gms.games.APP_ID"
+            android:value="@string/play_games_project_id" />
+        <!-- Quem nunca usou o Play Games não vê um convite do Google ao abrir
+             o jogo: entra, se quiser, pelo Perfil. -->
+        <meta-data
+            android:name="com.google.android.gms.games.SUPPRESS_GAME_PROFILE_CREATION"
+            android:value="true" />
+    </application>
+</manifest>
