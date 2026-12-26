@@ -56,6 +56,12 @@ class _Scene {
     ...extra,
   });
 
+  Invites invites([String? code]) {
+    final invites = Invites(code);
+    addTearDown(invites.dispose);
+    return invites;
+  }
+
   Future<void> wait(bool Function() done) async {
     for (var i = 0; i < 200 && !done(); i++) {
       await tester.runAsync(
@@ -120,7 +126,9 @@ void main() {
 
   testWidgets('aberto pelo convite, entra direto na sala', (tester) async {
     final s = await _Scene.open(tester);
-    await tester.pumpWidget(LudoApp(store: s.store(), invite: s.room.code));
+    await tester.pumpWidget(
+      LudoApp(store: s.store(), invites: s.invites(s.room.code)),
+    );
     await s.wait(() => s.room.seats.length == 2);
     await s.wait(() => s.shows(s.room.code));
     expect(find.byType(OnlineScreen), findsOneWidget);
@@ -133,6 +141,17 @@ void main() {
     await s.close();
   });
 
+  testWidgets('link que chega antes da primeira tela não se perde', (
+    tester,
+  ) async {
+    final s = await _Scene.open(tester);
+    final invites = s.invites()..listen();
+    await s.tapLink(s.room.code);
+    await tester.pumpWidget(LudoApp(store: s.store(), invites: invites));
+    await s.wait(() => s.room.seats.length == 2);
+    await s.close();
+  });
+
   testWidgets('primeira vez: cor e nome antes, sem perder o convite', (
     tester,
   ) async {
@@ -141,7 +160,7 @@ void main() {
       LudoApp(
         store: MemoryStore({'ludo.online.server': s.ana.url}),
         showSplash: true,
-        invite: s.room.code,
+        invites: s.invites(s.room.code),
       ),
     );
     await tester.pump(SplashScreen.duration);
@@ -213,7 +232,9 @@ void main() {
     tester,
   ) async {
     final s = await _Scene.open(tester);
-    await tester.pumpWidget(LudoApp(store: s.store(), invite: 'ZZZZ'));
+    await tester.pumpWidget(
+      LudoApp(store: s.store(), invites: s.invites('ZZZZ')),
+    );
     await s.wait(() => s.shows('Sala não encontrada. Confira o código.'));
     expect(find.text('Criar sala'), findsOneWidget);
     await s.close();

@@ -1,8 +1,34 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 /// Convite para uma sala que chegou por um link e ainda não foi usado.
-class Invites extends ChangeNotifier {
+class Invites extends ChangeNotifier with WidgetsBindingObserver {
   Invites([this._code]);
+
+  bool _listening = false;
+
+  /// Passa a receber os links tocados com o app aberto. Tem de vir antes do
+  /// MaterialApp, que os trataria como nome de tela.
+  void listen() {
+    if (_listening) return;
+    _listening = true;
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  Future<bool> didPushRouteInformation(
+    RouteInformation routeInformation,
+  ) async {
+    if (!isInvite(routeInformation.uri)) return false;
+    final code = codeIn(routeInformation.uri);
+    if (code != null) receive(code);
+    return true;
+  }
+
+  @override
+  void dispose() {
+    if (_listening) WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   String? _code;
   String? get code => _code;

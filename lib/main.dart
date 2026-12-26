@@ -25,6 +25,8 @@ import 'ui/splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Já aqui: com o app recém-aberto, um link pode chegar antes da tela.
+  final invites = Invites(Invites.codeIn(_openedLink()))..listen();
   LicenseRegistry.addLicense(() async* {
     final ofl = await rootBundle.loadString('assets/fonts/Fredoka-OFL.txt');
     yield LicenseEntryWithLineBreaks(['Fredoka'], ofl);
@@ -44,7 +46,7 @@ Future<void> main() async {
       musicPlayer: createPlatformMusicPlayer(),
       showSplash: true,
       serverProbe: probeServer,
-      invite: Invites.codeIn(_openedLink()),
+      invites: invites,
     ),
   );
 }
@@ -75,11 +77,11 @@ class LudoApp extends StatefulWidget {
     this.serverProbe,
     this.version,
     this.phase = AppInfo.phase,
-    this.invite,
+    this.invites,
   });
 
-  /// Código da sala do convite que abriu o app.
-  final String? invite;
+  /// Convites que chegam por link. Sem ele, a tela cria o seu.
+  final Invites? invites;
 
   /// Versão do pacote instalado. Sem ela, as telas não mostram a versão.
   final String? version;
@@ -108,8 +110,8 @@ class LudoApp extends StatefulWidget {
   State<LudoApp> createState() => _LudoAppState();
 }
 
-class _LudoAppState extends State<LudoApp> with WidgetsBindingObserver {
-  late final Invites _invites = Invites(widget.invite);
+class _LudoAppState extends State<LudoApp> {
+  late final Invites _invites = widget.invites ?? Invites();
   late final KeyValueStore _store = widget.store ?? MemoryStore();
   late final AppSettings _settings = AppSettings(_store, phase: widget.phase);
   late final GameSaves _saves = GameSaves(_store);
@@ -134,21 +136,11 @@ class _LudoAppState extends State<LudoApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    // Antes do MaterialApp, que trataria o link como nome de tela.
-    WidgetsBinding.instance.addObserver(this);
+    _invites.listen();
     _music;
     _lifecycle;
     _rotation = _settings.rotation;
     _settings.addListener(_applyRotation);
-  }
-
-  /// Um convite foi tocado com o app já aberto.
-  @override
-  Future<bool> didPushRouteInformation(RouteInformation route) async {
-    if (!Invites.isInvite(route.uri)) return false;
-    final code = Invites.codeIn(route.uri);
-    if (code != null) _invites.receive(code);
-    return true;
   }
 
   late ScreenRotation _rotation;
@@ -208,13 +200,12 @@ class _LudoAppState extends State<LudoApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _lifecycle.dispose();
     _music.dispose();
     _sounds.dispose();
     _profile.dispose();
     _settings.dispose();
-    _invites.dispose();
+    if (widget.invites == null) _invites.dispose();
     super.dispose();
   }
 
