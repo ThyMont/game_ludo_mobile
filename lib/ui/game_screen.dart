@@ -19,6 +19,7 @@ import 'board_view.dart';
 import 'colors.dart';
 import 'dice_view.dart';
 import 'end_screen.dart';
+import 'haptics.dart';
 import 'keep_awake.dart';
 import 'local_setup_sheet.dart' show seatIcon;
 import 'settings_sheet.dart';
@@ -155,8 +156,35 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
+  /// Rolagem e vez que o celular já fez sentir.
+  int _feltRoll = 0;
+  GameState? _feltState;
+  PlayerColor? _feltTurn;
+
+  /// Vibra quando o dado de quem joga aqui para e quando chega a vez dela.
+  /// (A captura vibra no tabuleiro, quando a peça pousa.)
+  void _feel() {
+    final settings = AppScope.peek(context)?.settings;
+    final state = _controller.state;
+    // O estado só muda depois que o dado terminou de girar.
+    if (_controller.rollCount != _feltRoll && !identical(state, _feltState)) {
+      _feltRoll = _controller.rollCount;
+      if (_controller.lastRollBy == _you) {
+        Haptics.play(settings, Haptic.diceStopped);
+      }
+    }
+    _feltState = state;
+    if (state.currentPlayer != _you) {
+      _feltTurn = state.currentPlayer;
+    } else if (_controller.canRoll && _feltTurn != _you) {
+      _feltTurn = _you;
+      Haptics.play(settings, Haptic.yourTurn);
+    }
+  }
+
   void _onChange() {
     _autosave();
+    _feel();
     if (_controller.state.isFinished) _recordMatch();
   }
 
@@ -190,6 +218,8 @@ class _GameScreenState extends State<GameScreen> {
   void _attach(GameController controller) {
     _recorded = false;
     _outcome = null;
+    _feltRoll = controller.rollCount;
+    _feltState = controller.state;
     _controller = controller..addListener(_onChange);
     _autosave();
     // Partida nova começa depois da disputa de quem começa.
@@ -233,7 +263,10 @@ class _GameScreenState extends State<GameScreen> {
 
   void _onClient() {
     final client = widget.online!.client;
-    if (_endNoticeShown || !mounted) return;
+    if (!mounted) return;
+    // No placar, mostra quem já pediu a revanche.
+    if (_controller.winner != null) setState(() {});
+    if (_endNoticeShown) return;
     final o = context.s.online;
     if (client.forfeited) {
       _endNoticeShown = true;
@@ -337,8 +370,9 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _restart() {
-    if (widget.online != null) {
-      Navigator.of(context).pop(OnlineExit.again);
+    if (widget.online case final online?) {
+      Navigator.of(context)
+          .pop(online.canRematch ? OnlineExit.rematch : OnlineExit.again);
       return;
     }
     setState(() {
@@ -465,6 +499,8 @@ class _GameScreenState extends State<GameScreen> {
                     winner: _controller.winner!,
                     outcome: _outcome,
                     onPlayAgain: _restart,
+                    rematch: widget.online?.canRematch ?? false,
+                    waitingRematch: widget.online?.waitingRematch ?? const [],
                     onMenu: widget.online == null
                         ? () => Navigator.of(context).maybePop()
                         : () => Navigator.of(context).pop(),

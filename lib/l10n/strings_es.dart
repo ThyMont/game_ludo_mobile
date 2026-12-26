@@ -102,6 +102,23 @@ class StringsEs extends Strings {
   @override
   String get soundEffects => 'Efectos de sonido';
   @override
+  String get vibration => 'Vibración';
+  @override
+  String get vibrationInfo => 'En tu turno, tu dado y las capturas';
+  @override
+  String get feedback => 'Enviar opinión';
+  @override
+  String get feedbackInfo => 'Sugerencias o problemas, por correo';
+  @override
+  String feedbackSubject(String app) => 'Opinión sobre $app';
+  @override
+  String get feedbackBody => 'Cuéntanos qué te pareció o qué salió mal:';
+  @override
+  String get noMailApp =>
+      'No encontramos una app de correo en este dispositivo. Escribe a:';
+  @override
+  String get copyEmail => 'Copiar correo';
+  @override
   String get languageTitle => 'Idioma';
   @override
   String get languageAuto => 'Automático';
@@ -383,7 +400,7 @@ class StringsEs extends Strings {
   @override
   String get privacySubtitle => 'Cómo V-Ludo cuida tus datos';
   @override
-  String get privacyUpdated => 'Actualizada el 23 de diciembre de 2026';
+  String get privacyUpdated => 'Actualizada el 26 de diciembre de 2026';
   @override
   List<(String, String)> privacySections({
     required String app,
@@ -432,7 +449,7 @@ class StringsEs extends Strings {
     ),
     (
       'Contacto',
-      'Responsable: $author.${email.isEmpty ? '' : ' Correo: $email'}',
+      'Responsable: $author.${email.isEmpty ? '' : ' Correo: $email. Si envías tu opinión desde la app, el mensaje sale de tu propio correo y ya incluye la versión de la app, el modelo y el sistema del dispositivo. Puedes verlo todo y borrarlo antes de enviar.'}',
     ),
   ];
 }

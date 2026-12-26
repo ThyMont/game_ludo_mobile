@@ -47,6 +47,14 @@ abstract class OnlineStrings {
   String get updateBody;
   String get openStore;
   String get seatAway;
+
+  /// Ainda não respondeu à revanche.
+  String get seatDeciding;
+  String waitingRematch(List<String> names);
+  String get preparingRematch;
+  String get inviteWhatsApp;
+  String inviteText(String code);
+  String get inviteCopied;
   String errorText(String code);
 }
 
@@ -158,9 +166,25 @@ class _Pt extends OnlineStrings {
   @override
   String get seatAway => 'Fora do app';
   @override
+  String get seatDeciding => 'Ainda vendo o placar';
+  @override
+  String waitingRematch(List<String> names) => names.length == 1
+      ? '${names.join(', ')} já quer a revanche'
+      : '${names.join(', ')} já querem a revanche';
+  @override
+  String get preparingRematch => 'Preparando a revanche…';
+  @override
+  String get inviteWhatsApp => 'Convidar no WhatsApp';
+  @override
+  String inviteText(String code) =>
+      'Vamos jogar V-Ludo? 🎲 Toque em Online, vá em Sala com amigos e entre com o código *$code*.';
+  @override
+  String get inviteCopied => 'Convite copiado. É só colar na conversa.';
+  @override
   String errorText(String code) => switch (code) {
     'seat_lost' => 'Seu lugar foi liberado porque você ficou muito tempo fora. Entre de novo com o código.',
     'no_room' => 'Sala não encontrada. Confira o código.',
+    'room_gone' => 'Essa sala já foi encerrada. Crie outra para continuar.',
     'room_full' => 'Essa sala já está cheia.',
     'already_started' => 'A partida dessa sala já começou.',
     'forfeited' => 'Essa partida rápida já contou como derrota para você.',
@@ -268,9 +292,25 @@ class _En extends OnlineStrings {
   @override
   String get seatAway => 'Away from the app';
   @override
+  String get seatDeciding => 'Still looking at the results';
+  @override
+  String waitingRematch(List<String> names) => names.length == 1
+      ? '${names.join(', ')} wants a rematch'
+      : '${names.join(', ')} want a rematch';
+  @override
+  String get preparingRematch => 'Setting up the rematch…';
+  @override
+  String get inviteWhatsApp => 'Invite on WhatsApp';
+  @override
+  String inviteText(String code) =>
+      'Up for a game of V-Ludo? 🎲 Tap Online, go to Room with friends and join with the code *$code*.';
+  @override
+  String get inviteCopied => 'Invite copied. Just paste it in the chat.';
+  @override
   String errorText(String code) => switch (code) {
     'seat_lost' => 'Your seat was released because you were away too long. Join again with the code.',
     'no_room' => 'Room not found. Check the code.',
+    'room_gone' => 'That room is closed. Create another one to keep playing.',
     'room_full' => 'That room is already full.',
     'already_started' => 'That room has already started.',
     'forfeited' => 'That quick match already counted as a loss for you.',
@@ -378,9 +418,25 @@ class _Es extends OnlineStrings {
   @override
   String get seatAway => 'Fuera de la app';
   @override
+  String get seatDeciding => 'Todavía mirando el resultado';
+  @override
+  String waitingRematch(List<String> names) => names.length == 1
+      ? '${names.join(', ')} ya quiere la revancha'
+      : '${names.join(', ')} ya quieren la revancha';
+  @override
+  String get preparingRematch => 'Preparando la revancha…';
+  @override
+  String get inviteWhatsApp => 'Invitar por WhatsApp';
+  @override
+  String inviteText(String code) =>
+      '¿Jugamos a V-Ludo? 🎲 Toca En línea, ve a Sala con amigos y entra con el código *$code*.';
+  @override
+  String get inviteCopied => 'Invitación copiada. Solo pégala en el chat.';
+  @override
   String errorText(String code) => switch (code) {
     'seat_lost' => 'Tu lugar quedó libre porque estuviste mucho tiempo fuera. Entra de nuevo con el código.',
     'no_room' => 'Sala no encontrada. Revisa el código.',
+    'room_gone' => 'Esa sala ya se cerró. Crea otra para seguir jugando.',
     'room_full' => 'Esa sala ya está llena.',
     'already_started' => 'La partida de esa sala ya empezó.',
     'forfeited' => 'Esa partida rápida ya contó como derrota para ti.',
@@ -488,9 +544,26 @@ class _Fr extends OnlineStrings {
   @override
   String get seatAway => 'Hors de l’application';
   @override
+  String get seatDeciding => 'Regarde encore le résultat';
+  @override
+  String waitingRematch(List<String> names) => names.length == 1
+      ? '${names.join(', ')} veut la revanche'
+      : '${names.join(', ')} veulent la revanche';
+  @override
+  String get preparingRematch => 'Préparation de la revanche…';
+  @override
+  String get inviteWhatsApp => 'Inviter sur WhatsApp';
+  @override
+  String inviteText(String code) =>
+      'Une partie de V-Ludo ? 🎲 Touche En ligne, va dans Salle entre amis et entre avec le code *$code*.';
+  @override
+  String get inviteCopied =>
+      'Invitation copiée. Il suffit de la coller dans la discussion.';
+  @override
   String errorText(String code) => switch (code) {
     'seat_lost' => 'Votre place a été libérée car vous êtes resté absent trop longtemps. Revenez avec le code.',
     'no_room' => 'Salle introuvable. Vérifiez le code.',
+    'room_gone' => 'Cette salle est fermée. Crées-en une autre pour continuer.',
     'room_full' => 'Cette salle est déjà pleine.',
     'already_started' => 'La partie de cette salle a déjà commencé.',
     'forfeited' =>

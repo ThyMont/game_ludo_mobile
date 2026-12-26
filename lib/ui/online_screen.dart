@@ -171,6 +171,11 @@ class _OnlineScreenState extends State<OnlineScreen>
       Navigator.of(context).pop();
       return;
     }
+    if (exit == OnlineExit.rematch) {
+      final me = _me;
+      client.rematch(name: me.name, avatar: me.avatar);
+      return;
+    }
     client.finishRoom();
     if (exit == OnlineExit.again && quick) _quick();
   }
@@ -272,6 +277,7 @@ class _OnlineScreenState extends State<OnlineScreen>
     final columns =
         (client.status == OnlineStatus.online || room != null) &&
         !(client.updateRequired && !_inGame) &&
+        !client.rematching &&
         (room?.waiting ?? (!_inGame && client.queueWaiting == null));
     if (columns || !isLandscape(context)) return _content(context);
     // Aviso ou espera: uma coluna só, no meio.
@@ -290,6 +296,7 @@ class _OnlineScreenState extends State<OnlineScreen>
     if (client.status != OnlineStatus.online && room == null) {
       return client.unreachable ? _unreachable(context) : _busy(o.connecting);
     }
+    if (client.rematching) return _busy(o.preparingRematch);
     if (room != null && room.waiting) return _lobby(context, room);
     if (room != null || _inGame) return _busy(o.reconnecting);
     if (client.queueWaiting != null) return _queue(context);
@@ -374,6 +381,29 @@ class _OnlineScreenState extends State<OnlineScreen>
     } on Object {
       // Sem loja nem navegador: o aviso na tela já diz o que fazer.
     }
+  }
+
+  /// Abre o WhatsApp com o convite pronto. Se não abrir nada, o convite
+  /// vai para a área de transferência.
+  Future<void> _invite(String code) async {
+    final o = context.s.online;
+    final messenger = ScaffoldMessenger.of(context);
+    // No teste fechado a página da loja só abre para quem está no teste.
+    final text = AppInfo.phase == ReleasePhase.beta
+        ? o.inviteText(code)
+        : '${o.inviteText(code)}\n${AppInfo.storeUrl}';
+    var opened = false;
+    try {
+      opened = await launchUrl(
+        Uri.https('wa.me', '/', {'text': text}),
+        mode: LaunchMode.externalApplication,
+      );
+    } on Object {
+      // Sem WhatsApp nem navegador.
+    }
+    if (opened) return;
+    await Clipboard.setData(ClipboardData(text: text));
+    messenger.showSnackBar(SnackBar(content: Text(o.inviteCopied)));
   }
 
   Widget _card(BuildContext context, List<Widget> children) {
@@ -587,6 +617,15 @@ class _OnlineScreenState extends State<OnlineScreen>
               letterSpacing: 8,
             ),
           ),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 48,
+            child: FilledButton.tonalIcon(
+              onPressed: () => unawaited(_invite(room.code)),
+              icon: const Icon(Icons.chat_outlined, size: 20),
+              label: Text(o.inviteWhatsApp),
+            ),
+          ),
           Center(
             child: TextButton.icon(
               onPressed: () =>
@@ -600,7 +639,7 @@ class _OnlineScreenState extends State<OnlineScreen>
     );
     final seats = _card(context, [
       Text(
-        o.waitingPlayers(room.seats.length, room.capacity),
+        o.waitingPlayers(room.readySeats.length, room.capacity),
         style: const TextStyle(fontWeight: FontWeight.w700),
       ),
       const SizedBox(height: 10),
@@ -622,13 +661,25 @@ class _OnlineScreenState extends State<OnlineScreen>
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                  seat.color == client.me
-                      ? '${seat.name} (${context.s.you})'
-                      : seat.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      seat.color == client.me
+                          ? '${seat.name} (${context.s.you})'
+                          : seat.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    if (!seat.ready)
+                      Text(
+                        o.seatDeciding,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, color: palette.mutedInk),
+                      ),
+                  ],
                 ),
               ),
               if (!seat.connected)
@@ -678,7 +729,7 @@ class _OnlineScreenState extends State<OnlineScreen>
           SizedBox(
             height: 52,
             child: FilledButton(
-              onPressed: room.seats.length >= 2 ? client.startNow : null,
+              onPressed: room.readySeats.length >= 2 ? client.startNow : null,
               child: Text(o.startNow),
             ),
           ),

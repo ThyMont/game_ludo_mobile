@@ -46,6 +46,10 @@ class AppScope extends InheritedWidget {
   static AppScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AppScope>();
 
+  /// Sem acompanhar mudanças: serve também no `initState` e fora do build.
+  static AppScope? peek(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<AppScope>();
+
   @override
   bool updateShouldNotify(AppScope oldWidget) =>
       settings != oldWidget.settings ||

@@ -19,6 +19,7 @@ import 'style/style_colors.dart';
 import 'style/board_style.dart';
 import 'style/classic_style.dart';
 import 'style/trail.dart';
+import 'haptics.dart';
 
 /// Tempos da animação das peças.
 abstract final class PieceMotion {
@@ -306,8 +307,9 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
   /// ou da chegada ao centro.
   void _playSounds() {
     final motion = _motion;
-    final sounds = AppScope.maybeOf(context)?.sounds;
-    if (motion == null || sounds == null) return;
+    final scope = AppScope.maybeOf(context);
+    if (motion == null || scope == null) return;
+    final sounds = scope.sounds;
     final move = motion.move;
     final segments = motion.path.length - 1;
     final walk = (_anim.value / motion.walkEnd).clamp(0.0, 1.0);
@@ -326,6 +328,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
     if (walk >= 1 && move.isCapture && !_soundedCapture) {
       _soundedCapture = true;
       sounds.play(SoundEffect.capture);
+      Haptics.play(scope.settings, Haptic.capture);
     }
   }
 

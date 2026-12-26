@@ -97,6 +97,23 @@ class StringsEn extends Strings {
   @override
   String get soundEffects => 'Sound effects';
   @override
+  String get vibration => 'Vibration';
+  @override
+  String get vibrationInfo => 'On your turn, your roll and captures';
+  @override
+  String get feedback => 'Send feedback';
+  @override
+  String get feedbackInfo => 'Ideas or problems, by email';
+  @override
+  String feedbackSubject(String app) => 'Feedback about $app';
+  @override
+  String get feedbackBody => 'Tell us what you think or what went wrong:';
+  @override
+  String get noMailApp =>
+      'We couldn’t find an email app on this device. Write to:';
+  @override
+  String get copyEmail => 'Copy email';
+  @override
   String get languageTitle => 'Language';
   @override
   String get languageAuto => 'Automatic';
@@ -380,7 +397,7 @@ class StringsEn extends Strings {
   @override
   String get privacySubtitle => 'How V-Ludo handles your data';
   @override
-  String get privacyUpdated => 'Last updated December 23, 2026';
+  String get privacyUpdated => 'Last updated December 26, 2026';
   @override
   List<(String, String)> privacySections({
     required String app,
@@ -429,7 +446,7 @@ class StringsEn extends Strings {
     ),
     (
       'Contact',
-      'Responsible: $author.${email.isEmpty ? '' : ' Email: $email'}',
+      'Responsible: $author.${email.isEmpty ? '' : ' Email: $email. If you send feedback from the app, the message goes out from your own email and already includes the app version and your device’s model and system. You can see and delete all of it before sending.'}',
     ),
   ];
 }
