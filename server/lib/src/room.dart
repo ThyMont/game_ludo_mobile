@@ -92,6 +92,13 @@ class Seat {
   /// Deixou o tempo acabar várias vezes seguidas: a máquina joga direto.
   bool away = false;
 
+  /// Quer a próxima partida. Só é falso depois que alguém pede revanche,
+  /// para quem ainda está vendo o placar.
+  bool ready = true;
+
+  /// Conectado e querendo jogar.
+  bool get present => connected && ready;
+
   bool get connected => npc || peer != null;
 
   /// A máquina está jogando por este lugar.
@@ -105,6 +112,7 @@ class Seat {
     'bot': byBot,
     'forfeited': forfeited,
     'away': away,
+    'ready': ready,
   };
 }
 
@@ -160,12 +168,14 @@ class Room {
   /// Quem pode começar a partida: o primeiro que está conectado. Se quem
   /// criou a sala cair na espera, passa ao seguinte até ele voltar.
   Seat? get host =>
-      seats.where((s) => s.connected).firstOrNull ?? seats.firstOrNull;
+      seats.where((s) => s.present).firstOrNull ??
+      seats.where((s) => s.connected).firstOrNull ??
+      seats.firstOrNull;
 
   bool get isFull => seats.length == capacity;
 
   /// Lotou e todos estão conectados: a partida pode começar sozinha.
-  bool get isReady => isFull && seats.every((s) => s.connected);
+  bool get isReady => isFull && seats.every((s) => s.present);
 
   /// Ninguém de verdade está conectado (só a máquina, ou ninguém).
   bool get isEmpty =>
@@ -219,6 +229,7 @@ class Room {
     }
     seat.peer = peer;
     seat.droppedAt = null;
+    seat.ready = true;
     seat._expiry?.cancel();
     // Voltou: o lugar é dela de novo, mesmo que a máquina já jogasse direto
     // (a conexão pode ter morrido bem antes de o servidor perceber).
@@ -228,6 +239,42 @@ class Room {
     // Só rearma o relógio se a vez for dela ou se a partida estava parada,
     // para não dar tempo extra a quem está jogando agora.
     if (_isCurrent(seat) || _timer == null) _schedule();
+    return seat;
+  }
+
+  /// Pede revanche na sala com amigos. O primeiro pedido reabre a sala de
+  /// espera, com os mesmos lugares; os outros entram ao pedir também. Quem
+  /// já saiu perde o lugar. Sem lugar guardado, entra como alguém novo.
+  Seat rematch(String token, String name, Peer peer, {PlayerColor? avatar}) {
+    if (phase == RoomPhase.playing) {
+      throw RoomError('already_started', 'A revanche já começou.');
+    }
+    final seat = seats.where((s) => !s.npc && s.token == token).firstOrNull;
+    if (kind == RoomKind.quick) {
+      throw RoomError('no_room', 'Sala não encontrada.');
+    }
+    if (phase == RoomPhase.finished) {
+      if (seat == null) {
+        throw RoomError('bad_token', 'Lugar não encontrado nesta sala.');
+      }
+      phase = RoomPhase.lobby;
+      state = null;
+      seats.removeWhere((s) => s != seat && s.peer == null);
+      for (final s in seats) {
+        s
+          ..ready = false
+          ..away = false
+          ..timeouts = 0
+          ..droppedAt = null;
+      }
+    }
+    if (seat == null) return join(name, peer, avatar: avatar);
+    seat
+      ..peer = peer
+      ..ready = true
+      ..droppedAt = null;
+    seat._expiry?.cancel();
+    _broadcastRoom();
     return seat;
   }
 
@@ -253,6 +300,10 @@ class Room {
     final seat = seats.where((s) => s.peer == peer).firstOrNull;
     if (seat == null) return;
     seat.peer = null;
+    if (phase == RoomPhase.lobby && !seat.ready) {
+      _free(seat); // fechou o placar sem pedir a revanche
+      return;
+    }
     if (phase == RoomPhase.lobby) {
       seat.droppedAt = clock.now();
       seat._expiry = Timer(timings.lobbyGrace, () => _free(seat));
@@ -294,9 +345,15 @@ class Room {
     if (by != host) {
       throw RoomError('not_host', 'Só quem criou a sala pode começar.');
     }
-    if (seats.length < 2) {
+    if (seats.where((s) => s.ready).length < 2) {
       throw RoomError('not_enough_players', 'São precisos 2 jogadores.');
     }
+    // Quem não confirmou a revanche fica de fora.
+    final out = [
+      for (final s in seats)
+        if (!s.ready) s,
+    ];
+    seats.removeWhere(out.contains);
     // Ordem dos turnos no sentido horário, começando por alguém sorteado.
     final order = [
       for (final c in PlayerColor.values)
@@ -311,6 +368,10 @@ class Room {
     state = engine.newGame(players);
     _schedule();
     _broadcastRoom();
+    for (final seat in out) {
+      seat._expiry?.cancel();
+      seat.peer?.send({'type': 'room', 'room': toJson()});
+    }
     _broadcast(_gameMessage(const []));
   }
 
@@ -350,6 +411,8 @@ class Room {
     'kind': kind.name,
     'capacity': capacity,
     'phase': phase.name,
+    // Este servidor aceita pedidos de revanche.
+    'rematch': kind == RoomKind.private,
     'host': host?.color.name,
     'seats': [for (final s in seats) s.toJson()],
   };

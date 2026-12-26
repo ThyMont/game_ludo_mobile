@@ -21,6 +21,8 @@ import 'room.dart';
 /// * `{"type":"start"}`: quem criou a sala privada começa sem esperar lotar;
 /// * `{"type":"roll"}` e `{"type":"move","piece":2}`: jogadas;
 /// * `{"type":"back"}`: retoma o controle quando a máquina joga no lugar;
+/// * `{"type":"rematch","code":"K7QX","token":"...","name":"Ana"}`: depois
+///   do fim, joga de novo com a mesma sala de amigos;
 /// * `{"type":"ping"}`: confere se a conexão está viva (resposta: `pong`);
 /// * `{"type":"leave"}`: sai da sala ou da fila.
 ///
@@ -298,6 +300,18 @@ class Session {
         _requireFree();
         final room = _lobby._find(msg['code']);
         _enter(room, room.resume(msg['token'] as String? ?? '', _peer));
+      case 'rematch':
+        final room = _lobby._find(msg['code']);
+        if (this.room != room) _requireFree();
+        _enter(
+          room,
+          room.rematch(
+            msg['token'] as String? ?? '',
+            _name(msg),
+            _peer,
+            avatar: _avatar(msg),
+          ),
+        );
       case 'start':
         final (room, seat) = _requireRoom();
         room.start(seat);
@@ -358,8 +372,15 @@ class Session {
     throw RoomError('update_required', 'Atualize o app para jogar online.');
   }
 
+  /// A sala começou a revanche sem esta pessoa: ela não está mais lá.
+  void _checkSeat() {
+    final room = this.room;
+    if (room != null && !room.seats.contains(seat)) _forget(room);
+  }
+
   void _requireFree() {
     _requireUpdated();
+    _checkSeat();
     // Já perdeu a partida rápida por ausência: não está mais preso a ela.
     if (seat?.forfeited ?? false) {
       final old = room!;
@@ -373,6 +394,7 @@ class Session {
   }
 
   (Room, Seat) _requireRoom() {
+    _checkSeat();
     final room = this.room, seat = this.seat;
     if (room == null || seat == null) {
       throw RoomError('no_room', 'Entre numa sala primeiro.');
