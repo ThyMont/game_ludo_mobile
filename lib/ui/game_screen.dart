@@ -141,6 +141,7 @@ class _GameScreenState extends State<GameScreen> {
           captures: 0,
           piecesHome: 0,
           resigned: true,
+          online: true,
         ),
       );
       return;
@@ -151,6 +152,7 @@ class _GameScreenState extends State<GameScreen> {
         you,
         captures: _controller.captures[you] ?? 0,
         resigned: resigned,
+        online: widget.online != null,
       ),
     );
   }

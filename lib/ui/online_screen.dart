@@ -143,6 +143,7 @@ class _OnlineScreenState extends State<OnlineScreen>
           captures: 0,
           piecesHome: 0,
           resigned: true,
+          online: true,
         ),
       );
     }

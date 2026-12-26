@@ -320,6 +320,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
     final c = _controller!;
     if (widget.single) return _leave();
     if (c.isLast) {
+      AppScope.maybeOf(context)?.progress?.completeTutorial();
       setState(() => _finished = true);
     } else {
       c.open(c.index + 1);

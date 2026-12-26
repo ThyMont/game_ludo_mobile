@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ludo/l10n/strings.dart';
 import 'package:ludo/main.dart';
+import 'package:ludo/progress/progress.dart';
 import 'package:ludo/storage/key_value_store.dart';
 import 'package:ludo/tutorial/tutorial_strings.dart';
 import 'package:ludo/ui/board_view.dart';
@@ -60,6 +61,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Nova partida'), findsOneWidget);
     expect(store.read(tutorialSeenKey), 'true');
+    expect(ProgressStore(store).progress.tutorialDone, isTrue);
   });
 
   testWidgets(
