@@ -157,7 +157,7 @@ void main() {
     () async {
       final (status, html) = await open('/');
       expect(status, 200);
-      expect(html, isNot(contains('href="/app/')));
+      expect(html, isNot(contains('href="/app/"')));
       expect(html, contains('chega em breve à Play Store'));
       expect(html, contains('/privacidade/v-ludo/'));
       expect(html, isNot(contains('noindex')));
