@@ -122,7 +122,8 @@ ${android && store != null ? '<a class="b" href="${const HtmlEscape().convert(st
   );
 }
 
-/// Página inicial do endereço: o que é o jogo e por onde jogar.
+/// Página inicial do endereço: o que é o jogo e onde baixar. A versão do
+/// navegador fica só para quem tem o link ou um convite.
 Response homePage(Request request, InviteConfig config) {
   final t = _Texts.of(request.headers['accept-language']);
   final store = config.storeUrl;
@@ -138,7 +139,6 @@ Response homePage(Request request, InviteConfig config) {
 <h1>V-Ludo</h1>
 <p>${t.about}</p>
 ${store == null ? '' : '<a class="b m" href="${const HtmlEscape().convert(store)}">${t.install}</a>'}
-<a class="b${store == null ? ' m' : ''}" href="/app/">${t.playWeb}</a>
 ${store == null ? '<p>${t.soon}</p>' : ''}
 <small><a href="$_privacyUrl">${t.privacy}</a> · <a href="mailto:$_contact">$_contact</a></small>
 ''',

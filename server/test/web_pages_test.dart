@@ -153,11 +153,11 @@ void main() {
   });
 
   test(
-    'página inicial: jogar no navegador; a loja, só no lançamento',
+    'página inicial: sem o jogo no navegador; a loja, só no lançamento',
     () async {
       final (status, html) = await open('/');
       expect(status, 200);
-      expect(html, contains('href="/app/"'));
+      expect(html, isNot(contains('href="/app/')));
       expect(html, contains('chega em breve à Play Store'));
       expect(html, contains('/privacidade/v-ludo/'));
       expect(html, isNot(contains('noindex')));
