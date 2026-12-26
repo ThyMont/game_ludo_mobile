@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>V-Ludo simples</title>
+<meta name="claude:search" content="Versão simples da página pública do V-Ludo, um jogo de ludo para Android. Uma página curta e colorida com o tabuleiro, três jeitos de jogar, a escolha entre seis temas, os passos para entrar no teste e perguntas frequentes. Landing page, site do jogo.">
+<meta name="description" content="Ludo grátis para Android: contra a máquina ou online com os amigos.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#93d2f5">
+<link rel="preload" href="fonts/Fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+
+<section class="hero" id="inicio">
+  <header class="topo">
+    <img src="img/nome.webp" alt="V-Ludo" width="640" height="224">
+    <nav aria-label="Partes da página"><a href="#modos">Como jogar</a><a href="#temas">Temas</a><a href="#perguntas">Perguntas</a></nav>
+  </header>
+  <div class="abertura">
+    <div>
+      <h1>O ludo de sempre, agora com <em>todo mundo</em></h1>
+      <p>Grátis para Android. Jogue contra a máquina ou chame até três amigos para uma sala online.</p>
+      <a class="botao" href="#teste">Quero testar o jogo</a>
+    </div>
+    <img src="img/tabuleiro-classic.webp" alt="Tabuleiro do V-Ludo com peões das quatro cores" width="1528" height="988">
+  </div>
+</section>
+
+<main>
+<section class="modos" id="modos">
+  <h2>Três jeitos de jogar</h2>
+  <div class="cartoes">
+    <article class="azul"><h3>Contra a máquina</h3><p>De uma a três adversárias, sem internet. Parou no meio? A partida fica salva.</p><img src="img/tela-local.webp" alt="Partida contra três máquinas" width="810" height="1440"></article>
+    <article class="verde"><h3>Sala com amigos</h3><p>Crie uma sala para 2, 3 ou 4 pessoas e passe o código.</p><img src="img/tela-online.webp" alt="Tela Online, com Partida rápida e Sala com amigos" width="810" height="1440"></article>
+    <article class="amarelo"><h3>Partida rápida</h3><p>Uma mesa online de quatro com um toque, sem combinar com ninguém.</p><img src="img/tela-neon.webp" alt="Partida no tema Neon" width="810" height="1440"></article>
+  </div>
+</section>
+
+<section class="temas" id="temas">
+  <h2>Seis tabuleiros para escolher</h2>
+  <div class="opcoes" role="group" aria-label="Escolha um tema" id="opcoes"></div>
+  <img id="tabuleiro" src="img/tabuleiro-classic.webp" alt="Tabuleiro do tema Clássico" width="1528" height="988">
+  <p id="frase" aria-live="polite"><b>Grátis para sempre.</b> O ludo de sempre, com relevo.</p>
+</section>
+
+<section class="teste" id="teste">
+  <div class="dentro">
+    <div>
+      <h2>Venha testar antes de todo mundo</h2>
+      <p>O V-Ludo está em teste fechado na Play Store. Entre em dois passos, com a conta Google que você usa no celular.</p>
+      <ol>
+        <li><span>Participe do grupo de testadores no Google.</span><a class="botao" href="https://groups.google.com/g/testadores-v-ludo">Entrar no grupo</a></li>
+        <li><span>Aceite o convite e instale pela Play Store.</span><a class="botao escuro" href="https://play.google.com/apps/testing/com.thymont.ludo">Aceitar o convite</a></li>
+      </ol>
+      <p class="brinde">Quem testa fica com os temas Neon, Cães e Elementos, mesmo depois do lançamento.</p>
+    </div>
+    <img src="img/mascote.webp" alt="Mascote do V-Ludo, um peão vermelho piscando com um dado na mão" width="800" height="800">
+  </div>
+</section>
+
+<section class="perguntas" id="perguntas">
+  <h2>Perguntas frequentes</h2>
+  <div class="lista">
+    <details open><summary>É grátis?</summary><p>É. O jogo é gratuito, e a versão de teste não tem anúncios nem compras.</p></details>
+    <details><summary>Preciso criar conta para jogar?</summary><p>Não. Você escolhe um apelido e uma cor e já pode jogar, inclusive online. Prefira um apelido que não seja seu nome real.</p></details>
+    <details><summary>Funciona sem internet?</summary><p>Sim, contra a máquina. A internet só é necessária para jogar com outras pessoas.</p></details>
+    <details><summary>Tem para iPhone?</summary><p>Ainda não. O V-Ludo chega primeiro ao Android.</p></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <a href="https://thymont.github.io/privacidade/v-ludo/">Política de privacidade</a>
+  <a href="mailto:contato.thymont@gmail.com">contato.thymont@gmail.com</a>
+  <span>Desenvolvido por Thyago Monteiro, 2026</span>
+</footer>
+<script src="js/pagina.js"></script>
+</body>
+</html>
