@@ -150,7 +150,11 @@ void main() {
     usePhone(tester);
     await tester.pumpWidget(gameApp([3], setup: vsOneBot));
     await tester.pump();
-    expect(tester.widget<DiceView>(find.byType(DiceView)).color, isNull);
+    // Antes da primeira rolagem, a cor de quem vai rolar.
+    expect(
+      tester.widget<DiceView>(find.byType(DiceView)).color,
+      PlayerColor.red,
+    );
 
     await tester.tap(find.text('Rolar dado'));
     await tester.pump();

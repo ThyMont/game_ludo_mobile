@@ -28,6 +28,11 @@ Widget dice(int? value, int rollId) => MaterialApp(
 );
 
 void main() {
+  testWidgets('antes de rolar já parece um dado', (tester) async {
+    await tester.pumpWidget(dice(null, 0));
+    expect(visiblePips(tester), greaterThan(0));
+  });
+
   testWidgets('o dado gira, troca de face e para no valor', (tester) async {
     await tester.pumpWidget(dice(null, 0));
     await tester.pumpWidget(dice(4, 1));
