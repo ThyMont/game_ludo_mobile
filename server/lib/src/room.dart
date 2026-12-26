@@ -131,6 +131,7 @@ class Room {
     Random? random,
     this.engine = const GameEngine(),
     this.onFinished,
+    this.inviteUrl = '',
   }) : _random = random ?? Random.secure(),
        _bot = BotStrategy(engine) {
     if (capacity < 2 || capacity > 4) {
@@ -140,6 +141,7 @@ class Room {
 
   final String code;
   final int capacity;
+  final String inviteUrl;
   final RoomKind kind;
   final RoomTimings timings;
   final GameEngine engine;
@@ -413,8 +415,9 @@ class Room {
     'phase': phase.name,
     // Este servidor aceita pedidos de revanche.
     'rematch': kind == RoomKind.private,
-    // Este servidor tem a página do convite (veja invite_page.dart).
-    'invite': kind == RoomKind.private,
+    // Este servidor tem a página do convite, neste endereço (vazio: no do
+    // próprio servidor).
+    if (kind == RoomKind.private) 'inviteUrl': inviteUrl,
     'host': host?.color.name,
     'seats': [for (final s in seats) s.toJson()],
   };

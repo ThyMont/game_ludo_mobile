@@ -36,7 +36,11 @@ class Lobby {
     this.queueFill = const Duration(seconds: 15),
     this.botNames = defaultBotNames,
     this.minProtocol = minOnlineProtocol,
+    this.inviteUrl = '',
   }) : _random = random ?? Random.secure();
+
+  /// Endereço público dos convites (veja InviteConfig.publicUrl).
+  final String inviteUrl;
 
   /// Jogadores por partida rápida.
   static const quickPlayers = 4;
@@ -121,6 +125,7 @@ class Lobby {
       kind: kind,
       timings: timings,
       random: _random,
+      inviteUrl: inviteUrl,
     );
     rooms[code] = room;
     return room;

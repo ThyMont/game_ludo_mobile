@@ -9,11 +9,11 @@ import 'package:shelf_static/shelf_static.dart';
 import 'package:shelf_web_socket/shelf_web_socket.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
-import 'src/invite_page.dart';
+import 'src/web_pages.dart';
 import 'src/lobby.dart';
 import 'src/room.dart';
 
-export 'src/invite_page.dart' show InviteConfig;
+export 'src/web_pages.dart' show InviteConfig;
 export 'src/lobby.dart';
 export 'src/room.dart';
 
@@ -34,7 +34,8 @@ class _SocketPeer implements Peer {
 /// * `/sala/CODIGO`: página do convite, para quem não tem o app;
 /// * `/.well-known/assetlinks.json`: autoriza o app Android a abrir esses
 ///   links direto;
-/// * `/`: página simples para testar salas pelo navegador;
+/// * `/`: página inicial do endereço;
+/// * `/teste`: página simples para testar salas pelo navegador;
 /// * `/app/`: o app (build web), se [appDir] existir, para testar pelo
 ///   celular no mesmo Wi-Fi.
 Handler buildHandler(
@@ -61,6 +62,10 @@ Handler buildHandler(
 
   return (Request request) {
     final path = request.url.path;
+    // O Android não aceita redirecionamento no assetlinks.json.
+    if (path != '.well-known/assetlinks.json') {
+      if (withoutWww(request) case final redirect?) return redirect;
+    }
     if (app != null && (path == 'app' || path.startsWith('app/'))) {
       if (path == 'app') return Response.movedPermanently('/app/');
       return app(request.change(path: 'app'));
@@ -77,6 +82,8 @@ Handler buildHandler(
       case 'health':
         return Response.ok('ok');
       case '':
+        return homePage(request, invite);
+      case 'teste':
         if (testPage != null) {
           return Response.ok(
             testPage,

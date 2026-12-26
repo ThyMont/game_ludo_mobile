@@ -61,12 +61,12 @@ android {
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
             manifestPlaceholders["appName"] = "V-Ludo Dev"
-            manifestPlaceholders["inviteHost"] = "vludo-server-dev.fly.dev"
+            manifestPlaceholders["inviteHost"] = "dev.vludo.com.br"
         }
         create("prod") {
             dimension = "ambiente"
             manifestPlaceholders["appName"] = "V-Ludo"
-            manifestPlaceholders["inviteHost"] = "vludo-server.fly.dev"
+            manifestPlaceholders["inviteHost"] = "vludo.com.br"
         }
     }
 

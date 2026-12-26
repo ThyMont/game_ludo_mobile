@@ -9,6 +9,7 @@ primary_region = "iad"
 [env]
   PORT = "8080"
   # App que abre os links de convite (/sala/CODIGO) deste servidor.
+  VLUDO_PUBLIC_URL = "https://dev.vludo.com.br"
   VLUDO_ANDROID_PACKAGE = "com.thymont.ludo.dev"
   # SHA-256 da chave debug do PC que gera o APK de testes.
   VLUDO_ANDROID_SHA256 = ""

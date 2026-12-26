@@ -431,9 +431,10 @@ class _OnlineScreenState extends State<OnlineScreen>
   Future<void> _invite(String code) async {
     final o = context.s.online;
     final messenger = ScaffoldMessenger.of(context);
-    final text = client.room?.canInvite ?? false
-        ? o.inviteLink(code, '${Invites.link(client.url, code)}')
-        : o.inviteText(code);
+    final base = client.room?.inviteUrl;
+    final text = base == null
+        ? o.inviteText(code)
+        : o.inviteLink(code, '${Invites.link(client.url, code, base: base)}');
     var opened = false;
     try {
       opened = await launchUrl(

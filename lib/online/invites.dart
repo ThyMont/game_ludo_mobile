@@ -33,8 +33,10 @@ class Invites extends ChangeNotifier {
     return code != null && _valid.hasMatch(code) ? code : null;
   }
 
-  /// Link do convite no servidor [socketUrl] (`wss://servidor/ws`).
-  static Uri link(String socketUrl, String code) {
+  /// Link do convite em [base] ou, se vier vazio, no servidor [socketUrl]
+  /// (`wss://servidor/ws`).
+  static Uri link(String socketUrl, String code, {String base = ''}) {
+    if (base.isNotEmpty) return Uri.parse('$base/sala/$code');
     final server = Uri.parse(socketUrl);
     return Uri(
       scheme: server.scheme == 'wss' ? 'https' : 'http',

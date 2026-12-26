@@ -46,8 +46,8 @@ não custa nada.
 
 | Ambiente | App no Fly | Config | Endereço |
 | --- | --- | --- | --- |
-| Testes | `vludo-server-dev` | `fly.dev.toml` | https://vludo-server-dev.fly.dev/app/ |
-| Produção (jogadores) | `vludo-server` | `fly.toml` | https://vludo-server.fly.dev/app/ |
+| Testes | `vludo-server-dev` | `fly.dev.toml` | https://vludo-server-dev.fly.dev/app/ e https://dev.vludo.com.br |
+| Produção (jogadores) | `vludo-server` | `fly.toml` | https://vludo-server.fly.dev/app/ e https://vludo.com.br |
 
 Os dois usam `server/Dockerfile`, e a imagem leva junto o app (build web),
 servido em `/app/`. O app aberto em `/app/` conversa com o servidor que o
@@ -107,7 +107,8 @@ dart test
   `fly.dev.toml`). Na loja vale o SHA-256 da chave de assinatura do app, que
   está no Play Console, e não o da chave de envio. Confira no celular com
   `adb shell pm get-app-links com.thymont.ludo`.
-- `GET /`: página simples de teste (`web/index.html`).
+- `GET /`: página inicial do endereço.
+- `GET /teste`: página simples de teste (`web/index.html`).
 
 Mensagens que o app envia:
 
@@ -141,7 +142,7 @@ formato), em `packages/vludo_engine/lib/src/online_protocol.dart`:
 
 Quem estiver com um app abaixo do mínimo recebe `update_required` e vê o aviso
 para atualizar; o jogo local continua funcionando. Mudanças só visuais não
-mexem nesses números. A página de teste em `/` não informa versão e também
+mexem nesses números. A página de teste em `/teste` não informa versão e também
 passa a ser recusada quando o mínimo subir.
 
 A sala começa sozinha quando lota e todos estão conectados. Com 2 jogadores, as cores ficam em cantos

@@ -151,4 +151,45 @@ void main() {
     );
     expect(await none.readAsString(), '[]');
   });
+
+  test(
+    'página inicial: jogar no navegador; a loja, só no lançamento',
+    () async {
+      final (status, html) = await open('/');
+      expect(status, 200);
+      expect(html, contains('href="/app/"'));
+      expect(html, contains('chega em breve à Play Store'));
+      expect(html, contains('/privacidade/v-ludo/'));
+      expect(html, isNot(contains('noindex')));
+      final (_, launch) = await open(
+        '/',
+        invite: const InviteConfig(storeUrl: 'https://loja.example/v'),
+      );
+      expect(launch, contains('Instalar pela Play Store'));
+      expect(launch, isNot(contains('em breve')));
+    },
+  );
+
+  test('www leva ao endereço sem www, menos o assetlinks', () async {
+    Future<Response> get(String path) async => await buildHandler(lobby)(
+      Request(
+        'GET',
+        Uri.parse('http://localhost$path'),
+        headers: {'host': 'www.vludo.com.br', 'x-forwarded-proto': 'https'},
+      ),
+    );
+    final res = await get('/sala/ABCD');
+    expect(res.statusCode, 301);
+    expect(res.headers['location'], 'https://vludo.com.br/sala/ABCD');
+    expect((await get('/.well-known/assetlinks.json')).statusCode, 200);
+  });
+
+  test('a sala diz em que endereço fica o convite', () {
+    final other = Lobby(inviteUrl: 'https://vludo.com.br');
+    addTearDown(other.dispose);
+    final p = Player(other)
+      ..say({'type': 'create', 'name': 'Ana', 'players': 2});
+    final room = p.peer.last('room')['room']! as Map;
+    expect(room['inviteUrl'], 'https://vludo.com.br');
+  });
 }

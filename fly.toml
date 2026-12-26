@@ -9,6 +9,7 @@ primary_region = "iad"
 [env]
   PORT = "8080"
   # App que abre os links de convite (/sala/CODIGO) deste servidor.
+  VLUDO_PUBLIC_URL = "https://vludo.com.br"
   VLUDO_ANDROID_PACKAGE = "com.thymont.ludo"
   # SHA-256 da chave de ASSINATURA do app no Play Console (não a de envio).
   # Vazio: o link abre a página do convite em vez do app.

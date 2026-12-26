@@ -74,7 +74,7 @@ class _Scene {
       SystemChannels.navigation.name,
       SystemChannels.navigation.codec.encodeMethodCall(
         MethodCall('pushRouteInformation', {
-          'location': 'https://vludo-server.fly.dev/sala/$code',
+          'location': 'https://vludo.com.br/sala/$code',
           'state': null,
         }),
       ),
@@ -107,6 +107,10 @@ void main() {
     expect(
       '${Invites.link('wss://vludo-server.fly.dev/ws', 'K7QX')}',
       'https://vludo-server.fly.dev/sala/K7QX',
+    );
+    expect(
+      '${Invites.link('wss://vludo-server.fly.dev/ws', 'K7QX', base: 'https://vludo.com.br')}',
+      'https://vludo.com.br/sala/K7QX',
     );
     expect(
       '${Invites.link('ws://192.168.1.16:8080/ws', 'K7QX')}',
