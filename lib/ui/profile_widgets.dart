@@ -133,7 +133,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
               children: [
                 for (final c in PlayerColor.values)
                   Expanded(
-                    child: _PawnOption(
+                    child: PawnOption(
                       color: c,
                       selected: c == _color,
                       onTap: () => setState(() => _color = c),
@@ -188,8 +188,9 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
 }
 
 /// O mascote numa das cores; o escolhido ganha um anel e o nome em negrito.
-class _PawnOption extends StatelessWidget {
-  const _PawnOption({
+class PawnOption extends StatelessWidget {
+  const PawnOption({
+    super.key,
     required this.color,
     required this.selected,
     required this.onTap,

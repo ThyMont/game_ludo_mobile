@@ -354,6 +354,13 @@ class StringsEn extends Strings {
   String get onlyThisGame =>
       'Just for this game. Your favorite stays the same.';
   @override
+  String get firstColorTitle => 'What color is your pawn?';
+  @override
+  String get firstColorInfo =>
+      'You always play with it. Change it anytime: tap your name on the home screen.';
+  @override
+  String get firstColorDone => 'Start';
+  @override
   String get preferred => 'Favorite';
   @override
   String get save => 'Save';

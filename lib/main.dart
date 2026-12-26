@@ -18,6 +18,7 @@ import 'ui/app_settings.dart';
 import 'ui/style/style_colors.dart';
 import 'ui/colors.dart';
 import 'ui/fonts.dart';
+import 'ui/first_color_screen.dart';
 import 'ui/home_screen.dart';
 import 'ui/splash_screen.dart';
 
@@ -78,7 +79,8 @@ class LudoApp extends StatefulWidget {
   /// quando não. Sem ele (testes), não confere.
   final Future<bool> Function(String url)? serverProbe;
 
-  /// Abre com a animação do mascote antes da tela inicial.
+  /// Abre com a animação do mascote e, na primeira vez, a escolha da cor do
+  /// peão, antes da tela inicial.
   final bool showSplash;
 
   /// Onde ficam o tema e a partida salva. Sem ele, guarda só na memória.
@@ -237,7 +239,7 @@ class _LudoAppState extends State<LudoApp> {
             );
           },
           home: widget.showSplash
-              ? const SplashScreen(next: HomeScreen())
+              ? const SplashScreen(next: FirstScreen())
               : const HomeScreen(),
         ),
       ),

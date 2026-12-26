@@ -353,6 +353,13 @@ class StringsFr extends Strings {
   String get onlyThisGame =>
       'Seulement pour cette partie. Ta préférée ne change pas.';
   @override
+  String get firstColorTitle => 'De quelle couleur est ton pion ?';
+  @override
+  String get firstColorInfo =>
+      'Tu joues toujours avec elle. Tu peux la changer quand tu veux : touche ton nom sur l’écran d’accueil.';
+  @override
+  String get firstColorDone => 'Commencer';
+  @override
   String get preferred => 'Préférée';
   @override
   String get save => 'Enregistrer';
