@@ -254,7 +254,7 @@
     mundo.style.transform = `translateX(${ancora - x * lado}px)`;
     const enc = fr < 0.12 || fr > 0.88 ? 0.1 : -0.07;
     const entrando = faixa(p, 0.97, 1);
-    corredor.style.transform = `translate(${ancora + lado * 0.16}px,${-alto * lado * 0.72 - entrando * lado * 0.2}px) scale(${1 + enc * 0.6},${1 - enc}) rotate(${alto * 9}deg)`;
+    corredor.style.transform = `translate(${ancora + lado * 0.16}px,${-alto * lado * 0.5 - entrando * lado * 0.2}px) scale(${1 + enc * 0.6},${1 - enc}) rotate(${alto * 9}deg)`;
     if (i !== casaAntes) { casaAntes = i; casasEl.forEach((c, n) => c.classList.toggle('pisou', n === i)); if (perto('regras')) tocar('step', 0.4); }
     const sumir = faixa(p, 0.03, 0.09);
     tituloR.style.opacity = 1 - sumir; tituloR.style.transform = `translateX(${-sumir * 160}px)`;
