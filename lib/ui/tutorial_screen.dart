@@ -50,7 +50,14 @@ class _InviteSheet extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Center(child: GameMascot(size: 104)),
+        Center(
+          child: GameMascot(
+            size: 104,
+            color:
+                AppScope.maybeOf(context)?.profile?.profile.avatar ??
+                PlayerColor.red,
+          ),
+        ),
         const SizedBox(height: 12),
         Text(
           context.s.tutorial.inviteTitle,

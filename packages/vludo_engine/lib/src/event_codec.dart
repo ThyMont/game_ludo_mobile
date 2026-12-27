@@ -57,6 +57,7 @@ Map<String, Object?> eventToJson(GameEvent event) => switch (event) {
     'to': to.name,
   },
   GameWon(:final color) => {'type': 'gameWon', 'color': color.name},
+  SecondPlace(:final color) => {'type': 'secondPlace', 'color': color.name},
 };
 
 GameEvent eventFromJson(Map<String, Object?> json) {
@@ -76,6 +77,7 @@ GameEvent eventFromJson(Map<String, Object?> json) {
     'extraTurn' => ExtraTurn(color('color')),
     'turnPassed' => TurnPassed(from: color('from'), to: color('to')),
     'gameWon' => GameWon(color('color')),
+    'secondPlace' => SecondPlace(color('color')),
     final type => throw FormatException('Evento desconhecido: $type'),
   };
 }

@@ -9,6 +9,7 @@ import 'app_scope.dart';
 import 'brand/logo.dart';
 import 'game_screen.dart';
 import 'online_screen.dart';
+import '../online/invites.dart';
 import '../online/online_client.dart';
 import '../online/online_strings.dart';
 import 'local_setup_sheet.dart';
@@ -110,11 +111,30 @@ class _MenuDeModosState extends State<_MenuDeModos> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final invites = AppScope.of(context).invites;
+    if (invites != _invites) {
+      _invites?.removeListener(_onInvite);
+      _invites = invites?..addListener(_onInvite);
+      // Convite que abriu o app: espera a tela aparecer.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _onInvite());
+    }
     final probe = AppScope.of(context).serverProbe;
     if (probe != _probe) {
       _probe = probe;
       unawaited(_checkServer());
     }
+  }
+
+  Invites? _invites;
+  bool _online = false;
+
+  /// Chegou um convite: vai direto para o Online, de onde a pessoa estiver
+  /// (a partida local fica salva). Já no Online, a própria tela cuida dele.
+  void _onInvite() {
+    if (!mounted || _online || _invites?.code == null) return;
+    final home = ModalRoute.of(context);
+    Navigator.of(context).popUntil((route) => route == home);
+    unawaited(_showOnline());
   }
 
   /// Confere o servidor de tempos em tempos (a cada 30 s no ar, 20 s fora),
@@ -131,6 +151,7 @@ class _MenuDeModosState extends State<_MenuDeModos> {
 
   @override
   void dispose() {
+    _invites?.removeListener(_onInvite);
     _recheck?.cancel();
     super.dispose();
   }
@@ -155,8 +176,14 @@ class _MenuDeModosState extends State<_MenuDeModos> {
   Future<void> _openOnline() async {
     await offerTutorial(context);
     if (!mounted) return;
+    await _showOnline();
+  }
+
+  Future<void> _showOnline() async {
+    _online = true;
     await Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const OnlineScreen()));
+    _online = false;
     if (mounted) setState(() {});
     unawaited(_checkServer());
   }

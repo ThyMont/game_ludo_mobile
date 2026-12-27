@@ -11,6 +11,7 @@ import 'audio/platform_sound_player.dart';
 import 'audio/sound_effects.dart';
 import 'game/saved_game.dart';
 import 'l10n/strings.dart';
+import 'online/invites.dart';
 import 'online/online_client.dart';
 import 'play_games/play_games_api.dart';
 import 'play_games/play_games_ids.dart';
@@ -23,11 +24,14 @@ import 'ui/app_settings.dart';
 import 'ui/style/style_colors.dart';
 import 'ui/colors.dart';
 import 'ui/fonts.dart';
+import 'ui/first_color_screen.dart';
 import 'ui/home_screen.dart';
 import 'ui/splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Já aqui: com o app recém-aberto, um link pode chegar antes da tela.
+  final invites = Invites(Invites.codeIn(_openedLink()))..listen();
   LicenseRegistry.addLicense(() async* {
     final ofl = await rootBundle.loadString('assets/fonts/Fredoka-OFL.txt');
     yield LicenseEntryWithLineBreaks(['Fredoka'], ofl);
@@ -48,9 +52,16 @@ Future<void> main() async {
       showSplash: true,
       serverProbe: probeServer,
       playGames: createPlayGamesApi(),
+      invites: invites,
     ),
   );
 }
+
+/// Link que abriu o app: no navegador, o endereço da página; no celular, o
+/// que o Android entregou (`/` quando foi pelo ícone).
+Uri _openedLink() => kIsWeb
+    ? Uri.base
+    : Uri.tryParse(PlatformDispatcher.instance.defaultRouteName) ?? Uri();
 
 /// Armazenamento do aparelho; se não estiver disponível (ex.: navegador que
 /// bloqueia o localStorage), o app funciona sem salvar.
@@ -73,7 +84,11 @@ class LudoApp extends StatefulWidget {
     this.version,
     this.playGames,
     this.phase = AppInfo.phase,
+    this.invites,
   });
+
+  /// Convites que chegam por link. Sem ele, a tela cria o seu.
+  final Invites? invites;
 
   /// Versão do pacote instalado. Sem ela, as telas não mostram a versão.
   final String? version;
@@ -88,7 +103,8 @@ class LudoApp extends StatefulWidget {
   /// quando não. Sem ele (testes), não confere.
   final Future<bool> Function(String url)? serverProbe;
 
-  /// Abre com a animação do mascote antes da tela inicial.
+  /// Abre com a animação do mascote e, na primeira vez, a escolha da cor do
+  /// peão, antes da tela inicial.
   final bool showSplash;
 
   /// Onde ficam o tema e a partida salva. Sem ele, guarda só na memória.
@@ -105,6 +121,7 @@ class LudoApp extends StatefulWidget {
 }
 
 class _LudoAppState extends State<LudoApp> {
+  late final Invites _invites = widget.invites ?? Invites();
   late final KeyValueStore _store = widget.store ?? MemoryStore();
   late final AppSettings _settings = AppSettings(_store, phase: widget.phase);
   late final GameSaves _saves = GameSaves(_store);
@@ -139,6 +156,7 @@ class _LudoAppState extends State<LudoApp> {
   @override
   void initState() {
     super.initState();
+    _invites.listen();
     _music;
     _lifecycle;
     unawaited(_playGames?.start());
@@ -209,8 +227,16 @@ class _LudoAppState extends State<LudoApp> {
     _playGames?.dispose();
     _profile.dispose();
     _settings.dispose();
+    if (widget.invites == null) _invites.dispose();
     super.dispose();
   }
+
+  Route<void> get _firstRoute => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: Navigator.defaultRouteName),
+    builder: (_) => widget.showSplash
+        ? const SplashScreen(next: FirstScreen())
+        : const HomeScreen(),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -224,6 +250,7 @@ class _LudoAppState extends State<LudoApp> {
       serverProbe: _serverProbe,
       version: widget.version,
       playGames: _playGames,
+      invites: _invites,
       child: ListenableBuilder(
         listenable: _settings,
         builder: (context, _) => MaterialApp(
@@ -259,9 +286,10 @@ class _LudoAppState extends State<LudoApp> {
               ),
             );
           },
-          home: widget.showSplash
-              ? const SplashScreen(next: HomeScreen())
-              : const HomeScreen(),
+          // Aberto por um convite, a rota inicial é o link dele: a primeira
+          // tela é a mesma, e o convite segue por [Invites].
+          onGenerateInitialRoutes: (_) => [_firstRoute],
+          onGenerateRoute: (_) => _firstRoute,
         ),
       ),
     );

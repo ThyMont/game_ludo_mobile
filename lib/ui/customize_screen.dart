@@ -16,7 +16,8 @@ import 'style/board_style.dart';
 import 'style/style_backdrop.dart';
 import 'style/style_colors.dart';
 
-/// Personalizar: em cima, o tema em tamanho grande; embaixo, a lista.
+/// Personalizar: em cima, o tema em tamanho grande; embaixo, claro ou
+/// escuro e a lista.
 /// Tocar num tema mostra a prévia; o botão da prévia passa a usá-lo.
 class CustomizeScreen extends StatefulWidget {
   const CustomizeScreen({super.key});
@@ -414,6 +415,8 @@ class _ThemeList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _ModePicker(settings: settings),
+        const SizedBox(height: 14),
         grid(all.where((id) => !id.special)),
         const SizedBox(height: 16),
         _SectionNote(
@@ -427,6 +430,42 @@ class _ThemeList extends StatelessWidget {
         const SizedBox(height: 8),
         grid(all.where((id) => id.special)),
       ],
+    );
+  }
+}
+
+/// Claro, escuro ou como o celular estiver. A prévia muda na hora.
+class _ModePicker extends StatelessWidget {
+  const _ModePicker({required this.settings});
+
+  final AppSettings settings;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    return Semantics(
+      container: true,
+      label: s.theme,
+      child: SegmentedButton<ThemeMode>(
+        style: SegmentedButton.styleFrom(
+          backgroundColor: context.palette.surface.withValues(alpha: 0.92),
+        ),
+        segments: [
+          for (final mode in ThemeMode.values)
+            ButtonSegment(
+              value: mode,
+              icon: Icon(mode.icon),
+              label: Text(
+                s.themeLabel(mode),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+        ],
+        selected: {settings.themeMode},
+        showSelectedIcon: false,
+        onSelectionChanged: (s) => settings.themeMode = s.first,
+      ),
     );
   }
 }

@@ -23,17 +23,17 @@ class GameController extends ChangeNotifier {
     this.moveAnimation,
     this.rollAnimation = Duration.zero,
     this.rollSource,
+    this.askContinue,
     GameState? initialState,
     List<HistoryEntry> history = const [],
     this._lastRoll,
     this._lastRollBy,
-    Map<PlayerColor, int> captures = const {},
-  }) : _captures = {...captures},
-       players = List.unmodifiable(players),
+  }) : players = List.unmodifiable(players),
        _dice = dice ?? Dice(),
        _state =
            initialState ?? engine.newGame([for (final p in players) p.color]) {
     _history.addAll(history);
+    _leader = leaderOf(_state);
   }
 
   final List<Player> players;
@@ -54,6 +54,10 @@ class GameController extends ChangeNotifier {
   /// De onde vem o valor do dado. Sem ele, o dado deste aparelho; no modo
   /// online, o servidor é quem sorteia.
   final Future<int> Function(Player player)? rollSource;
+
+  /// Partida local: a máquina ganhou. Pergunta se a pessoa quer continuar
+  /// pelo 2º lugar; sem ele, continua direto.
+  final Future<bool> Function()? askContinue;
   final Dice _dice;
 
   GameState _state;
@@ -76,11 +80,6 @@ class GameController extends ChangeNotifier {
 
   final List<HistoryEntry> _history = [];
 
-  final Map<PlayerColor, int> _captures;
-
-  /// Quantas peças cada cor capturou nesta partida (para a pontuação).
-  Map<PlayerColor, int> get captures => Map.unmodifiable(_captures);
-
   /// Jogadas mais recentes primeiro.
   List<HistoryEntry> get history => List.unmodifiable(_history.reversed);
 
@@ -88,6 +87,21 @@ class GameController extends ChangeNotifier {
 
   /// Movimentos que o humano local pode escolher agora (peças destacadas).
   List<Move> get selectableMoves => _pendingMoves;
+
+  bool _settled = true;
+
+  /// Nenhuma peça está andando na tela. O resultado só aparece quando a
+  /// última peça termina de chegar ao centro.
+  bool get settled => _settled;
+
+  late PlayerColor? _leader;
+
+  /// Quem está na frente, com a coroa (null com empate). Só muda depois que
+  /// a peça termina de andar.
+  PlayerColor? get leader => _leader;
+
+  /// Alguém já ganhou e os outros ainda disputam o 2º lugar.
+  bool get playingForSecond => _state.winner != null && !_state.isFinished;
 
   bool _running = false;
   bool _disposed = false;
@@ -126,9 +140,23 @@ class GameController extends ChangeNotifier {
     }
   }
 
+  /// Encerra a partida como está, ou com o [result] que o servidor mandou.
+  void finish([GameState? result]) {
+    if (_state.isFinished || _disposed) return;
+    _state = result ?? _state.ended();
+    _pendingMoves = const [];
+    if (_settled) _leader = leaderOf(_state);
+    for (final p in players) {
+      p.cancel();
+    }
+    _notify();
+  }
+
+  bool get _stopped => _disposed || _state.isFinished;
+
   Future<void> _loop() async {
     try {
-      while (!_state.isFinished && !_disposed) {
+      while (!_stopped) {
         final player = currentPlayer;
         final int value;
         if (_state.phase == TurnPhase.awaitingMove) {
@@ -140,18 +168,18 @@ class GameController extends ChangeNotifier {
           final rollRequest = player.waitForRoll(_state);
           _notify();
           await rollRequest;
-          if (_disposed) return;
+          if (_stopped) return;
 
           final source = rollSource;
           value = source == null ? _dice.roll() : await source(player);
-          if (_disposed) return;
+          if (_stopped) return;
           _lastRoll = value;
           _lastRollBy = player.color;
           _rollCount++;
           if (rollAnimation > Duration.zero) {
             _notify();
             await Future<void>.delayed(rollAnimation);
-            if (_disposed) return;
+            if (_stopped) return;
           }
           final rolled = engine.roll(_state, value);
           _state = rolled.state;
@@ -176,18 +204,31 @@ class GameController extends ChangeNotifier {
           _notify();
           move = await choice;
           _pendingMoves = const [];
-          if (_disposed) return;
+          if (_stopped) return;
         }
 
         final moved = engine.applyMove(_state, move);
-        _state = moved.state;
+        final won = moved.events.any((e) => e is GameWon);
+        // No jogo local, a vitória da pessoa encerra a partida.
+        _state = won && rollSource == null && player.isLocalHuman
+            ? moved.state.ended()
+            : moved.state;
+        final wait = moveAnimation?.call(move) ?? Duration.zero;
+        _settled = wait == Duration.zero;
+        if (_settled) _leader = leaderOf(_state);
         _record(moved.events, roll: value);
         _recoveries = 0; // a partida andou: erros antigos não contam mais
 
-        final wait = moveAnimation?.call(move) ?? Duration.zero;
-        if (wait > Duration.zero) {
+        if (!_settled) {
           await Future<void>.delayed(wait);
           if (_disposed) return;
+          _settled = true;
+          _leader = leaderOf(_state);
+          _notify();
+        }
+        if (won && !_stopped) {
+          final ask = askContinue;
+          if (ask != null && !await ask()) finish();
         }
       }
       _notify();
@@ -219,9 +260,6 @@ class GameController extends ChangeNotifier {
 
   void _record(List<GameEvent> events, {int? roll}) {
     for (final event in events) {
-      if (event is PieceCaptured) {
-        _captures[event.by] = (_captures[event.by] ?? 0) + 1;
-      }
       final text = switch (event) {
         PieceMoved(:final move) when move.leavesBase =>
           'tirou $roll e saiu da base.',
@@ -233,6 +271,7 @@ class GameController extends ChangeNotifier {
         NoLegalMoves(:final value) => 'tirou $value e não pôde mover.',
         TooManySixes() => 'tirou três 6 seguidos e perdeu a vez.',
         GameWon() => 'venceu a partida!',
+        SecondPlace() => 'ficou em 2º lugar.',
         _ => null,
       };
       if (text == null) continue;
@@ -242,6 +281,7 @@ class GameController extends ChangeNotifier {
         NoLegalMoves(:final color) => color,
         TooManySixes(:final color) => color,
         GameWon(:final color) => color,
+        SecondPlace(:final color) => color,
         _ => _state.currentPlayer,
       };
       _history.add(HistoryEntry(color, '${playerOf(color).name} $text'));

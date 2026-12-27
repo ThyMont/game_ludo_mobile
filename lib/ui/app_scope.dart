@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../audio/sound_effects.dart';
 import '../game/saved_game.dart';
 import '../play_games/play_games_service.dart';
+import '../online/invites.dart';
 import '../progress/profile.dart';
 import '../progress/progress.dart';
 import '../storage/key_value_store.dart';
@@ -21,6 +22,7 @@ class AppScope extends InheritedWidget {
     this.serverProbe,
     this.version,
     this.playGames,
+    this.invites,
     required super.child,
   });
 
@@ -46,10 +48,17 @@ class AppScope extends InheritedWidget {
   /// Google Play Games (null onde não existe: web, iPhone, V-Ludo Dev).
   final PlayGamesService? playGames;
 
+  /// Convite que chegou por um link (null nas telas isoladas dos testes).
+  final Invites? invites;
+
   static AppScope of(BuildContext context) => maybeOf(context)!;
 
   static AppScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AppScope>();
+
+  /// Sem acompanhar mudanças: serve também no `initState` e fora do build.
+  static AppScope? peek(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<AppScope>();
 
   @override
   bool updateShouldNotify(AppScope oldWidget) =>
@@ -58,5 +67,6 @@ class AppScope extends InheritedWidget {
       sounds != oldWidget.sounds ||
       progress != oldWidget.progress ||
       profile != oldWidget.profile ||
-      version != oldWidget.version;
+      version != oldWidget.version ||
+      invites != oldWidget.invites;
 }

@@ -102,6 +102,23 @@ class StringsEs extends Strings {
   @override
   String get soundEffects => 'Efectos de sonido';
   @override
+  String get vibration => 'Vibración';
+  @override
+  String get vibrationInfo => 'En tu turno, tu dado y las capturas';
+  @override
+  String get feedback => 'Enviar opinión';
+  @override
+  String get feedbackInfo => 'Sugerencias o problemas, por correo';
+  @override
+  String feedbackSubject(String app) => 'Opinión sobre $app';
+  @override
+  String get feedbackBody => 'Cuéntanos qué te pareció o qué salió mal:';
+  @override
+  String get noMailApp =>
+      'No encontramos una app de correo en este dispositivo. Escribe a:';
+  @override
+  String get copyEmail => 'Copiar correo';
+  @override
   String get languageTitle => 'Idioma';
   @override
   String get languageAuto => 'Automático';
@@ -159,6 +176,8 @@ class StringsEs extends Strings {
   @override
   List<String> get rules => const [
     'Cada jugador tiene 4 fichas. Gana quien lleve todas al centro primero.',
+    'Con 3 o 4 jugadores, la partida sigue hasta definir el 2º lugar. '
+        'Desempatan las fichas en el centro, las capturas y las perdidas.',
     'Una ficha solo sale de casa con un 1 o un 6.',
     'Sacar un 6 da derecho a tirar otra vez. Tres 6 seguidos hacen perder el '
         'turno.',
@@ -272,6 +291,24 @@ class StringsEs extends Strings {
   String place(int n) => '$nº';
   @override
   String homeCount(int n) => '$n/4 en el centro';
+  @override
+  String tally(int captures, int losses) =>
+      '${captures == 1 ? '1 captura' : '$captures capturas'} · '
+      '${losses == 1 ? '1 perdida' : '$losses perdidas'}';
+  @override
+  String get secondPlace => 'Quedaste en 2º lugar.';
+  @override
+  String get keepGoingQuestion => '¿Quieres seguir por el 2º lugar?';
+  @override
+  String get keepGoing => 'Seguir';
+  @override
+  String get seeResults => 'Ver resultados';
+  @override
+  String get endNowQuestion => '¿Terminar la partida?';
+  @override
+  String get endNowBody => 'Cuenta tu posición actual.';
+  @override
+  String get endNow => 'Terminar';
 
   @override
   String get progressTitle => 'Tu progreso';
@@ -357,6 +394,13 @@ class StringsEs extends Strings {
   @override
   String get onlyThisGame => 'Solo en esta partida. Tu preferido sigue igual.';
   @override
+  String get firstColorTitle => '¿De qué color es tu peón?';
+  @override
+  String get firstColorInfo =>
+      'Siempre juegas con él. Puedes cambiarlo cuando quieras: toca tu nombre en la pantalla de inicio.';
+  @override
+  String get firstColorDone => 'Empezar';
+  @override
   String get preferred => 'Preferido';
   @override
   String get save => 'Guardar';
@@ -429,7 +473,7 @@ class StringsEs extends Strings {
     ),
     (
       'Contacto',
-      'Responsable: $author.${email.isEmpty ? '' : ' Correo: $email'}',
+      'Responsable: $author.${email.isEmpty ? '' : ' Correo: $email. Si envías tu opinión desde la app, el mensaje sale de tu propio correo y ya incluye la versión de la app, el modelo y el sistema del dispositivo. Puedes verlo todo y borrarlo antes de enviar.'}',
     ),
   ];
 }

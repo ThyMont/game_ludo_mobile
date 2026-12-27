@@ -32,11 +32,13 @@ class RelativeColors {
     phase: s.phase,
     lastRoll: s.lastRoll,
     consecutiveSixes: s.consecutiveSixes,
-    winner: switch (s.winner) {
-      final winner? => color(winner),
-      null => null,
-    },
+    winner: _maybe(s.winner),
+    runnerUp: _maybe(s.runnerUp),
+    captures: {for (final e in s.captures.entries) color(e.key): e.value},
+    losses: {for (final e in s.losses.entries) color(e.key): e.value},
   );
+
+  PlayerColor? _maybe(PlayerColor? c) => c == null ? null : color(c);
 
   Move move(Move m) => Move(
     color: color(m.color),
@@ -63,5 +65,6 @@ class RelativeColors {
       to: color(to),
     ),
     GameWon(color: final c) => GameWon(color(c)),
+    SecondPlace(color: final c) => SecondPlace(color(c)),
   };
 }
