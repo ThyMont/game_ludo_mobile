@@ -4,6 +4,7 @@ import 'package:ludo/main.dart';
 import 'package:ludo/storage/key_value_store.dart';
 import 'package:ludo/tutorial/tutorial_strings.dart';
 import 'package:ludo/ui/board_view.dart';
+import 'package:ludo/ui/dice_view.dart';
 import 'package:ludo/ui/game_screen.dart';
 import 'package:ludo/ui/style/board_style.dart';
 import 'package:ludo/ui/tutorial_screen.dart';
@@ -15,9 +16,14 @@ const _invite = 'É a sua primeira partida?';
 
 /// Joga o tutorial aberto até a tela final, conferindo o layout em cada
 /// passo (texto cortado ou estourado vira erro do teste).
-Future<void> _playAll(WidgetTester tester, Strings s) async {
+Future<void> _playAll(
+  WidgetTester tester,
+  Strings s, {
+  VoidCallback? onStep,
+}) async {
   final t = s.tutorial;
   for (var i = 0; i < 1500 && find.text(t.ready).evaluate().isEmpty; i++) {
+    onStep?.call();
     final board = tester.widgetList<BoardView>(find.byType(BoardView)).last;
     Finder button(String label) => find.widgetWithText(FilledButton, label);
     if (button(t.nextRule).evaluate().isNotEmpty) {
@@ -147,6 +153,77 @@ void main() {
     expect(find.byType(HowToPlayScreen), findsNothing);
     expect(find.byType(GameScreen), findsOneWidget);
   });
+
+  testWidgets('antes de rolar, o dado já está na cor da pessoa', (
+    tester,
+  ) async {
+    usePhone(tester);
+    await tester.pumpWidget(
+      LudoApp(store: MemoryStore({'ludo.themeMode': 'dark'})),
+    );
+    await tester.tap(find.byTooltip('Como jogar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tire 1 ou 6 para sair da base'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final dice = tester.widget<DiceView>(find.byType(DiceView));
+    expect(dice.value, isNull);
+    expect(dice.color, isNotNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  // Deitado, igual à partida: tabuleiro isométrico e nada de rolagem.
+  for (final language in AppLanguage.values.where(
+    (l) => l != AppLanguage.system,
+  )) {
+    for (final size in const [Size(827, 386), Size(640, 360)]) {
+      testWidgets('deitado não rola: ${language.name}, ${size.width.toInt()}', (
+        tester,
+      ) async {
+        tester.view.devicePixelRatio = 2;
+        tester.view.physicalSize = size * 2;
+        addTearDown(tester.view.reset);
+        calmAnimations(tester);
+        final s = language.strings;
+        await tester.pumpWidget(
+          LudoApp(
+            store: MemoryStore({
+              'ludo.language': language.name,
+              'ludo.textSize': 'large',
+            }),
+          ),
+        );
+        await tester.tap(find.byTooltip(s.howToPlay));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(s.tutorial.fullTutorial));
+        await tester.pumpAndSettle();
+        void fits() {
+          for (final state in tester.stateList<ScrollableState>(
+            find.descendant(
+              of: find.byType(TutorialScreen),
+              matching: find.byType(Scrollable),
+            ),
+          )) {
+            expect(state.position.maxScrollExtent, lessThan(0.5));
+          }
+        }
+
+        await _playAll(
+          tester,
+          s,
+          onStep: () {
+            final boards = find.byType(BoardView);
+            if (boards.evaluate().isNotEmpty) {
+              expect(tester.widget<BoardView>(boards).isometric, isTrue);
+            }
+            fits();
+          },
+        );
+        fits();
+      });
+    }
+  }
 
   // Cada idioma num tema e num tamanho diferente, sempre com letra grande.
   final cases = [

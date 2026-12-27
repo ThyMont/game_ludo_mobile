@@ -50,7 +50,14 @@ class _InviteSheet extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Center(child: GameMascot(size: 104)),
+        Center(
+          child: GameMascot(
+            size: 104,
+            color:
+                AppScope.maybeOf(context)?.profile?.profile.avatar ??
+                PlayerColor.red,
+          ),
+        ),
         const SizedBox(height: 12),
         Text(
           context.s.tutorial.inviteTitle,
@@ -372,7 +379,8 @@ class _TutorialScreenState extends State<TutorialScreen> {
   }
 
   Widget _lesson(BuildContext context, TutorialController c) {
-    final board = _TutorialBoard(controller: c);
+    final wide = isLandscape(context);
+    final board = _TutorialBoard(controller: c, isometric: wide);
     final controls = _Controls(
       controller: c,
       doneLabel: widget.single
@@ -382,25 +390,34 @@ class _TutorialScreenState extends State<TutorialScreen> {
           : context.s.tutorial.nextRule,
       onDone: _forward,
     );
+    // Texto comprido com letra grande encolhe um pouco em vez de rolar ou
+    // passar por cima do tabuleiro.
+    Widget words(double width) => Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: SizedBox(
+          width: math.min(width, 460),
+          child: _Words(controller: c),
+        ),
+      ),
+    );
     return LayoutBuilder(
       builder: (context, box) {
-        if (box.maxWidth > box.maxHeight * 1.15) {
+        if (wide) {
+          // Deitado, o mesmo tabuleiro isométrico da partida.
+          final side = (box.maxWidth * 0.36).clamp(232.0, 400.0);
           return Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 20, 12),
             child: Row(
               children: [
-                AspectRatio(aspectRatio: 1, child: board),
-                const SizedBox(width: 24),
-                Expanded(
+                Expanded(child: board),
+                const SizedBox(width: 16),
+                SizedBox(
+                  width: side,
                   child: Column(
                     children: [
-                      Expanded(
-                        child: Center(
-                          child: SingleChildScrollView(
-                            child: _Words(controller: c),
-                          ),
-                        ),
-                      ),
+                      Expanded(child: words(side)),
+                      const SizedBox(height: 12),
                       controls,
                     ],
                   ),
@@ -416,20 +433,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
           padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
           child: Column(
             children: [
-              SizedBox(
-                height: 128 * scale,
-                child: Center(
-                  // Frase longa com letra grande encolhe um pouco em vez de
-                  // passar por cima do tabuleiro.
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: SizedBox(
-                      width: math.min(box.maxWidth - 36, 460),
-                      child: _Words(controller: c),
-                    ),
-                  ),
-                ),
-              ),
+              SizedBox(height: 128 * scale, child: words(box.maxWidth - 36)),
               const SizedBox(height: 8),
               Expanded(
                 child: Align(alignment: const Alignment(0, -0.6), child: board),
@@ -583,41 +587,34 @@ class _Words extends StatelessWidget {
 }
 
 class _TutorialBoard extends StatelessWidget {
-  const _TutorialBoard({required this.controller});
+  const _TutorialBoard({required this.controller, required this.isometric});
   final TutorialController controller;
+
+  /// Em perspectiva, como na partida deitada.
+  final bool isometric;
 
   @override
   Widget build(BuildContext context) {
     final c = controller;
     final turns = BoardGeometry.quarterTurnsFor(c.seats.you);
     final marks = c.lesson.showRoute || c.lesson.showSafeSquares;
-    return AspectRatio(
-      aspectRatio: 1,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          BoardView(
-            // Tabuleiro novo a cada lição, sem animar a troca.
-            key: ValueKey(c.run),
-            state: c.state,
-            selectableMoves: c.selectableMoves,
-            onPick: c.pick,
-            quarterTurns: turns,
-          ),
-          if (marks)
-            IgnorePointer(
-              child: CustomPaint(
-                painter: _MarksPainter(
-                  you: c.seats.you,
-                  color: context.playerColor(c.seats.you),
-                  quarterTurns: turns,
-                  route: c.lesson.showRoute,
-                  safe: c.lesson.showSafeSquares,
-                ),
-              ),
-            ),
-        ],
-      ),
+    return BoardView(
+      // Tabuleiro novo a cada lição, sem animar a troca.
+      key: ValueKey(c.run),
+      state: c.state,
+      selectableMoves: c.selectableMoves,
+      onPick: c.pick,
+      isometric: isometric,
+      quarterTurns: turns,
+      marks: marks
+          ? _MarksPainter(
+              you: c.seats.you,
+              color: context.playerColor(c.seats.you),
+              quarterTurns: turns,
+              route: c.lesson.showRoute,
+              safe: c.lesson.showSafeSquares,
+            )
+          : null,
     );
   }
 }
@@ -722,7 +719,8 @@ class _Controls extends StatelessWidget {
             active: c.canRoll,
             child: DiceView(
               value: c.dice,
-              color: c.diceColor,
+              // Já na cor da pessoa antes de rolar, para o dado aparecer.
+              color: c.diceColor ?? you,
               rollId: c.rollId,
               onTap: c.canRoll ? c.roll : null,
             ),
@@ -744,10 +742,10 @@ class _Controls extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                // Coluna estreita: o texto encolhe em vez de ser cortado.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label, maxLines: 1),
                 ),
               ),
             ),
@@ -822,6 +820,55 @@ class _Finish extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final wide = isLandscape(context);
+    final mascot = Center(child: GameMascot(size: wide ? 190 : 150));
+    final words = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          context.s.tutorial.ready,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: AppFonts.title,
+            fontSize: 28,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          context.s.tutorial.whoStarts,
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 17, height: 1.35),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          context.s.tutorial.reviewHint,
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 15, color: context.palette.mutedInk),
+        ),
+        SizedBox(height: wide ? 20 : 28),
+        SizedBox(
+          height: 56,
+          child: FilledButton(
+            onPressed: onPlay,
+            child: Text(context.s.tutorial.letsPlay),
+          ),
+        ),
+      ],
+    );
+    if (wide) {
+      return FitPage(
+        minWidth: 640,
+        maxWidth: 760,
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+        child: SideBySide(
+          [mascot, words],
+          flex: const [2, 3],
+          align: CrossAxisAlignment.center,
+        ),
+      );
+    }
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
@@ -829,39 +876,7 @@ class _Finish extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 420),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Center(child: GameMascot(size: 150)),
-              const SizedBox(height: 16),
-              Text(
-                context.s.tutorial.ready,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: AppFonts.title,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                context.s.tutorial.whoStarts,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 17, height: 1.35),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                context.s.tutorial.reviewHint,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 15, color: context.palette.mutedInk),
-              ),
-              const SizedBox(height: 28),
-              SizedBox(
-                height: 56,
-                child: FilledButton(
-                  onPressed: onPlay,
-                  child: Text(context.s.tutorial.letsPlay),
-                ),
-              ),
-            ],
+            children: [mascot, const SizedBox(height: 16), words],
           ),
         ),
       ),

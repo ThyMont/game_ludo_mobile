@@ -97,6 +97,23 @@ class StringsEn extends Strings {
   @override
   String get soundEffects => 'Sound effects';
   @override
+  String get vibration => 'Vibration';
+  @override
+  String get vibrationInfo => 'On your turn, your roll and captures';
+  @override
+  String get feedback => 'Send feedback';
+  @override
+  String get feedbackInfo => 'Ideas or problems, by email';
+  @override
+  String feedbackSubject(String app) => 'Feedback about $app';
+  @override
+  String get feedbackBody => 'Tell us what you think or what went wrong:';
+  @override
+  String get noMailApp =>
+      'We couldn’t find an email app on this device. Write to:';
+  @override
+  String get copyEmail => 'Copy email';
+  @override
   String get languageTitle => 'Language';
   @override
   String get languageAuto => 'Automatic';
@@ -153,6 +170,8 @@ class StringsEn extends Strings {
   List<String> get rules => const [
     'Each player has 4 pieces. The first to bring all of them to the center '
         'wins.',
+    'With 3 or 4 players, the game goes on until 2nd place is decided. Ties '
+        'are broken by pieces in the center, captures and pieces lost.',
     'A piece only leaves its base with a 1 or a 6.',
     'Rolling a 6 gives you another turn. Three 6s in a row lose the turn.',
     'Landing on an opponent sends that piece back to its base and gives you '
@@ -267,6 +286,23 @@ class StringsEn extends Strings {
   };
   @override
   String homeCount(int n) => '$n/4 in the center';
+  @override
+  String tally(int captures, int losses) =>
+      '${captures == 1 ? '1 capture' : '$captures captures'} · $losses lost';
+  @override
+  String get secondPlace => 'You finished in 2nd place.';
+  @override
+  String get keepGoingQuestion => 'Keep playing for 2nd place?';
+  @override
+  String get keepGoing => 'Keep playing';
+  @override
+  String get seeResults => 'See results';
+  @override
+  String get endNowQuestion => 'End the game?';
+  @override
+  String get endNowBody => 'Your current placement will count.';
+  @override
+  String get endNow => 'End game';
 
   @override
   String get progressTitle => 'Your progress';
@@ -354,6 +390,13 @@ class StringsEn extends Strings {
   String get onlyThisGame =>
       'Just for this game. Your favorite stays the same.';
   @override
+  String get firstColorTitle => 'What color is your pawn?';
+  @override
+  String get firstColorInfo =>
+      'You always play with it. Change it anytime: tap your name on the home screen.';
+  @override
+  String get firstColorDone => 'Start';
+  @override
   String get preferred => 'Favorite';
   @override
   String get save => 'Save';
@@ -373,7 +416,7 @@ class StringsEn extends Strings {
   @override
   String get privacySubtitle => 'How V-Ludo handles your data';
   @override
-  String get privacyUpdated => 'Last updated December 23, 2026';
+  String get privacyUpdated => 'Last updated December 26, 2026';
   @override
   List<(String, String)> privacySections({
     required String app,
@@ -422,7 +465,7 @@ class StringsEn extends Strings {
     ),
     (
       'Contact',
-      'Responsible: $author.${email.isEmpty ? '' : ' Email: $email'}',
+      'Responsible: $author.${email.isEmpty ? '' : ' Email: $email. If you send feedback from the app, the message goes out from your own email and already includes the app version and your device’s model and system. You can see and delete all of it before sending.'}',
     ),
   ];
 }

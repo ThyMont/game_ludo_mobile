@@ -19,6 +19,7 @@ import 'style/style_colors.dart';
 import 'style/board_style.dart';
 import 'style/classic_style.dart';
 import 'style/trail.dart';
+import 'haptics.dart';
 
 /// Tempos da animação das peças.
 abstract final class PieceMotion {
@@ -74,7 +75,12 @@ class BoardView extends StatefulWidget {
     this.isometric = false,
     this.quarterTurns = 0,
     this.names = const {},
+    this.marks,
   });
+
+  /// Marcas do tutorial, desenhadas no chão do tabuleiro, embaixo das peças.
+  /// Recebe o quadrado de 15×15 casas, sem o giro.
+  final CustomPainter? marks;
 
   /// Apelido mostrado na borda de cada base.
   final Map<PlayerColor, String> names;
@@ -301,8 +307,9 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
   /// ou da chegada ao centro.
   void _playSounds() {
     final motion = _motion;
-    final sounds = AppScope.maybeOf(context)?.sounds;
-    if (motion == null || sounds == null) return;
+    final scope = AppScope.maybeOf(context);
+    if (motion == null || scope == null) return;
+    final sounds = scope.sounds;
     final move = motion.move;
     final segments = motion.path.length - 1;
     final walk = (_anim.value / motion.walkEnd).clamp(0.0, 1.0);
@@ -321,6 +328,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
     if (walk >= 1 && move.isCapture && !_soundedCapture) {
       _soundedCapture = true;
       sounds.play(SoundEffect.capture);
+      Haptics.play(scope.settings, Haptic.capture);
     }
   }
 
@@ -487,6 +495,10 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
     ),
   );
 
+  Widget _marks(CustomPainter marks) => IgnorePointer(
+    child: RepaintBoundary(child: CustomPaint(painter: marks)),
+  );
+
   /// O tabuleiro isométrico, em blocos, com os peões em pé.
   Widget _blocks(BuildContext context, BoardStyle style, Size size) {
     final palette = context.palette;
@@ -532,6 +544,14 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
             child: _effects(style, palette, pieces),
           ),
         ),
+        if (widget.marks case final marks?)
+          Positioned(
+            left: 0,
+            top: 0,
+            width: side,
+            height: side,
+            child: Transform(transform: iso.plane, child: _marks(marks)),
+          ),
         for (final piece in pieces) _standing(piece, iso, style),
       ],
     );
@@ -631,6 +651,8 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
           ),
         ),
         Positioned.fill(child: _effects(style, palette, pieces)),
+        if (widget.marks case final marks?)
+          Positioned.fill(child: _marks(marks)),
         for (final e in widget.names.entries)
           _nameTag(context, e.key, e.value, cell),
         for (final piece in pieces) _positioned(piece, cell, style),

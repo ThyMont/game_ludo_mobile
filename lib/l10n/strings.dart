@@ -96,6 +96,18 @@ abstract class Strings {
   String get sound;
   String get music;
   String get soundEffects;
+  String get vibration;
+  String get vibrationInfo;
+
+  // Enviar opinião
+  String get feedback;
+  String get feedbackInfo;
+  String feedbackSubject(String app);
+
+  /// Convite para escrever, no começo do e-mail.
+  String get feedbackBody;
+  String get noMailApp;
+  String get copyEmail;
   String get languageTitle;
   String get languageAuto;
   String get about;
@@ -178,6 +190,18 @@ abstract class Strings {
   String place(int n);
   String homeCount(int n);
 
+  /// Capturas e peças perdidas, os critérios de desempate.
+  String tally(int captures, int losses);
+  String get secondPlace;
+
+  /// A máquina ganhou: continuar pelo 2º lugar?
+  String get keepGoingQuestion;
+  String get keepGoing;
+  String get seeResults;
+  String get endNowQuestion;
+  String get endNowBody;
+  String get endNow;
+
   // Progresso
   String get progressTitle;
   String get games;
@@ -219,6 +243,11 @@ abstract class Strings {
   String playsAs(PlayerColor color);
   String get preferredSelected;
   String get onlyThisGame;
+
+  // Primeira abertura: a cor do peão
+  String get firstColorTitle;
+  String get firstColorInfo;
+  String get firstColorDone;
 
   /// Marca da cor preferida, para leitores de tela.
   String get preferred;

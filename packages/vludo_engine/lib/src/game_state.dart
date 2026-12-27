@@ -15,10 +15,19 @@ class GameState {
     this.lastRoll,
     this.consecutiveSixes = 0,
     this.winner,
+    this.runnerUp,
+    Map<PlayerColor, int> captures = const {},
+    Map<PlayerColor, int> losses = const {},
   }) : players = List.unmodifiable(players),
        pieces = Map.unmodifiable({
          for (final entry in pieces.entries)
            entry.key: List<int>.unmodifiable(entry.value),
+       }),
+       captures = Map.unmodifiable({
+         for (final color in players) color: captures[color] ?? 0,
+       }),
+       losses = Map.unmodifiable({
+         for (final color in players) color: losses[color] ?? 0,
        });
 
   /// Partida nova: todas as peças na base, o primeiro jogador rola o dado.
@@ -55,7 +64,16 @@ class GameState {
   /// Quantos 6 seguidos o jogador da vez já tirou neste turno.
   final int consecutiveSixes;
 
+  /// Quem levou todas as peças ao centro primeiro. Com 3 ou 4 jogadores a
+  /// partida continua depois disso, até sair o [runnerUp].
   final PlayerColor? winner;
+
+  /// O 2º lugar, quando definido no jogo.
+  final PlayerColor? runnerUp;
+
+  /// Quantas peças cada cor capturou e quantas perdeu.
+  final Map<PlayerColor, int> captures;
+  final Map<PlayerColor, int> losses;
 
   PlayerColor get currentPlayer => players[currentPlayerIndex];
 
@@ -64,6 +82,11 @@ class GameState {
   bool hasWon(PlayerColor color) =>
       pieces[color]!.every((progress) => progress == finishedProgress);
 
+  /// A mesma partida, encerrada como está (ninguém mais vai disputar o 2º
+  /// lugar).
+  GameState ended() =>
+      copyWith(phase: TurnPhase.finished, lastRoll: () => null);
+
   GameState copyWith({
     Map<PlayerColor, List<int>>? pieces,
     int? currentPlayerIndex,
@@ -71,6 +94,9 @@ class GameState {
     int? Function()? lastRoll,
     int? consecutiveSixes,
     PlayerColor? Function()? winner,
+    PlayerColor? Function()? runnerUp,
+    Map<PlayerColor, int>? captures,
+    Map<PlayerColor, int>? losses,
   }) {
     return GameState(
       players: players,
@@ -80,6 +106,9 @@ class GameState {
       lastRoll: lastRoll != null ? lastRoll() : this.lastRoll,
       consecutiveSixes: consecutiveSixes ?? this.consecutiveSixes,
       winner: winner != null ? winner() : this.winner,
+      runnerUp: runnerUp != null ? runnerUp() : this.runnerUp,
+      captures: captures ?? this.captures,
+      losses: losses ?? this.losses,
     );
   }
 
@@ -91,6 +120,9 @@ class GameState {
     'lastRoll': lastRoll,
     'consecutiveSixes': consecutiveSixes,
     'winner': winner?.name,
+    'runnerUp': runnerUp?.name,
+    'captures': {for (final e in captures.entries) e.key.name: e.value},
+    'losses': {for (final e in losses.entries) e.key.name: e.value},
   };
 
   factory GameState.fromJson(Map<String, Object?> json) {
@@ -99,7 +131,12 @@ class GameState {
         for (final p in value as List) p as int,
       ]),
     );
-    final winner = json['winner'] as String?;
+    PlayerColor? color(String key) => PlayerColor.values.asNameMap()[json[key]];
+    // Partidas salvas e servidores antigos não têm estas contagens.
+    Map<PlayerColor, int> counts(String key) => {
+      for (final e in (json[key] as Map? ?? const {}).entries)
+        PlayerColor.values.byName(e.key as String): e.value as int,
+    };
     return GameState(
       players: [
         for (final p in json['players'] as List)
@@ -110,7 +147,10 @@ class GameState {
       phase: TurnPhase.values.byName(json['phase'] as String),
       lastRoll: json['lastRoll'] as int?,
       consecutiveSixes: json['consecutiveSixes'] as int,
-      winner: winner == null ? null : PlayerColor.values.byName(winner),
+      winner: color('winner'),
+      runnerUp: color('runnerUp'),
+      captures: counts('captures'),
+      losses: counts('losses'),
     );
   }
 }

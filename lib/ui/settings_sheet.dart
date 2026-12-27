@@ -10,8 +10,10 @@ import 'app_settings.dart';
 import 'colors.dart';
 import 'flag.dart';
 import 'customize_screen.dart';
+import 'feedback.dart';
 import 'fit_page.dart';
 import 'fonts.dart';
+import 'haptics.dart';
 import '../tutorial/tutorial_strings.dart';
 import 'tutorial_screen.dart';
 
@@ -63,7 +65,8 @@ class SettingsSheet extends StatelessWidget {
                   leading: const Icon(Icons.palette_outlined),
                   title: Text(s.customize),
                   subtitle: Text(
-                    s.themeNamed(s.styleLabel(settings.boardStyle)),
+                    '${s.themeNamed(s.styleLabel(settings.boardStyle))} · '
+                    '${s.theme.toLowerCase()}',
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () {
@@ -77,26 +80,6 @@ class SettingsSheet extends StatelessWidget {
                   },
                 ),
                 const SizedBox(height: 12),
-                _SectionTitle(s.theme, color: palette.mutedInk),
-                const SizedBox(height: 8),
-                SegmentedButton<ThemeMode>(
-                  segments: [
-                    for (final mode in ThemeMode.values)
-                      ButtonSegment(
-                        value: mode,
-                        icon: Icon(mode.icon),
-                        label: Text(
-                          s.themeLabel(mode),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                  selected: {settings.themeMode},
-                  showSelectedIcon: false,
-                  onSelectionChanged: (s) => settings.themeMode = s.first,
-                ),
-                const SizedBox(height: 20),
                 _SectionTitle(s.textSizeTitle, color: palette.mutedInk),
                 const SizedBox(height: 8),
                 SegmentedButton<TextSize>(
@@ -133,13 +116,9 @@ class SettingsSheet extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => _pickLanguage(context, settings),
                 ),
-              ],
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
                 // No navegador quem gira é a janela.
                 if (!kIsWeb) ...[
+                  const SizedBox(height: 12),
                   _SectionTitle(s.rotationTitle, color: palette.mutedInk),
                   const SizedBox(height: 8),
                   SegmentedButton<ScreenRotation>(
@@ -158,8 +137,12 @@ class SettingsSheet extends StatelessWidget {
                     showSelectedIcon: false,
                     onSelectionChanged: (s) => settings.rotation = s.first,
                   ),
-                  const SizedBox(height: 16),
                 ],
+              ],
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 _SectionTitle(s.sound, color: palette.mutedInk),
                 const SizedBox(height: 4),
                 VolumeControl(
@@ -176,6 +159,18 @@ class SettingsSheet extends StatelessWidget {
                   value: settings.soundVolume,
                   onChanged: (v) => settings.soundVolume = v,
                 ),
+                if (Haptics.supported)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: Icon(Icons.vibration, color: palette.ink),
+                    title: Text(s.vibration),
+                    subtitle: Text(s.vibrationInfo),
+                    value: settings.vibration,
+                    onChanged: (v) {
+                      settings.vibration = v;
+                      Haptics.play(settings, Haptic.yourTurn);
+                    },
+                  ),
                 const SizedBox(height: 12),
                 _SectionTitle(s.about, color: palette.mutedInk),
                 ListTile(
@@ -193,6 +188,14 @@ class SettingsSheet extends StatelessWidget {
                       ),
                     );
                   },
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.mail_outline),
+                  title: Text(s.feedback),
+                  subtitle: Text(s.feedbackInfo),
+                  trailing: const Icon(Icons.open_in_new, size: 20),
+                  onTap: () => sendFeedback(context),
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
