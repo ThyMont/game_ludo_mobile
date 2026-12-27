@@ -6,6 +6,14 @@ import 'package:vludo_engine/vludo_engine.dart';
 
 import 'room.dart';
 
+/// A versão mais antiga do app aceita, lida de `VLUDO_MIN_PROTOCOL` (veja
+/// fly.toml). Nunca passa da versão deste servidor, para um engano na
+/// configuração não deixar todo mundo de fora.
+int minProtocolFrom(Map<String, String> env) {
+  final value = int.tryParse(env['VLUDO_MIN_PROTOCOL']?.trim() ?? '');
+  return (value ?? minOnlineProtocol).clamp(minOnlineProtocol, onlineProtocol);
+}
+
 /// Guarda as salas abertas e a fila da partida rápida, e traduz as
 /// mensagens dos jogadores em ações.
 ///

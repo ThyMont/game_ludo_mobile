@@ -12,7 +12,8 @@ const onlineProtocol = 2;
 /// alguém mais antigo, a partida acaba no 1º, como era antes.
 const secondPlaceProtocol = 2;
 
-/// A versão mais antiga que o servidor aceita; quem está abaixo recebe o
+/// A versão mais antiga que o servidor aceita quando a configuração dele
+/// (`VLUDO_MIN_PROTOCOL`, no fly.toml) não pede uma mais nova; quem está abaixo recebe o
 /// aviso para atualizar o app. O 0 são os apps de antes desta checagem, que
 /// ainda conversam bem com o servidor.
 const minOnlineProtocol = 0;

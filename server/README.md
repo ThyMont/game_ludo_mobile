@@ -138,7 +138,8 @@ colocação do momento, a máquina joga até o fim e não dá para voltar. Se s�
 máquina ainda disputa o 2º lugar, o servidor encerra a partida na hora.
 
 Os apps anteriores ao protocolo 2 não conhecem essa regra. Se houver um deles
-na sala, a partida acaba no 1º lugar, como antes; por isso o mínimo não subiu.
+na sala, por o servidor ainda aceitar versões antigas, a partida acaba no 1º
+lugar, como antes.
 
 ### Apps antigos
 
@@ -147,8 +148,12 @@ faria um app antigo se perder numa partida (regra nova, mensagem que mudou de
 formato), em `packages/vludo_engine/lib/src/online_protocol.dart`:
 
 1. aumente `onlineProtocol`;
-2. ponha o mesmo número em `minOnlineProtocol`;
+2. ponha o mesmo número em `VLUDO_MIN_PROTOCOL`, no `fly.toml` e no
+   `fly.dev.toml`;
 3. publique o app na loja e, com ele disponível, o servidor.
+
+Para adiar ou desligar a exigência, mude só essa variável (0 aceita todos) e
+publique o servidor de novo.
 
 Quem estiver com um app abaixo do mínimo recebe `update_required` e vê o aviso
 para atualizar; o jogo local continua funcionando. Mudanças só visuais não
