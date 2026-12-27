@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>V-Ludo: ludo grátis para Android</title>
+<meta name="description" content="Ludo grátis para Android: contra a máquina ou online com os amigos.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="https://vludo.com.br/">
+<link rel="icon" href="/app/favicon.png">
+<meta property="og:title" content="V-Ludo">
+<meta property="og:description" content="Ludo grátis para Android: contra a máquina ou online com os amigos.">
+<meta property="og:image" content="https://vludo.com.br/img/compartilhar.jpg">
+<meta property="og:url" content="https://vludo.com.br/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#93d2f5">
+<link rel="preload" href="fonts/Fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<script>document.documentElement.className = 'js' + (matchMedia('(prefers-reduced-motion: reduce)').matches ? ' calmo' : '')</script>
+</head>
+<body>
+
+<!-- Peão usado em toda a página -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="luz" cx=".34" cy=".26" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".3" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient>
+    <linearGradient id="lado" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>
+    <symbol id="peao" viewBox="0 0 60 92">
+      <ellipse cx="30" cy="84" rx="27" ry="7" fill="#1a2130" opacity=".2"/>
+      <g fill="currentColor"><path id="pc" d="M22 35 C22 52 17 62 9 69 Q3 74 4 79 Q8 86 30 86 Q52 86 56 79 Q57 74 51 69 C43 62 38 52 38 35Z"/><ellipse cx="30" cy="36" rx="12" ry="4.5"/><circle cx="30" cy="19" r="16.5"/></g>
+      <path d="M22 35 C22 52 17 62 9 69 Q3 74 4 79 Q8 86 30 86 Q52 86 56 79 Q57 74 51 69 C43 62 38 52 38 35Z" fill="url(#lado)"/>
+      <ellipse cx="30" cy="36" rx="12" ry="4.5" fill="#000" opacity=".12"/><circle cx="30" cy="19" r="16.5" fill="url(#luz)"/>
+    </symbol>
+    <symbol id="estrela" viewBox="0 0 24 24"><path d="M12 2.6l2.8 6 6.5.8-4.8 4.5 1.3 6.5L12 17.2l-5.8 3.2 1.3-6.5L2.7 9.4l6.5-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="patinha" viewBox="0 0 24 24"><g fill="currentColor"><ellipse cx="12" cy="16" rx="5.4" ry="4.6"/><circle cx="5" cy="11" r="2.3"/><circle cx="19" cy="11" r="2.3"/><circle cx="9" cy="6.5" r="2.4"/><circle cx="15" cy="6.5" r="2.4"/></g></symbol>
+    <symbol id="chama" viewBox="0 0 24 24"><path d="M12 2c1 5 6 7 6 13a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-10z" fill="currentColor"/></symbol>
+    <symbol id="onda" viewBox="0 0 24 24"><path d="M2 8q3-4 6 0t6 0 8 0M2 15q3-4 6 0t6 0 8 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="monte" viewBox="0 0 24 24"><path d="M2 20L9 6l5 8 2-3 6 9z" fill="currentColor"/></symbol>
+    <symbol id="pe" viewBox="0 0 24 24"><path d="M12 3c4 0 5 4 4 8l-1 5H9l-1-5c-1-4 0-8 4-8zM9 18h6c0 4-6 4-6 0z" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<a class="pular" href="#temas">Pular a abertura</a>
+
+<header class="topo" id="topo">
+  <a href="#inicio" aria-label="V-Ludo, início"><img src="img/nome.webp" alt="V-Ludo" width="640" height="224"></a>
+  <a class="botao mini" href="#teste" data-ima>Quero testar</a>
+</header>
+
+<div class="barra-topo" id="barraTopo" aria-hidden="true"></div>
+<nav class="trilho" id="trilho" aria-label="Partes da página">
+  <svg class="mini-peao" id="miniPeao" aria-hidden="true"><use href="#peao"/></svg>
+  <a href="#inicio"><span>Início</span></a><a href="#modos"><span>Jeitos de jogar</span></a><a href="#temas"><span>Temas</span></a><a href="#regras"><span>Regras</span></a><a href="#progresso"><span>Progresso</span></a><a href="#teste"><span>Teste</span></a><a href="#perguntas"><span>Perguntas</span></a>
+</nav>
+
+<main>
+
+<!-- 1. Abertura: o tabuleiro vira o celular -->
+<section class="hero" id="inicio" data-pin>
+  <div class="palco">
+    <div class="sol" aria-hidden="true"></div>
+    <div class="nuvens" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="cena3d" id="cenaHero"><img class="reserva" src="img/tabuleiro-classic.webp" alt="" width="1528" height="988"><canvas id="cena" aria-hidden="true"></canvas></div>
+    <div class="abertura" id="abertura">
+      <h1 aria-label="O ludo de sempre, agora com todo mundo"><span class="ln">O ludo de sempre,</span> <span class="ln">agora com <em>todo mundo</em></span></h1>
+      <p class="sobe">Grátis para Android. Jogue contra a máquina ou chame até três amigos para uma sala online.</p>
+      <div class="acoes sobe">
+        <a class="botao" href="#teste" data-ima>Quero testar o jogo</a>
+        <button class="botao claro" id="rolar" type="button" data-ima><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="8.5" cy="8.5" r="1.7"/><circle cx="15.5" cy="15.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/></svg><span id="rolarTxt">Rolar o dado</span></button>
+      </div>
+      <p class="saiu" id="saiu" role="status"></p>
+    </div>
+    <p class="legenda" data-de=".17" data-ate=".47">Você conhece esse tabuleiro.</p>
+    <div class="final">
+      <h2>A mesa inteira cabe <em>no celular</em></h2>
+    </div>
+    <div class="fone deitado" id="foneHero">
+      <img id="telaHero" src="img/tela-deitada.webp" alt="Partida de V-Ludo com o celular deitado, no tema Clássico" width="1963" height="907">
+      <span class="ficha f1"><svg aria-hidden="true" style="color:#d64545"><use href="#peao"/></svg>Sua vez</span>
+      <span class="ficha f2"><b>6</b>Jogue de novo</span>
+      <span class="ficha f3"><svg aria-hidden="true" style="color:#2f6fd6"><use href="#peao"/></svg>Capturou!</span>
+    </div>
+    <div class="role" aria-hidden="true"><i></i></div>
+  </div>
+</section>
+
+<!-- Fitas que correm com a rolagem -->
+<div class="fitas" aria-hidden="true">
+  <div class="fita a"><div data-fita="1"></div></div>
+  <div class="fita b"><div data-fita="-1"></div></div>
+</div>
+
+<!-- 2. Jeitos de jogar: um celular que gira -->
+<section class="modos" id="modos" data-pin>
+  <div class="palco">
+    <div class="gigante" aria-hidden="true"><span>sozinho</span><span>juntos</span><span>agora</span></div>
+    <div class="orbita" aria-hidden="true" id="orbita"></div>
+    <div class="fone3d" id="fone3d">
+      <div class="fone em-pe frente"><img src="img/tela-local.webp" alt="Partida contra três máquinas" width="810" height="1440"><img src="img/tela-online.webp" alt="Tela Online, com Partida rápida e Sala com amigos" width="810" height="1440"><img src="img/tela-neon.webp" alt="Partida no tema Neon" width="810" height="1440"></div>
+      <div class="fone em-pe verso" aria-hidden="true"><img src="img/mascote.webp" alt=""></div>
+    </div>
+    <div class="textos">
+      <article><h2>Contra a máquina</h2><p>De uma a três adversárias, na hora que quiser e sem internet. Parou no meio? A partida fica salva.</p></article>
+      <article><h2>Sala com amigos</h2><p>Crie uma sala para 2, 3 ou 4 e passe o código. Se alguém cair, a máquina joga no lugar até a pessoa voltar.</p></article>
+      <article><h2>Partida rápida</h2><p>Uma mesa online de quatro com um toque, sem combinar com ninguém.</p></article>
+    </div>
+    <div class="passos" aria-hidden="true"><i></i><i></i><i></i></div>
+  </div>
+</section>
+
+<!-- 3. Temas: cartões que se empilham -->
+<section class="temas" id="temas">
+  <div class="cabeca">
+    <h2 data-palavras>Seis tabuleiros, cada um com <em>seu mundo</em></h2>
+    <p class="rv">Peças, fundo, música, sons e o rastro que cada peça deixa. Tudo muda com o tema.</p>
+  </div>
+  <div class="pilha-pin" id="pilhaPin" data-pin><div class="palco"><div class="pilha" id="pilha"></div></div></div>
+</section>
+
+<!-- 4. Regras: o peão anda pela trilha -->
+<section class="regras" id="regras" data-pin>
+  <div class="palco">
+    <div class="titulo"><h2>Aprenda <em>andando</em></h2><p>Quatro regras até o centro. O tutorial do jogo ensina o resto.</p></div>
+    <div class="mundo" id="mundo"></div>
+    <svg class="corredor" id="corredor" aria-hidden="true"><use href="#peao"/></svg>
+  </div>
+</section>
+
+<!-- 5. Progresso -->
+<section class="progresso" id="progresso">
+  <div class="cabeca"><h2 data-palavras>Cada partida <em>conta</em></h2></div>
+  <div class="mesa3">
+    <article class="cartao xp rv" data-tilt>
+      <div class="arte"><div class="nivel"><span id="nivel">Iniciante</span><span class="stars"><svg><use href="#estrela"/></svg><svg><use href="#estrela"/></svg><svg><use href="#estrela"/></svg></span></div><div class="barra"><i></i></div><p><b data-conta="2650">0</b> XP</p></div>
+      <h3>Suba até Lenda</h3><p>Vitórias, capturas e peças no centro dão XP. São cinco níveis, de Iniciante a Lenda.</p>
+    </article>
+    <article class="cartao fala rv" data-tilt>
+      <div class="arte"><div class="roleta"><div><span>Rolar dado</span><span>Roll</span><span>Tirar dado</span><span>Lancer le dé</span><span>Rolar dado</span></div></div></div>
+      <h3>Fala quatro línguas</h3><p>Português, inglês, espanhol e francês. O jogo segue o idioma do celular.</p>
+    </article>
+    <article class="cartao cor rv" data-tilt>
+      <div class="arte"><div class="escolha"><button type="button" aria-label="Vermelho" style="color:#d64545"><svg><use href="#peao"/></svg></button><button type="button" aria-label="Verde" style="color:#2e9e5b"><svg><use href="#peao"/></svg></button><button type="button" aria-label="Amarelo" style="color:#e8b931"><svg><use href="#peao"/></svg></button><button type="button" aria-label="Azul" style="color:#2f6fd6"><svg><use href="#peao"/></svg></button></div></div>
+      <h3>Sempre na sua cor</h3><p>Escolha a cor preferida. O tabuleiro gira para a sua base ficar na sua frente.</p>
+    </article>
+  </div>
+</section>
+
+<!-- 6. Teste: o dado cai no 6 -->
+<section class="teste" id="teste" data-pin>
+  <div class="palco">
+    <div class="raios" aria-hidden="true"></div>
+    <div class="cena3d" id="cenaTeste"></div>
+    <div class="convite">
+      <h2>Tirou 6. Pode sair da base.</h2>
+      <p>O V-Ludo está em teste fechado na Play Store. Entre em dois passos, com a conta Google que você usa no celular.</p>
+      <ol>
+        <li><span>Participe do grupo de testadores no Google.</span><a class="botao claro" data-ima href="https://groups.google.com/g/testadores-v-ludo">Entrar no grupo</a></li>
+        <li><span>Aceite o convite e instale pela Play Store.</span><a class="botao escuro" data-ima href="https://play.google.com/apps/testing/com.thymont.ludo">Aceitar o convite</a></li>
+      </ol>
+      <p class="brinde">Quem testa fica com os temas Neon, Cães e Elementos, mesmo depois do lançamento.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7. Perguntas -->
+<section class="perguntas" id="perguntas">
+  <h2 data-palavras>Perguntas <em>frequentes</em></h2>
+  <div class="lista">
+    <div class="rv"><button type="button" aria-expanded="true" aria-controls="r1" id="q1">É grátis?<i></i></button><div class="resp" id="r1" role="region" aria-labelledby="q1"><p>É. O jogo é gratuito, e a versão de teste não tem anúncios nem compras.</p></div></div>
+    <div class="rv"><button type="button" aria-expanded="false" aria-controls="r2" id="q2">Preciso criar conta para jogar?<i></i></button><div class="resp" id="r2" role="region" aria-labelledby="q2"><p>Não. Você escolhe um apelido e uma cor e já pode jogar, inclusive online. Prefira um apelido que não seja seu nome real.</p></div></div>
+    <div class="rv"><button type="button" aria-expanded="false" aria-controls="r3" id="q3">Funciona sem internet?<i></i></button><div class="resp" id="r3" role="region" aria-labelledby="q3"><p>Sim, contra a máquina. A internet só é necessária para jogar com outras pessoas.</p></div></div>
+    <div class="rv"><button type="button" aria-expanded="false" aria-controls="r4" id="q4">Tem para iPhone?<i></i></button><div class="resp" id="r4" role="region" aria-labelledby="q4"><p>Ainda não. O V-Ludo chega primeiro ao Android.</p></div></div>
+  </div>
+</section>
+</main>
+
+<!-- 8. Fim -->
+<footer class="fim" id="fim">
+  <div class="chuva" id="chuva" aria-hidden="true"></div>
+  <img class="masc" src="img/mascote.webp" alt="Mascote do V-Ludo, um peão vermelho piscando com um dado na mão" width="800" height="800" data-ima>
+  <p class="chama">Leve o tabuleiro no bolso.</p>
+  <div class="acoes">
+    <a class="botao" href="#teste" data-ima>Quero testar o jogo</a>
+    <a class="botao claro insta" href="https://www.instagram.com/thymont.app/" data-ima aria-label="Instagram, @thymont.app"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17" cy="7" r=".6"/></svg>@thymont.app</a>
+  </div>
+  <div class="letreiro" aria-hidden="true"><span>V</span><span>-</span><span>L</span><span>u</span><span>d</span><span>o</span></div>
+  <div class="rodape">
+    <a href="https://thymont.github.io/privacidade/v-ludo/">Política de privacidade</a>
+    <a href="mailto:contato.thymont@gmail.com">contato.thymont@gmail.com</a>
+    <span>Desenvolvido por Thyago Monteiro, 2026</span>
+  </div>
+</footer>
+
+<button class="som" id="som" type="button" aria-pressed="false" aria-label="Sons da página"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16 8.5q3 3.5 0 7M18.5 6q5 6 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+
+<script src="js/three-vludo.min.js"></script>
+<script src="js/cena.js"></script>
+<script src="js/pagina.js"></script>
+</body>
+</html>

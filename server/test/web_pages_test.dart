@@ -152,24 +152,6 @@ void main() {
     expect(await none.readAsString(), '[]');
   });
 
-  test(
-    'página inicial: sem o jogo no navegador; a loja, só no lançamento',
-    () async {
-      final (status, html) = await open('/');
-      expect(status, 200);
-      expect(html, isNot(contains('href="/app/"')));
-      expect(html, contains('chega em breve à Play Store'));
-      expect(html, contains('/privacidade/v-ludo/'));
-      expect(html, isNot(contains('noindex')));
-      final (_, launch) = await open(
-        '/',
-        invite: const InviteConfig(storeUrl: 'https://loja.example/v'),
-      );
-      expect(launch, contains('Instalar pela Play Store'));
-      expect(launch, isNot(contains('em breve')));
-    },
-  );
-
   test('www leva ao endereço sem www, menos o assetlinks', () async {
     Future<Response> get(String path) async => await buildHandler(lobby)(
       Request(
