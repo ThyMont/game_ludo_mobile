@@ -34,7 +34,7 @@ class _SocketPeer implements Peer {
 /// * `/sala/CODIGO`: página do convite, para quem não tem o app;
 /// * `/.well-known/assetlinks.json`: autoriza o app Android a abrir esses
 ///   links direto;
-/// * `/`: página inicial do endereço;
+/// * `/`: página inicial do endereço, da pasta [landingDir];
 /// * `/teste`: página simples para testar salas pelo navegador;
 /// * `/app/`: o app (build web), se [appDir] existir, para testar pelo
 ///   celular no mesmo Wi-Fi.
@@ -42,10 +42,14 @@ Handler buildHandler(
   Lobby lobby, {
   String? testPage,
   String? appDir,
+  String? landingDir,
   InviteConfig invite = const InviteConfig(),
 }) {
   final app = appDir != null && Directory(appDir).existsSync()
       ? createStaticHandler(appDir, defaultDocument: 'index.html')
+      : null;
+  final landing = landingDir != null && Directory(landingDir).existsSync()
+      ? createStaticHandler(landingDir, defaultDocument: 'index.html')
       : null;
   final ws = webSocketHandler((WebSocketChannel channel, String? _) {
     final session = lobby.connect(_SocketPeer(channel));
@@ -60,7 +64,7 @@ Handler buildHandler(
     );
   }, pingInterval: const Duration(seconds: 20));
 
-  return (Request request) {
+  return (Request request) async {
     final path = request.url.path;
     // O Android não aceita redirecionamento no assetlinks.json.
     if (path != '.well-known/assetlinks.json') {
@@ -81,8 +85,6 @@ Handler buildHandler(
         return ws(request);
       case 'health':
         return Response.ok('ok');
-      case '':
-        return homePage(request, invite);
       case 'teste':
         if (testPage != null) {
           return Response.ok(
@@ -91,7 +93,11 @@ Handler buildHandler(
           );
         }
     }
-    return Response.notFound('Não encontrado');
+    if (landing == null) return Response.notFound('Não encontrado');
+    final response = await landing(request);
+    // O navegador confere a versão a cada visita, para não misturar arquivos
+    // de publicações diferentes.
+    return response.change(headers: {'cache-control': 'no-cache'});
   };
 }
 
@@ -100,6 +106,12 @@ Handler buildHandler(
 String appWebDir() =>
     Platform.environment['VLUDO_WEB'] ??
     File.fromUri(Platform.script.resolve('../../build/web')).path;
+
+/// Pasta da página inicial (`landing` na raiz do projeto), ou a da variável
+/// VLUDO_LANDING.
+String landingPageDir() =>
+    Platform.environment['VLUDO_LANDING'] ??
+    File.fromUri(Platform.script.resolve('../../landing')).path;
 
 /// Lê a página de teste que fica em `web/index.html`, se existir.
 String? loadTestPage() {

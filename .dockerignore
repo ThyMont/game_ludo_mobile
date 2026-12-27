@@ -3,6 +3,8 @@
 *
 !packages/vludo_engine/
 !server/
+!landing/
+landing/README.md
 **/.dart_tool/
 **/build/
 !build/web/

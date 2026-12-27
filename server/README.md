@@ -107,7 +107,7 @@ dart test
   `fly.dev.toml`). Na loja vale o SHA-256 da chave de assinatura do app, que
   está no Play Console, e não o da chave de envio. Confira no celular com
   `adb shell pm get-app-links com.thymont.ludo`.
-- `GET /`: página inicial do endereço.
+- `GET /`: página inicial do endereço, da pasta `landing` na raiz do projeto.
 - `GET /teste`: página simples de teste (`web/index.html`).
 
 Mensagens que o app envia:

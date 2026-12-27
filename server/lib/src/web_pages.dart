@@ -122,39 +122,12 @@ ${android && store != null ? '<a class="b" href="${const HtmlEscape().convert(st
   );
 }
 
-/// Página inicial do endereço: o que é o jogo e onde baixar. A versão do
-/// navegador fica só para quem tem o link ou um convite.
-Response homePage(Request request, InviteConfig config) {
-  final t = _Texts.of(request.headers['accept-language']);
-  final store = config.storeUrl;
-  return _page(
-    lang: t.lang,
-    title: 'V-Ludo',
-    description: t.about,
-    origin: _origin(request),
-    index: true,
-    body:
-        '''
-<img src="/app/icons/Icon-512.png" alt="">
-<h1>V-Ludo</h1>
-<p>${t.about}</p>
-${store == null ? '' : '<a class="b m" href="${const HtmlEscape().convert(store)}">${t.install}</a>'}
-${store == null ? '<p>${t.soon}</p>' : ''}
-<small><a href="$_privacyUrl">${t.privacy}</a> · <a href="mailto:$_contact">$_contact</a></small>
-''',
-  );
-}
-
-const _privacyUrl = 'https://thymont.github.io/privacidade/v-ludo/';
-const _contact = 'contato.thymont@gmail.com';
-
 Response _page({
   required String lang,
   required String title,
   required String description,
   required String origin,
   required String body,
-  bool index = false,
 }) => Response.ok(
   '''
 <!DOCTYPE html>
@@ -162,7 +135,7 @@ Response _page({
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-${index ? '' : '<meta name="robots" content="noindex">'}
+<meta name="robots" content="noindex">
 <title>$title</title>
 <meta property="og:title" content="$title">
 <meta property="og:description" content="$description">
@@ -212,9 +185,6 @@ enum _Texts {
     lang: 'pt-BR',
     title: 'Convite para jogar V-Ludo',
     subtitle: 'Seus amigos esperam por você nesta sala.',
-    about: 'O ludo de sempre, contra a máquina ou online com os amigos.',
-    soon: 'O app para Android está em teste e chega em breve à Play Store.',
-    privacy: 'Política de privacidade',
     openApp: 'Abrir no V-Ludo',
     playWeb: 'Jogar no navegador',
     install: 'Instalar pela Play Store',
@@ -228,9 +198,6 @@ enum _Texts {
     lang: 'en',
     title: 'You’re invited to play V-Ludo',
     subtitle: 'Your friends are waiting in this room.',
-    about: 'The classic ludo, against the computer or online with friends.',
-    soon: 'The Android app is in testing and coming soon to the Play Store.',
-    privacy: 'Privacy policy',
     openApp: 'Open in V-Ludo',
     playWeb: 'Play in the browser',
     install: 'Install from the Play Store',
@@ -244,9 +211,6 @@ enum _Texts {
     lang: 'es',
     title: 'Invitación para jugar a V-Ludo',
     subtitle: 'Tus amigos te esperan en esta sala.',
-    about: 'El ludo de siempre, contra la máquina o en línea con amigos.',
-    soon: 'La app para Android está en pruebas y llegará pronto a Play Store.',
-    privacy: 'Política de privacidad',
     openApp: 'Abrir en V-Ludo',
     playWeb: 'Jugar en el navegador',
     install: 'Instalar desde Play Store',
@@ -260,9 +224,6 @@ enum _Texts {
     lang: 'fr',
     title: 'Invitation à jouer à V-Ludo',
     subtitle: 'Tes amis t’attendent dans cette salle.',
-    about: 'Le ludo de toujours, contre l’ordinateur ou en ligne entre amis.',
-    soon: 'L’application Android est en test et arrive bientôt sur le Play Store.',
-    privacy: 'Politique de confidentialité',
     openApp: 'Ouvrir dans V-Ludo',
     playWeb: 'Jouer dans le navigateur',
     install: 'Installer depuis le Play Store',
@@ -278,9 +239,6 @@ enum _Texts {
     required this.lang,
     required this.title,
     required this.subtitle,
-    required this.about,
-    required this.soon,
-    required this.privacy,
     required this.openApp,
     required this.playWeb,
     required this.install,
@@ -291,7 +249,6 @@ enum _Texts {
     required this.gone,
   });
 
-  final String about, soon, privacy;
   final String lang, title, subtitle, openApp, playWeb, install, noApp;
   final String manual, full, playing, gone;
 
