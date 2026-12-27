@@ -48,6 +48,17 @@ void main() {
     expect(back.lastRollBy, PlayerColor.red);
   });
 
+  test('partida salva por um app antigo mantém as capturas', () {
+    final json = midMove().toJson();
+    (json['state']! as Map)
+      ..remove('captures')
+      ..remove('losses');
+    json['captures'] = {'red': 2};
+    final back = SavedGame.fromJson(json);
+    expect(back.state.captures[PlayerColor.red], 2);
+    expect(back.state.losses[PlayerColor.red], 0);
+  });
+
   test('salvar, carregar e apagar', () async {
     final saves = GameSaves(MemoryStore());
     expect(saves.load(), isNull);

@@ -5,8 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/strings.dart';
 
 import '../engine.dart';
+import '../online/online_strings.dart';
 import '../players.dart';
 import 'colors.dart';
+import 'crown.dart';
 import 'fit_page.dart';
 import '../progress/progress.dart';
 import 'profile_widgets.dart' show playerLabel;
@@ -29,7 +31,15 @@ class EndOverlay extends StatefulWidget {
     required this.onPlayAgain,
     required this.onMenu,
     this.outcome,
+    this.rematch = false,
+    this.waitingRematch = const [],
   });
+
+  /// Jogar de novo é com os mesmos amigos (sala online).
+  final bool rematch;
+
+  /// Quem já está esperando a revanche.
+  final List<String> waitingRematch;
 
   /// Pontos ganhos e nível (null quando a partida não conta pontos).
   final MatchOutcome? outcome;
@@ -107,7 +117,11 @@ class _EndOverlayState extends State<EndOverlay>
         ),
         const SizedBox(height: 6),
         Text(
-          won ? context.s.allPiecesHome : context.s.notThisTime,
+          won
+              ? context.s.allPiecesHome
+              : widget.state.runnerUp == you.color
+              ? context.s.secondPlace
+              : context.s.notThisTime,
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 15, color: look.muted),
         ),
@@ -129,6 +143,14 @@ class _EndOverlayState extends State<EndOverlay>
       children: [
         _Standings(players: widget.players, state: widget.state, look: look),
         const SizedBox(height: 20),
+        if (widget.waitingRematch.isNotEmpty) ...[
+          Text(
+            context.s.online.waitingRematch(widget.waitingRematch),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontWeight: FontWeight.w700, color: look.ink),
+          ),
+          const SizedBox(height: 10),
+        ],
         SizedBox(
           height: 52,
           child: FilledButton(
@@ -139,7 +161,9 @@ class _EndOverlayState extends State<EndOverlay>
                 you?.color ?? widget.winner.color,
               ),
             ),
-            child: Text(won ? context.s.playAgain : context.s.rematch),
+            child: Text(
+              won && !widget.rematch ? context.s.playAgain : context.s.rematch,
+            ),
           ),
         ),
         const SizedBox(height: 10),
@@ -216,8 +240,8 @@ class _EndOverlayState extends State<EndOverlay>
   }
 }
 
-/// Classificação: quem tem mais peças no centro (e, no empate, quem andou
-/// mais) fica na frente.
+/// Classificação, com os números que desempatam. Empatados dividem a mesma
+/// colocação, e o 1º leva a coroa.
 class _Standings extends StatelessWidget {
   const _Standings({
     required this.players,
@@ -247,35 +271,58 @@ class _Standings extends StatelessWidget {
                 SizedBox(
                   width: 40,
                   child: Text(
-                    context.s.place(i + 1),
+                    context.s.place(placementOf(state, ranked[i].color)),
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       color: look.muted,
                     ),
                   ),
                 ),
-                Container(
-                  width: 14,
-                  height: 14,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: context.playerColor(ranked[i].color),
+                Crowned(
+                  show: ranked[i].color == state.winner,
+                  child: Container(
+                    width: 18,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: context.playerColor(ranked[i].color),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
-                    playerLabel(context, ranked[i]),
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: i == 0 ? FontWeight.w700 : FontWeight.w500,
-                      color: look.ink,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              playerLabel(context, ranked[i]),
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: i == 0
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: look.ink,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            context.s.homeCount(home(ranked[i])),
+                            style: TextStyle(fontSize: 13, color: look.muted),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        context.s.tally(
+                          state.captures[ranked[i].color]!,
+                          state.losses[ranked[i].color]!,
+                        ),
+                        style: TextStyle(fontSize: 11.5, color: look.muted),
+                      ),
+                    ],
                   ),
-                ),
-                Text(
-                  context.s.homeCount(home(ranked[i])),
-                  style: TextStyle(fontSize: 13, color: look.muted),
                 ),
               ],
             ),

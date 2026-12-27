@@ -13,18 +13,22 @@ import '../game/saved_game.dart';
 import '../game/start_roll.dart';
 import '../online/online_match.dart';
 import '../online/online_strings.dart';
+import '../online/pending_result.dart';
 import 'app_scope.dart';
 import 'board_geometry.dart';
 import 'board_view.dart';
 import 'colors.dart';
+import 'crown.dart';
 import 'dice_view.dart';
 import 'end_screen.dart';
+import 'haptics.dart';
 import 'keep_awake.dart';
 import 'local_setup_sheet.dart' show seatIcon;
 import 'settings_sheet.dart';
 import 'style/style_backdrop.dart';
 import 'style/style_colors.dart';
 import 'fonts.dart';
+import 'winner_notice.dart';
 import 'profile_widgets.dart' show ProfileAvatar, playerLabel;
 
 /// Monta o controlador de uma partida local a partir da configuração.
@@ -35,12 +39,14 @@ GameController createLocalGame(
   Duration Function(Move move)? moveAnimation,
   Duration rollAnimation = Duration.zero,
   PlayerColor? starter,
+  Future<bool> Function()? askContinue,
 }) {
   final colors = setup.activeColors;
   return GameController(
     dice: dice,
     moveAnimation: moveAnimation,
     rollAnimation: rollAnimation,
+    askContinue: askContinue,
     players: setup.buildPlayers(botThinkTime: botThinkTime),
     initialState: starter == null
         ? null
@@ -56,17 +62,18 @@ GameController resumeLocalGame(
   Duration botThinkTime = const Duration(milliseconds: 600),
   Duration Function(Move move)? moveAnimation,
   Duration rollAnimation = Duration.zero,
+  Future<bool> Function()? askContinue,
 }) {
   return GameController(
     dice: dice,
     moveAnimation: moveAnimation,
     rollAnimation: rollAnimation,
+    askContinue: askContinue,
     players: saved.setup.buildPlayers(botThinkTime: botThinkTime),
     initialState: saved.state,
     history: saved.history,
     lastRoll: saved.lastRoll,
     lastRollBy: saved.lastRollBy,
-    captures: saved.captures,
   );
 }
 
@@ -130,8 +137,12 @@ class _GameScreenState extends State<GameScreen> {
     final you = _you;
     if (progress == null || you == null) return;
     final state = _controller.state;
-    if (!resigned && !state.isFinished) return;
+    // Quem ganhou online já tem o resultado, mesmo assistindo ao resto.
+    if (!resigned && !state.isFinished && state.winner != you) return;
     _recorded = true;
+    if (widget.online case final online?) {
+      PendingResult.clear(online.client.store);
+    }
     if (resigned && (widget.online?.quick ?? false)) {
       // Partida rápida abandonada: derrota sem pontos.
       _outcome = progress.record(
@@ -145,19 +156,104 @@ class _GameScreenState extends State<GameScreen> {
       );
       return;
     }
-    _outcome = progress.record(
-      MatchResult.of(
-        state,
-        you,
-        captures: _controller.captures[you] ?? 0,
-        resigned: resigned,
-      ),
-    );
+    _outcome = progress.record(MatchResult.of(state, you, resigned: resigned));
+  }
+
+  /// Rolagem e vez que o celular já fez sentir.
+  int _feltRoll = 0;
+  GameState? _feltState;
+  PlayerColor? _feltTurn;
+
+  /// Vibra quando o dado de quem joga aqui para e quando chega a vez dela.
+  /// (A captura vibra no tabuleiro, quando a peça pousa.)
+  void _feel() {
+    final settings = AppScope.peek(context)?.settings;
+    final state = _controller.state;
+    // O estado só muda depois que o dado terminou de girar.
+    if (_controller.rollCount != _feltRoll && !identical(state, _feltState)) {
+      _feltRoll = _controller.rollCount;
+      if (_controller.lastRollBy == _you) {
+        Haptics.play(settings, Haptic.diceStopped);
+      }
+    }
+    _feltState = state;
+    if (state.currentPlayer != _you) {
+      _feltTurn = state.currentPlayer;
+    } else if (_controller.canRoll && _feltTurn != _you) {
+      _feltTurn = _you;
+      Haptics.play(settings, Haptic.yourTurn);
+    }
   }
 
   void _onChange() {
     _autosave();
-    if (_controller.state.isFinished) _recordMatch();
+    _feel();
+    if (_opened) _checkResult();
+  }
+
+  void _checkResult() {
+    final state = _controller.state;
+    if (state.isFinished || state.winner == _you) {
+      _recordMatch();
+    } else if (widget.online?.client case final client?
+        when state.winner != null && !_recorded) {
+      // Se o app fechar agora, a colocação deste momento não se perde.
+      final room = client.room?.code;
+      if (room != null) {
+        PendingResult.save(client.store, room, MatchResult.of(state, _you!));
+      }
+    }
+    _announceWinner();
+  }
+
+  /// O aviso de quem ganhou, enquanto os outros disputam o 2º lugar.
+  bool _winnerAnnounced = false;
+
+  /// A tela já apareceu. Uma partida retomada pode andar antes disso, quando
+  /// ainda não dá para contar o resultado nem avisar nada.
+  bool _opened = false;
+  bool _showWinner = false;
+  Timer? _winnerTimer;
+
+  /// Partida local esperando a pessoa dizer se quer continuar.
+  Completer<bool>? _continue;
+
+  /// Partida online: avisa quem ganhou, depois que a peça chega ao centro.
+  /// A partida não para; quem não responde continua nela.
+  void _announceWinner() {
+    final online = widget.online;
+    if (online == null || online.over || _winnerAnnounced) return;
+    if (!_controller.playingForSecond || !_controller.settled) return;
+    _winnerAnnounced = true;
+    setState(() => _showWinner = true);
+    if (_controller.state.winner != _you) {
+      _winnerTimer = Timer(const Duration(seconds: 10), _hideWinner);
+    }
+  }
+
+  void _hideWinner() {
+    _winnerTimer?.cancel();
+    if (mounted) setState(() => _showWinner = false);
+  }
+
+  Future<bool> _askContinue() {
+    final answer = _continue = Completer<bool>();
+    setState(() {});
+    return answer.future;
+  }
+
+  void _answerContinue(bool go) {
+    final answer = _continue;
+    setState(() => _continue = null);
+    answer?.complete(go);
+  }
+
+  /// Sai da partida online depois do 1º lugar: vale a colocação de agora, e
+  /// o placar aparece.
+  void _leaveAfterWinner() {
+    _hideWinner();
+    _controller.finish();
+    widget.online!.leaveForGood();
   }
 
   GameController _create({bool resume = false}) {
@@ -174,6 +270,7 @@ class _GameScreenState extends State<GameScreen> {
     if (resume && saved != null) {
       return resumeLocalGame(
         saved,
+        askContinue: _askContinue,
         moveAnimation: PieceMotion.of,
         rollAnimation: DiceView.rollDuration,
       );
@@ -181,15 +278,23 @@ class _GameScreenState extends State<GameScreen> {
     final roll = _startRoll = StartRoll.roll(_setup.activeColors);
     return createLocalGame(
       _setup,
+      askContinue: _askContinue,
       moveAnimation: PieceMotion.of,
       rollAnimation: DiceView.rollDuration,
       starter: roll.winner,
     );
   }
 
-  void _attach(GameController controller) {
-    _recorded = false;
-    _outcome = null;
+  /// [same]: a mesma partida, montada de novo. O resultado dela já pode ter
+  /// sido contado.
+  void _attach(GameController controller, {bool same = false}) {
+    if (!same) {
+      // Voltou a uma partida online que já tinha ganhado: já foi contada.
+      _recorded = widget.online != null && controller.state.winner == _you;
+      _outcome = null;
+    }
+    _feltRoll = controller.rollCount;
+    _feltState = controller.state;
     _controller = controller..addListener(_onChange);
     _autosave();
     // Partida nova começa depois da disputa de quem começa.
@@ -214,28 +319,37 @@ class _GameScreenState extends State<GameScreen> {
       online.onResync = _resync;
       online.client.addListener(_onClient);
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _opened = true;
+      _checkResult();
+    });
   }
 
   /// O estado daqui se perdeu do servidor: monta tudo de novo a partir dele.
   void _resync() {
     if (!mounted) return;
-    final recorded = _recorded;
-    final outcome = _outcome;
     setState(() {
       _controller
         ..removeListener(_onChange)
         ..dispose();
-      _attach(_create());
-      _recorded = recorded;
-      _outcome = outcome;
+      _attach(_create(), same: true);
     });
   }
 
   void _onClient() {
     final client = widget.online!.client;
-    if (_endNoticeShown || !mounted) return;
+    if (!mounted) return;
+    // No placar, mostra quem já pediu a revanche.
+    if (_controller.winner != null) setState(() {});
+    if (_endNoticeShown) return;
     final o = context.s.online;
-    if (client.forfeited) {
+    if ((client.forfeited || client.matchLost) &&
+        _controller.playingForSecond) {
+      // Caiu ou ficou ausente depois do 1º lugar: não conta como desistência.
+      _endNoticeShown = true;
+      _leaveAfterWinner();
+    } else if (client.forfeited) {
       _endNoticeShown = true;
       _controller.removeListener(_onChange);
       _recordMatch(resigned: true);
@@ -273,11 +387,18 @@ class _GameScreenState extends State<GameScreen> {
       return;
     }
     final o = context.s.online;
+    final winner = _controller.state.winner;
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(o.leaveQuestion),
-        content: Text(online.quick ? o.leaveQuickBody : o.leavePrivateBody),
+        content: Text(
+          winner != null
+              ? (winner == _you ? o.leaveWonBody : o.leaveNowBody)
+              : online.quick
+              ? o.leaveQuickBody
+              : o.leavePrivateBody,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -295,6 +416,8 @@ class _GameScreenState extends State<GameScreen> {
       ),
     );
     if (sure != true || !mounted) return;
+    if (_controller.state.isFinished) return; // acabou enquanto decidia
+    if (_controller.playingForSecond) return _leaveAfterWinner();
     if (online.quick) {
       _controller.removeListener(_onChange);
       _recordMatch(resigned: true);
@@ -308,11 +431,15 @@ class _GameScreenState extends State<GameScreen> {
   /// salvamento e volta ao menu.
   Future<void> _resign() async {
     if (widget.online != null) return _leaveOnline();
+    // Depois do 1º lugar, parar não é desistir: vale a colocação de agora.
+    final second = _controller.playingForSecond;
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(context.s.resignQuestion),
-        content: Text(context.s.resignBody),
+        title: Text(
+          second ? context.s.endNowQuestion : context.s.resignQuestion,
+        ),
+        content: Text(second ? context.s.endNowBody : context.s.resignBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -324,12 +451,17 @@ class _GameScreenState extends State<GameScreen> {
               foregroundColor: Theme.of(context).colorScheme.onError,
             ),
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(context.s.resign),
+            child: Text(second ? context.s.endNow : context.s.resign),
           ),
         ],
       ),
     );
     if (sure != true || !mounted) return;
+    if (_controller.playingForSecond) {
+      _controller.finish();
+      return;
+    }
+    if (_controller.state.isFinished) return; // acabou enquanto decidia
     _controller.removeListener(_onChange);
     _recordMatch(resigned: true);
     await widget.saves?.clear();
@@ -337,8 +469,9 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _restart() {
-    if (widget.online != null) {
-      Navigator.of(context).pop(OnlineExit.again);
+    if (widget.online case final online?) {
+      Navigator.of(context)
+          .pop(online.canRematch ? OnlineExit.rematch : OnlineExit.again);
       return;
     }
     setState(() {
@@ -351,6 +484,7 @@ class _GameScreenState extends State<GameScreen> {
 
   @override
   void dispose() {
+    _winnerTimer?.cancel();
     final online = widget.online;
     if (online != null) {
       online.client.removeListener(_onClient);
@@ -383,6 +517,48 @@ class _GameScreenState extends State<GameScreen> {
   Map<PlayerColor, String> _boardNames(BuildContext context) => {
     for (final p in _controller.players) p.color: playerLabel(context, p),
   };
+
+  List<Widget> _winnerNotice(BuildContext context) {
+    final winner = _controller.winner;
+    if (winner == null || _controller.state.isFinished) return const [];
+    final s = context.s;
+    if (_continue != null) {
+      return [
+        WinnerCard(
+          winner: winner.color,
+          title: s.playerWon(s.playerName(winner)),
+          body: s.keepGoingQuestion,
+          stay: s.keepGoing,
+          leave: s.seeResults,
+          onStay: () => _answerContinue(true),
+          onLeave: () => _answerContinue(false),
+        ),
+      ];
+    }
+    if (!_showWinner) return const [];
+    final color = winner.avatar ?? winner.color;
+    return [
+      if (winner.color == _you)
+        WinnerCard(
+          winner: color,
+          title: s.youWon,
+          body: s.online.wonBody,
+          stay: s.online.watch,
+          leave: s.online.leave,
+          onStay: _hideWinner,
+          onLeave: _leaveAfterWinner,
+        )
+      else
+        WinnerBanner(
+          winner: color,
+          text: s.online.playingForSecond(s.playerName(winner)),
+          leave: s.online.leave,
+          onLeave: _leaveOnline,
+          onClose: _hideWinner,
+          closeTooltip: s.close,
+        ),
+    ];
+  }
 
   Widget _scaffold(BuildContext context) {
     return Scaffold(
@@ -443,6 +619,7 @@ class _GameScreenState extends State<GameScreen> {
                         const SizedBox(height: 16),
                         _DiceRow(
                           controller: _controller,
+                          onLeave: _resign,
                           online: widget.online,
                         ),
                       ],
@@ -458,13 +635,18 @@ class _GameScreenState extends State<GameScreen> {
                       _controller.start();
                     }),
                   ),
-                if (_controller.winner != null)
+                ..._winnerNotice(context),
+                if (_controller.state.isFinished &&
+                    _controller.settled &&
+                    _controller.winner != null)
                   EndOverlay(
                     players: _controller.players,
                     state: _controller.state,
                     winner: _controller.winner!,
                     outcome: _outcome,
                     onPlayAgain: _restart,
+                    rematch: widget.online?.canRematch ?? false,
+                    waitingRematch: widget.online?.waitingRematch ?? const [],
                     onMenu: widget.online == null
                         ? () => Navigator.of(context).maybePop()
                         : () => Navigator.of(context).pop(),
@@ -546,6 +728,7 @@ class _PlayersRow extends StatelessWidget {
           player: player,
           botPlaying: _botPlaying(online, player),
           active: !state.isFinished && state.currentPlayer == player.color,
+          leading: controller.leader == player.color,
           finished: state.pieces[player.color]!
               .where((p) => p == finishedProgress)
               .length,
@@ -580,8 +763,12 @@ class _PlayerChip extends StatelessWidget {
     required this.player,
     required this.active,
     required this.finished,
+    required this.leading,
     this.botPlaying = false,
   });
+
+  /// Em 1º lugar agora: usa a coroa.
+  final bool leading;
 
   final Player player;
   final bool active;
@@ -616,32 +803,36 @@ class _PlayerChip extends StatelessWidget {
       ),
       child: Row(
         children: [
-          if (avatar != null)
-            Container(
-              width: 30,
-              height: 30,
-              padding: const EdgeInsets.all(1.5),
-              decoration: BoxDecoration(
-                color: palette.surface,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: context.playerColor(player.color),
-                  width: 2.5,
-                ),
-              ),
-              child: ProfileAvatar(color: avatar, size: 24),
-            )
-          else
-            Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                color: context.playerColor(player.color),
-                shape: BoxShape.circle,
-                border: Border.all(color: palette.pieceBorder, width: 3),
-                boxShadow: [BoxShadow(color: palette.shadow, spreadRadius: 1)],
-              ),
-            ),
+          Crowned(
+            show: leading,
+            child: avatar != null
+                ? Container(
+                    width: 30,
+                    height: 30,
+                    padding: const EdgeInsets.all(1.5),
+                    decoration: BoxDecoration(
+                      color: palette.surface,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: context.playerColor(player.color),
+                        width: 2.5,
+                      ),
+                    ),
+                    child: ProfileAvatar(color: avatar, size: 24),
+                  )
+                : Container(
+                    width: 20,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      color: context.playerColor(player.color),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: palette.pieceBorder, width: 3),
+                      boxShadow: [
+                        BoxShadow(color: palette.shadow, spreadRadius: 1),
+                      ],
+                    ),
+                  ),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -771,6 +962,7 @@ String onlineStatus(Strings s, GameController controller, OnlineMatch? online) {
     if (online.client.room == null || online.client.channelDown) {
       return s.online.reconnecting;
     }
+    if (controller.state.winner == online.me) return s.online.watching;
     final me = online.seatOf(online.me);
     if (me != null && me.away) return s.online.youAreAway;
   }
@@ -853,9 +1045,13 @@ class _TurnCountdownState extends State<TurnCountdown> {
 class _DiceRow extends StatelessWidget {
   const _DiceRow({
     required this.controller,
+    required this.onLeave,
     this.online,
     this.vertical = false,
   });
+
+  /// Sair, no lugar do dado, para quem ganhou e está assistindo.
+  final VoidCallback onLeave;
 
   final GameController controller;
   final OnlineMatch? online;
@@ -871,6 +1067,10 @@ class _DiceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final canRoll = controller.canRoll;
     final finished = controller.state.isFinished;
+    final watching =
+        online != null &&
+        controller.playingForSecond &&
+        controller.winner!.isLocalHuman;
     final turn = controller.state.currentPlayer;
     final palette = context.palette;
     // Entre o toque e a próxima ação possível (dado rolando, peça andando,
@@ -949,6 +1149,18 @@ class _DiceRow extends StatelessWidget {
     );
     final action = !finished && (online?.canTakeBack ?? false)
         ? _TakeBackButton(match: online!, height: vertical ? buttonHeight : 56)
+        : watching
+        ? SizedBox(
+            height: vertical ? buttonHeight : 56,
+            child: OutlinedButton(
+              onPressed: onLeave,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: palette.ink,
+                backgroundColor: palette.surface,
+              ),
+              child: Text(s.online.leave),
+            ),
+          )
         : button;
     if (vertical) {
       return Column(
@@ -1071,6 +1283,7 @@ class _LandscapeLayout extends StatelessWidget {
         player: player,
         botPlaying: _botPlaying(this.online, player),
         active: !state.isFinished && state.currentPlayer == color,
+        leading: controller.leader == color,
         finished: state.pieces[color]!
             .where((p) => p == finishedProgress)
             .length,
@@ -1175,6 +1388,7 @@ class _LandscapeLayout extends StatelessWidget {
                 width: _buttonWidth,
                 child: _DiceRow(
                   controller: controller,
+                  onLeave: onResign,
                   online: online,
                   vertical: true,
                 ),
@@ -1215,8 +1429,12 @@ class _CornerChip extends StatelessWidget {
     required this.active,
     required this.finished,
     required this.right,
+    required this.leading,
     this.botPlaying = false,
   });
+
+  /// Em 1º lugar agora: usa a coroa.
+  final bool leading;
 
   final Player player;
   final bool botPlaying;
@@ -1267,6 +1485,7 @@ class _CornerChip extends StatelessWidget {
               semanticLabel: human ? s.human : s.bot,
             ),
     );
+    final crowned = Crowned(show: leading, child: avatar);
     final texts = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: right
@@ -1297,8 +1516,8 @@ class _CornerChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: right
-            ? [texts, const SizedBox(width: 10), avatar]
-            : [avatar, const SizedBox(width: 10), texts],
+            ? [texts, const SizedBox(width: 10), crowned]
+            : [crowned, const SizedBox(width: 10), texts],
       ),
     );
   }

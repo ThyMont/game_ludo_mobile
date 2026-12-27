@@ -96,9 +96,17 @@ void main() {
     expect(find.text('Música'), findsOneWidget);
     expect(find.text('Efeitos sonoros'), findsOneWidget);
 
+    // Claro ou escuro fica em Personalizar, junto dos temas.
+    await tester.tap(find.textContaining('claro ou escuro'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Escuro'));
     await tester.tap(find.text('Escuro'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
     expect(brightness(), Brightness.dark);
+    await tester.tap(find.byTooltip('Configurações'));
+    await tester.pumpAndSettle();
     expect(store.read('ludo.themeMode'), 'dark');
 
     // Volumes de 0 a 10: efeitos começam em 8 e a música em 5.
@@ -164,15 +172,18 @@ void main() {
 
     await tester.tap(find.byTooltip('Configurações'));
     await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('claro ou escuro'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Escuro'));
     await tester.tap(find.text('Escuro'));
     await tester.pumpAndSettle();
     expect(
-      Theme.of(tester.element(find.text('Jogo local'))).brightness,
+      Theme.of(tester.element(find.text('Escuro'))).brightness,
       Brightness.dark,
     );
 
-    // Fecha a janela e a partida continua ali.
-    await tester.tapAt(const Offset(200, 40));
+    // Volta e a partida continua ali.
+    await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
     expect(find.text('Rolar dado'), findsOneWidget);
     await tester.tap(find.byTooltip('Voltar ao menu'));

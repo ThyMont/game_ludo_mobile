@@ -6,6 +6,14 @@ import 'package:vludo_engine/vludo_engine.dart';
 
 import 'room.dart';
 
+/// A versão mais antiga do app aceita, lida de `VLUDO_MIN_PROTOCOL` (veja
+/// fly.toml). Nunca passa da versão deste servidor, para um engano na
+/// configuração não deixar todo mundo de fora.
+int minProtocolFrom(Map<String, String> env) {
+  final value = int.tryParse(env['VLUDO_MIN_PROTOCOL']?.trim() ?? '');
+  return (value ?? minOnlineProtocol).clamp(minOnlineProtocol, onlineProtocol);
+}
+
 /// Guarda as salas abertas e a fila da partida rápida, e traduz as
 /// mensagens dos jogadores em ações.
 ///
@@ -21,6 +29,8 @@ import 'room.dart';
 /// * `{"type":"start"}`: quem criou a sala privada começa sem esperar lotar;
 /// * `{"type":"roll"}` e `{"type":"move","piece":2}`: jogadas;
 /// * `{"type":"back"}`: retoma o controle quando a máquina joga no lugar;
+/// * `{"type":"rematch","code":"K7QX","token":"...","name":"Ana"}`: depois
+///   do fim, joga de novo com a mesma sala de amigos;
 /// * `{"type":"ping"}`: confere se a conexão está viva (resposta: `pong`);
 /// * `{"type":"leave"}`: sai da sala ou da fila.
 ///
@@ -34,7 +44,11 @@ class Lobby {
     this.queueFill = const Duration(seconds: 15),
     this.botNames = defaultBotNames,
     this.minProtocol = minOnlineProtocol,
+    this.inviteUrl = '',
   }) : _random = random ?? Random.secure();
+
+  /// Endereço público dos convites (veja InviteConfig.publicUrl).
+  final String inviteUrl;
 
   /// Jogadores por partida rápida.
   static const quickPlayers = 4;
@@ -119,6 +133,7 @@ class Lobby {
       kind: kind,
       timings: timings,
       random: _random,
+      inviteUrl: inviteUrl,
     );
     rooms[code] = room;
     return room;
@@ -194,7 +209,12 @@ class Lobby {
         s._queued = false;
         s._enter(
           room,
-          room.join(s._queuedName, s._peer, avatar: s._queuedAvatar),
+          room.join(
+            s._queuedName,
+            s._peer,
+            avatar: s._queuedAvatar,
+            protocol: s._protocol,
+          ),
           autoStart: false,
         );
       }
@@ -281,14 +301,14 @@ class Session {
           msg['players'] as int? ?? 4,
           RoomKind.private,
         );
-        _enter(room, room.join(_name(msg), _peer, avatar: _avatar(msg)));
+        _join(room, msg);
       case 'join':
         _requireFree();
         final room = _lobby._find(msg['code']);
         if (room.kind == RoomKind.quick) {
           throw RoomError('no_room', 'Sala não encontrada.');
         }
-        _enter(room, room.join(_name(msg), _peer, avatar: _avatar(msg)));
+        _join(room, msg);
       case 'quick':
         _requireFree();
         _queuedName = _name(msg);
@@ -298,6 +318,19 @@ class Session {
         _requireFree();
         final room = _lobby._find(msg['code']);
         _enter(room, room.resume(msg['token'] as String? ?? '', _peer));
+      case 'rematch':
+        final room = _lobby._find(msg['code']);
+        if (this.room != room) _requireFree();
+        _enter(
+          room,
+          room.rematch(
+            msg['token'] as String? ?? '',
+            _name(msg),
+            _peer,
+            avatar: _avatar(msg),
+            protocol: _protocol,
+          ),
+        );
       case 'start':
         final (room, seat) = _requireRoom();
         room.start(seat);
@@ -324,6 +357,11 @@ class Session {
         throw RoomError('bad_message', 'Tipo de mensagem desconhecido.');
     }
   }
+
+  void _join(Room room, Map<String, Object?> msg) => _enter(
+    room,
+    room.join(_name(msg), _peer, avatar: _avatar(msg), protocol: _protocol),
+  );
 
   void _enter(Room room, Seat seat, {bool autoStart = true}) {
     this.room = room;
@@ -358,8 +396,15 @@ class Session {
     throw RoomError('update_required', 'Atualize o app para jogar online.');
   }
 
+  /// A sala começou a revanche sem esta pessoa: ela não está mais lá.
+  void _checkSeat() {
+    final room = this.room;
+    if (room != null && !room.seats.contains(seat)) _forget(room);
+  }
+
   void _requireFree() {
     _requireUpdated();
+    _checkSeat();
     // Já perdeu a partida rápida por ausência: não está mais preso a ela.
     if (seat?.forfeited ?? false) {
       final old = room!;
@@ -373,6 +418,7 @@ class Session {
   }
 
   (Room, Seat) _requireRoom() {
+    _checkSeat();
     final room = this.room, seat = this.seat;
     if (room == null || seat == null) {
       throw RoomError('no_room', 'Entre numa sala primeiro.');

@@ -329,6 +329,128 @@ void main() {
       expect(result.events.last, isA<GameWon>());
       expect(() => engine.roll(result.state, 3), throwsStateError);
     });
+
+    test('com 3 jogadores a partida segue até o 2º lugar, sem o 1º', () {
+      const f = finishedProgress;
+      const players = [red, PlayerColor.green, yellow];
+      GameState at(int turn, Map<PlayerColor, List<int>> pieces) => GameState(
+        players: players,
+        pieces: pieces,
+        currentPlayerIndex: turn,
+        phase: TurnPhase.awaitingRoll,
+      );
+      var state = at(0, {
+        red: [f, f, f, 50],
+        PlayerColor.green: [f, f, f, 55],
+        yellow: [0, inBase, inBase, inBase],
+      });
+      // Nem o 6 dá outra jogada a quem terminou.
+      final won = rollAndMove(state, 6, 3);
+      expect(won.state.winner, red);
+      expect(won.state.isFinished, isFalse);
+      expect(won.state.currentPlayer, PlayerColor.green);
+      expect(won.events.whereType<GameWon>(), hasLength(1));
+
+      // A vez pula quem já terminou.
+      state = engine.roll(won.state, 3).state;
+      expect(state.currentPlayer, yellow);
+      state = rollAndMove(state, 3, 0).state;
+      expect(state.currentPlayer, PlayerColor.green);
+
+      final end = rollAndMove(state, 1, 3);
+      expect(end.state.isFinished, isTrue);
+      expect(end.state.winner, red);
+      expect(end.state.runnerUp, PlayerColor.green);
+      expect(end.events.last, isA<SecondPlace>());
+      expect(standingsOf(end.state), players);
+      expect(
+        GameState.fromJson(end.state.toJson()).toJson(),
+        end.state.toJson(),
+      );
+    });
+
+    test('com 2 jogadores acaba no 1º; o 2º é quem sobrou', () {
+      final state = stateWith({
+        red: [finishedProgress, finishedProgress, finishedProgress, 55],
+      });
+      expect(rollAndMove(state, 1, 3).state.runnerUp, yellow);
+    });
+
+    test('sem jogar pelo 2º lugar, acaba no 1º', () {
+      const old = GameEngine(RuleSet(playForSecond: false));
+      const f = finishedProgress;
+      final state = GameState(
+        players: PlayerColor.values,
+        pieces: {
+          for (final c in PlayerColor.values)
+            c: c == red ? [f, f, f, 55] : [0, 1, 2, 3],
+        },
+        currentPlayerIndex: PlayerColor.values.indexOf(red),
+        phase: TurnPhase.awaitingRoll,
+      );
+      final rolled = old.roll(state, 1).state;
+      final end = old.applyMove(rolled, old.legalMoves(rolled).single).state;
+      expect(end.isFinished, isTrue);
+      expect(end.runnerUp, isNull);
+    });
+  });
+
+  group('classificação', () {
+    GameState table({
+      Map<PlayerColor, List<int>> pieces = const {},
+      Map<PlayerColor, int> captures = const {},
+      Map<PlayerColor, int> losses = const {},
+    }) => GameState(
+      players: const [red, PlayerColor.green, yellow],
+      pieces: {
+        for (final c in const [red, PlayerColor.green, yellow])
+          c: pieces[c] ?? List.filled(piecesPerPlayer, inBase),
+      },
+      currentPlayerIndex: 0,
+      phase: TurnPhase.awaitingRoll,
+      captures: captures,
+      losses: losses,
+    );
+
+    test('peças no centro, depois capturas, depois menos perdidas', () {
+      final state = table(
+        pieces: {
+          yellow: [finishedProgress, 0, 0, 0],
+        },
+        captures: {red: 3, PlayerColor.green: 3},
+        losses: {red: 2, PlayerColor.green: 1},
+      );
+      expect(standingsOf(state), [yellow, PlayerColor.green, red]);
+      expect(leaderOf(state), yellow);
+      expect(placementOf(state, red), 3);
+    });
+
+    test('empatados dividem a colocação; empate na frente não tem líder', () {
+      expect(leaderOf(table()), isNull);
+      expect(placementOf(table(), yellow), 1);
+      final state = table(captures: {red: 1});
+      expect(leaderOf(state), red);
+      expect(placementOf(state, PlayerColor.green), 2);
+      expect(placementOf(state, yellow), 2);
+    });
+
+    test('capturar conta para quem captura e para quem perde a peça', () {
+      final square = absoluteSquare(yellow, 5)!;
+      final from = [
+        for (var p = 0; p < 50; p++)
+          if (absoluteSquare(red, p + 2) == square) p,
+      ].single;
+      final state = rollAndMove(
+        stateWith({
+          red: [from, inBase, inBase, inBase],
+          yellow: [5, inBase, inBase, inBase],
+        }),
+        2,
+        0,
+      ).state;
+      expect(state.captures, {red: 1, yellow: 0});
+      expect(state.losses, {red: 0, yellow: 1});
+    });
   });
 
   group('turnos', () {

@@ -46,8 +46,8 @@ não custa nada.
 
 | Ambiente | App no Fly | Config | Endereço |
 | --- | --- | --- | --- |
-| Testes | `vludo-server-dev` | `fly.dev.toml` | https://vludo-server-dev.fly.dev/app/ |
-| Produção (jogadores) | `vludo-server` | `fly.toml` | https://vludo-server.fly.dev/app/ |
+| Testes | `vludo-server-dev` | `fly.dev.toml` | https://vludo-server-dev.fly.dev/app/ e https://dev.vludo.com.br |
+| Produção (jogadores) | `vludo-server` | `fly.toml` | https://vludo-server.fly.dev/app/ e https://vludo.com.br |
 
 Os dois usam `server/Dockerfile`, e a imagem leva junto o app (build web),
 servido em `/app/`. O app aberto em `/app/` conversa com o servidor que o
@@ -100,13 +100,21 @@ dart test
 - `GET /ws`: conexão WebSocket do jogo, com mensagens em JSON.
 - `GET /health`: responde `ok`.
 - `GET /app/`: o app (build web), se existir.
-- `GET /`: página simples de teste (`web/index.html`).
+- `GET /sala/CODIGO`: página do convite. No Android com o app instalado, o
+  link abre direto na sala; sem ele, a página oferece jogar no navegador.
+- `GET /.well-known/assetlinks.json`: autoriza o app a abrir esses links. Usa
+  `VLUDO_ANDROID_PACKAGE` e `VLUDO_ANDROID_SHA256` (`fly.toml` e
+  `fly.dev.toml`). Na loja vale o SHA-256 da chave de assinatura do app, que
+  está no Play Console, e não o da chave de envio. Confira no celular com
+  `adb shell pm get-app-links com.thymont.ludo`.
+- `GET /`: página inicial do endereço, da pasta `landing` na raiz do projeto.
+- `GET /teste`: página simples de teste (`web/index.html`).
 
 Mensagens que o app envia:
 
 | Mensagem | O que faz |
 | --- | --- |
-| `{"type":"hello","protocol":1}` | Informa a versão do app, logo ao conectar |
+| `{"type":"hello","protocol":2}` | Informa a versão do app, logo ao conectar |
 | `{"type":"create","name":"Ana","avatar":"blue","players":4}` | Cria uma sala privada de 2 a 4 lugares e entra nela |
 | `{"type":"join","code":"K7QX","name":"Bia","avatar":"red"}` | Entra numa sala privada pelo código |
 | `{"type":"quick","name":"Ana","avatar":"green"}` | Entra na fila da partida rápida (4 jogadores) |
@@ -122,6 +130,17 @@ estão na fila), `joined` (cor, tipo da sala e token de quem entrou), `room`
 desistiu), `game` (estado, eventos do passo e peças que podem andar), `left` e
 `error` (código e mensagem).
 
+### Depois do 1º lugar
+
+Com 3 ou 4 jogadores, a partida segue até sair o 2º lugar. Quem ganhou pode
+ficar assistindo. Sair depois do 1º lugar não é desistência: o app guarda a
+colocação do momento, a máquina joga até o fim e não dá para voltar. Se só a
+máquina ainda disputa o 2º lugar, o servidor encerra a partida na hora.
+
+Os apps anteriores ao protocolo 2 não conhecem essa regra. Se houver um deles
+na sala, por o servidor ainda aceitar versões antigas, a partida acaba no 1º
+lugar, como antes.
+
 ### Apps antigos
 
 O app e o servidor aplicam as mesmas regras em paralelo. Quando uma mudança
@@ -129,12 +148,16 @@ faria um app antigo se perder numa partida (regra nova, mensagem que mudou de
 formato), em `packages/vludo_engine/lib/src/online_protocol.dart`:
 
 1. aumente `onlineProtocol`;
-2. ponha o mesmo número em `minOnlineProtocol`;
+2. ponha o mesmo número em `VLUDO_MIN_PROTOCOL`, no `fly.toml` e no
+   `fly.dev.toml`;
 3. publique o app na loja e, com ele disponível, o servidor.
+
+Para adiar ou desligar a exigência, mude só essa variável (0 aceita todos) e
+publique o servidor de novo.
 
 Quem estiver com um app abaixo do mínimo recebe `update_required` e vê o aviso
 para atualizar; o jogo local continua funcionando. Mudanças só visuais não
-mexem nesses números. A página de teste em `/` não informa versão e também
+mexem nesses números. A página de teste em `/teste` não informa versão e também
 passa a ser recusada quando o mínimo subir.
 
 A sala começa sozinha quando lota e todos estão conectados. Com 2 jogadores, as cores ficam em cantos

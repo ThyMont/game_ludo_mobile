@@ -97,6 +97,23 @@ class StringsPt extends Strings {
   @override
   String get soundEffects => 'Efeitos sonoros';
   @override
+  String get vibration => 'Vibração';
+  @override
+  String get vibrationInfo => 'Na sua vez, no seu dado e nas capturas';
+  @override
+  String get feedback => 'Enviar opinião';
+  @override
+  String get feedbackInfo => 'Sugestões ou problemas, por e-mail';
+  @override
+  String feedbackSubject(String app) => 'Opinião sobre o $app';
+  @override
+  String get feedbackBody => 'Conte o que achou ou o que deu errado:';
+  @override
+  String get noMailApp =>
+      'Não encontramos um app de e-mail neste aparelho. Escreva para:';
+  @override
+  String get copyEmail => 'Copiar e-mail';
+  @override
   String get languageTitle => 'Idioma';
   @override
   String get languageAuto => 'Automático';
@@ -154,6 +171,8 @@ class StringsPt extends Strings {
   @override
   List<String> get rules => const [
     'Cada jogador tem 4 peças. Vence quem levar todas ao centro primeiro.',
+    'Com 3 ou 4 jogadores, a partida segue até sair o 2º lugar. No placar, '
+        'desempatam as peças no centro, as capturas e as peças perdidas.',
     'Uma peça só sai da base com 1 ou 6.',
     'Tirar 6 dá direito a jogar de novo. Três 6 seguidos fazem perder a vez.',
     'Parar numa casa com peça adversária manda essa peça de volta para a '
@@ -266,6 +285,24 @@ class StringsPt extends Strings {
   String place(int n) => '$nº';
   @override
   String homeCount(int n) => '$n/4 no centro';
+  @override
+  String tally(int captures, int losses) =>
+      '${captures == 1 ? '1 captura' : '$captures capturas'} · '
+      '${losses == 1 ? '1 perdida' : '$losses perdidas'}';
+  @override
+  String get secondPlace => 'Você ficou em 2º lugar.';
+  @override
+  String get keepGoingQuestion => 'Quer continuar pelo 2º lugar?';
+  @override
+  String get keepGoing => 'Continuar';
+  @override
+  String get seeResults => 'Ver placar';
+  @override
+  String get endNowQuestion => 'Encerrar a partida?';
+  @override
+  String get endNowBody => 'Vale a sua colocação de agora.';
+  @override
+  String get endNow => 'Encerrar';
 
   @override
   String get progressTitle => 'Seu progresso';
@@ -378,7 +415,7 @@ class StringsPt extends Strings {
   @override
   String get privacySubtitle => 'Como o V-Ludo cuida dos seus dados';
   @override
-  String get privacyUpdated => 'Atualizada em 23 de dezembro de 2026';
+  String get privacyUpdated => 'Atualizada em 26 de dezembro de 2026';
   @override
   List<(String, String)> privacySections({
     required String app,
@@ -427,7 +464,7 @@ class StringsPt extends Strings {
     ),
     (
       'Contato',
-      'Responsável: $author.${email.isEmpty ? '' : ' E-mail: $email'}',
+      'Responsável: $author.${email.isEmpty ? '' : ' E-mail: $email. Se você enviar sua opinião pelo app, a mensagem sai do seu próprio e-mail e já traz a versão do app, o modelo e o sistema do aparelho. Você vê tudo e pode apagar antes de enviar.'}',
     ),
   ];
 }

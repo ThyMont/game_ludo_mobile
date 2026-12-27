@@ -120,11 +120,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Configurações'));
     await tester.pumpAndSettle();
-    expect(find.text('CLARO OU ESCURO'), findsOneWidget);
-    await tester.tap(find.text('Tema Clássico'));
+    // Claro e escuro ficam junto dos temas.
+    expect(find.text('Escuro'), findsNothing);
+    await tester.tap(find.textContaining('claro ou escuro'));
     await tester.pumpAndSettle();
     expect(find.text('Temas especiais'), findsOneWidget);
     expect(find.text('Configurações'), findsNothing);
+    expect(find.text('Escuro'), findsOneWidget);
   });
 
   // Texto grande, nos 4 idiomas: nada pode estourar.

@@ -97,6 +97,24 @@ class StringsFr extends Strings {
   @override
   String get soundEffects => 'Effets sonores';
   @override
+  String get vibration => 'Vibration';
+  @override
+  String get vibrationInfo => 'À ton tour, sur ton dé et aux captures';
+  @override
+  String get feedback => 'Donner ton avis';
+  @override
+  String get feedbackInfo => 'Idées ou problèmes, par e-mail';
+  @override
+  String feedbackSubject(String app) => 'Avis sur $app';
+  @override
+  String get feedbackBody =>
+      'Dis-nous ce que tu en penses ou ce qui n’a pas marché :';
+  @override
+  String get noMailApp =>
+      'Aucune application d’e-mail trouvée sur cet appareil. Écris à :';
+  @override
+  String get copyEmail => 'Copier l’e-mail';
+  @override
   String get languageTitle => 'Langue';
   @override
   String get languageAuto => 'Automatique';
@@ -154,6 +172,8 @@ class StringsFr extends Strings {
   @override
   List<String> get rules => const [
     'Chaque joueur a 4 pions. Le premier à les amener tous au centre gagne.',
+    'À 3 ou 4 joueurs, la partie continue jusqu’à la 2e place. Les pions au '
+        'centre, les captures et les pions perdus départagent les égalités.',
     'Un pion ne sort de sa base qu’avec un 1 ou un 6.',
     'Faire un 6 permet de rejouer. Trois 6 de suite font perdre le tour.',
     'S’arrêter sur une case avec un pion adverse le renvoie à sa base et '
@@ -266,6 +286,24 @@ class StringsFr extends Strings {
   String place(int n) => n == 1 ? '1er' : '${n}e';
   @override
   String homeCount(int n) => '$n/4 au centre';
+  @override
+  String tally(int captures, int losses) =>
+      '${captures < 2 ? '$captures capture' : '$captures captures'} · '
+      '${losses < 2 ? '$losses perdu' : '$losses perdus'}';
+  @override
+  String get secondPlace => 'Vous finissez 2e.';
+  @override
+  String get keepGoingQuestion => 'Continuer pour la 2e place ?';
+  @override
+  String get keepGoing => 'Continuer';
+  @override
+  String get seeResults => 'Voir le classement';
+  @override
+  String get endNowQuestion => 'Terminer la partie ?';
+  @override
+  String get endNowBody => 'Votre place actuelle comptera.';
+  @override
+  String get endNow => 'Terminer';
 
   @override
   String get progressTitle => 'Votre progression';
@@ -379,7 +417,7 @@ class StringsFr extends Strings {
   @override
   String get privacySubtitle => 'Comment V-Ludo traite tes données';
   @override
-  String get privacyUpdated => 'Mise à jour le 23 décembre 2026';
+  String get privacyUpdated => 'Mise à jour le 26 décembre 2026';
   @override
   List<(String, String)> privacySections({
     required String app,
@@ -428,7 +466,7 @@ class StringsFr extends Strings {
     ),
     (
       'Contact',
-      'Responsable : $author.${email.isEmpty ? '' : ' E-mail : $email'}',
+      'Responsable : $author.${email.isEmpty ? '' : ' E-mail : $email. Si tu envoies ton avis depuis l’application, le message part de ta propre adresse e-mail et contient déjà la version de l’application, le modèle et le système de l’appareil. Tu peux tout voir et tout effacer avant l’envoi.'}',
     ),
   ];
 }

@@ -74,7 +74,7 @@ void main() {
     });
   });
 
-  test('classificação: peças no centro e depois quem andou mais', () {
+  test('o resultado sai da classificação e das capturas', () {
     final state = GameState(
       players: const [PlayerColor.red, PlayerColor.green, PlayerColor.yellow],
       pieces: {
@@ -84,13 +84,15 @@ void main() {
       },
       currentPlayerIndex: 0,
       phase: TurnPhase.finished,
+      captures: const {PlayerColor.yellow: 3, PlayerColor.green: 2},
     );
     expect(standingsOf(state), [
       PlayerColor.red,
       PlayerColor.yellow,
       PlayerColor.green,
     ]);
-    final r = MatchResult.of(state, PlayerColor.green, captures: 2);
+    final r = MatchResult.of(state, PlayerColor.green);
+    expect(r.captures, 2);
     expect(r.placement, 3);
     expect(r.piecesHome, 1);
     expect(r.won, isFalse);

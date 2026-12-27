@@ -4,19 +4,6 @@ import 'dart:math' as math;
 import '../engine.dart';
 import '../storage/key_value_store.dart';
 
-/// Classificação no fim da partida: quem tem mais peças no centro fica na
-/// frente e, no empate, quem andou mais.
-List<PlayerColor> standingsOf(GameState state) {
-  int home(PlayerColor c) =>
-      state.pieces[c]!.where((x) => x == finishedProgress).length;
-  int walked(PlayerColor c) =>
-      state.pieces[c]!.fold(0, (sum, x) => sum + math.max(0, x));
-  return [...state.players]..sort((a, b) {
-    final byHome = home(b).compareTo(home(a));
-    return byHome != 0 ? byHome : walked(b).compareTo(walked(a));
-  });
-}
-
 /// O que a pessoa fez numa partida, para calcular a pontuação.
 class MatchResult {
   const MatchResult({
@@ -31,14 +18,11 @@ class MatchResult {
   factory MatchResult.of(
     GameState state,
     PlayerColor you, {
-    int captures = 0,
     bool resigned = false,
   }) => MatchResult(
     players: state.players.length,
-    placement: resigned
-        ? state.players.length
-        : standingsOf(state).indexOf(you) + 1,
-    captures: captures,
+    placement: resigned ? state.players.length : placementOf(state, you),
+    captures: state.captures[you]!,
     piecesHome: state.pieces[you]!.where((x) => x == finishedProgress).length,
     resigned: resigned,
   );
