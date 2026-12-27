@@ -7,6 +7,7 @@ import 'package:ludo/game/game_setup.dart';
 import 'package:ludo/game/saved_game.dart';
 import 'package:ludo/main.dart';
 import 'package:ludo/online/online_client.dart';
+import 'package:ludo/online/pending_result.dart';
 import 'package:ludo/progress/progress.dart';
 import 'package:ludo/storage/key_value_store.dart';
 import 'package:ludo/ui/crown.dart';
@@ -94,6 +95,7 @@ class FriendsRoom {
     WidgetTester tester, {
     Map<String, String> settings = const {},
     Widget Function(Widget app) wrap = _same,
+    MemoryStore? store,
   }) async {
     final lobby = Lobby(
       random: Random(3),
@@ -104,18 +106,16 @@ class FriendsRoom {
     ))!;
     final url = 'ws://127.0.0.1:${server.port}/ws';
     final table = FriendsRoom._(tester, lobby, server, []);
-    await tester.pumpWidget(
-      wrap(
-        LudoApp(
-          store: MemoryStore({
-            'ludo.tutorialSeen': 'true',
-            'ludo.online.server': url,
-            'ludo.online.named': '1',
-            ...settings,
-          }),
-        ),
-      ),
-    );
+    final phone = store ?? MemoryStore();
+    for (final e in {
+      'ludo.tutorialSeen': 'true',
+      'ludo.online.server': url,
+      'ludo.online.named': '1',
+      ...settings,
+    }.entries) {
+      await phone.write(e.key, e.value);
+    }
+    await tester.pumpWidget(wrap(LudoApp(store: phone)));
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text('Online'));
     await table.until(find.text('Criar sala'));
@@ -214,6 +214,8 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Vale a sua colocação de agora.'), findsOneWidget);
     await tester.tap(find.text('Encerrar'));
+    // Se a máquina estava jogando, a pausa dela ainda termina.
+    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
     expect(find.byType(EndOverlay), findsOneWidget);
     expect(_games(store), 1);
@@ -272,5 +274,37 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     expect(find.byType(EndOverlay), findsOneWidget);
     await table.close();
+  });
+
+  testWidgets('online: fechar o app depois do 1º lugar não vira derrota', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final store = MemoryStore();
+    final table = await FriendsRoom.open(tester, store: store);
+    await table.win(1);
+    await table.until(find.byType(WinnerBanner));
+    final saved = PendingResult.read(store)!.result;
+    expect(saved.resigned, isFalse);
+    expect(saved.placement, inInclusiveRange(2, 3));
+    expect(_games(store), 0);
+
+    // O app fecha, e o lugar se perde (como na partida rápida).
+    await tester.pumpWidget(const SizedBox());
+    final seat = table.room.seats.first;
+    await table.wait(() => !seat.connected);
+    seat.forfeited = true;
+
+    await tester.pumpWidget(LudoApp(store: store));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Voltar à partida online'));
+    await table.wait(() => _games(store) == 1);
+    await table.until(find.text('Criar sala'));
+    final progress = ProgressStore(store).progress;
+    expect(progress.resigns, 0);
+    expect(progress.history.single.result.placement, saved.placement);
+    expect(PendingResult.read(store), isNull);
+    await table.close();
+    expect(_games(store), 1);
   });
 }

@@ -13,6 +13,7 @@ import '../game/saved_game.dart';
 import '../game/start_roll.dart';
 import '../online/online_match.dart';
 import '../online/online_strings.dart';
+import '../online/pending_result.dart';
 import 'app_scope.dart';
 import 'board_geometry.dart';
 import 'board_view.dart';
@@ -139,6 +140,9 @@ class _GameScreenState extends State<GameScreen> {
     // Quem ganhou online já tem o resultado, mesmo assistindo ao resto.
     if (!resigned && !state.isFinished && state.winner != you) return;
     _recorded = true;
+    if (widget.online case final online?) {
+      PendingResult.clear(online.client.store);
+    }
     if (resigned && (widget.online?.quick ?? false)) {
       // Partida rápida abandonada: derrota sem pontos.
       _outcome = progress.record(
@@ -189,7 +193,16 @@ class _GameScreenState extends State<GameScreen> {
 
   void _checkResult() {
     final state = _controller.state;
-    if (state.isFinished || state.winner == _you) _recordMatch();
+    if (state.isFinished || state.winner == _you) {
+      _recordMatch();
+    } else if (widget.online?.client case final client?
+        when state.winner != null && !_recorded) {
+      // Se o app fechar agora, a colocação deste momento não se perde.
+      final room = client.room?.code;
+      if (room != null) {
+        PendingResult.save(client.store, room, MatchResult.of(state, _you!));
+      }
+    }
     _announceWinner();
   }
 
