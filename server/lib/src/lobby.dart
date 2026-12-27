@@ -201,7 +201,12 @@ class Lobby {
         s._queued = false;
         s._enter(
           room,
-          room.join(s._queuedName, s._peer, avatar: s._queuedAvatar),
+          room.join(
+            s._queuedName,
+            s._peer,
+            avatar: s._queuedAvatar,
+            protocol: s._protocol,
+          ),
           autoStart: false,
         );
       }
@@ -288,14 +293,14 @@ class Session {
           msg['players'] as int? ?? 4,
           RoomKind.private,
         );
-        _enter(room, room.join(_name(msg), _peer, avatar: _avatar(msg)));
+        _join(room, msg);
       case 'join':
         _requireFree();
         final room = _lobby._find(msg['code']);
         if (room.kind == RoomKind.quick) {
           throw RoomError('no_room', 'Sala não encontrada.');
         }
-        _enter(room, room.join(_name(msg), _peer, avatar: _avatar(msg)));
+        _join(room, msg);
       case 'quick':
         _requireFree();
         _queuedName = _name(msg);
@@ -315,6 +320,7 @@ class Session {
             _name(msg),
             _peer,
             avatar: _avatar(msg),
+            protocol: _protocol,
           ),
         );
       case 'start':
@@ -343,6 +349,11 @@ class Session {
         throw RoomError('bad_message', 'Tipo de mensagem desconhecido.');
     }
   }
+
+  void _join(Room room, Map<String, Object?> msg) => _enter(
+    room,
+    room.join(_name(msg), _peer, avatar: _avatar(msg), protocol: _protocol),
+  );
 
   void _enter(Room room, Seat seat, {bool autoStart = true}) {
     this.room = room;

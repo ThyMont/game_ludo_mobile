@@ -102,7 +102,22 @@ class OnlineMatch {
   bool get canTakeBack {
     final color = client.me;
     if (color == null || client.channelDown || client.forfeited) return false;
+    if (_serverState?.winner == color) return false; // só assiste
     return seatOf(color)?.away ?? false;
+  }
+
+  /// O servidor já encerrou a partida (a tela pode ainda estar mostrando as
+  /// últimas jogadas).
+  bool get over => _serverState?.isFinished ?? false;
+
+  bool _closed = false;
+
+  /// A partida acabou para esta pessoa, que saiu depois do 1º lugar: o que o
+  /// servidor mandar daqui em diante não interessa mais.
+  void leaveForGood() {
+    _closed = true;
+    _check?.cancel();
+    client.leave();
   }
 
   OnlineSeat? seatOf(PlayerColor color) => client.room?.seatOf(color);
@@ -112,7 +127,7 @@ class OnlineMatch {
     Duration Function(Move move)? moveAnimation,
     Duration rollAnimation = Duration.zero,
   }) {
-    final previous = _controller?..removeListener(_scheduleCheck);
+    _controller?.removeListener(_scheduleCheck);
     actions.reset();
     final state = _serverState ?? client.game!.state;
     final players = [
@@ -136,7 +151,6 @@ class OnlineMatch {
       players: players,
       initialState: state,
       autoPlaySingleMove: false,
-      captures: previous?.captures ?? const {},
       moveAnimation: moveAnimation,
       rollAnimation: rollAnimation,
       rollSource: _rollFor,
@@ -175,6 +189,7 @@ class OnlineMatch {
   }
 
   void _onUpdate(OnlineGameUpdate update) {
+    if (_closed) return;
     _serverState = update.state;
     final hadController = _controller != null;
     for (final event in update.events) {
@@ -196,6 +211,7 @@ class OnlineMatch {
   /// servidor. Se não for, monta tudo de novo a partir do servidor.
   void _scheduleCheck() {
     _check?.cancel();
+    if (_closed) return;
     _check = Timer(const Duration(milliseconds: 600), () {
       final controller = _controller;
       final server = _serverState;
@@ -207,14 +223,28 @@ class OnlineMatch {
           (me != null && (me.isWaitingForRoll || me.isWaitingForMove)) ||
           controller.state.isFinished;
       if (!idle) return;
-      if (jsonEncode(controller.state.toJson()) !=
-          jsonEncode(server.toJson())) {
+      if (server.isFinished && !controller.state.isFinished) {
+        // Acabou antes do 2º lugar (só a máquina ainda jogava, ou o servidor
+        // é antigo e para no 1º).
+        controller.finish(server);
+        actions.reset();
+      } else if (_position(controller.state) != _position(server)) {
         _desync();
       }
     });
   }
 
+  /// O que precisa bater com o servidor. As contagens ficam de fora: um
+  /// servidor antigo não as manda.
+  static String _position(GameState state) => jsonEncode(
+    state.toJson()
+      ..remove('captures')
+      ..remove('losses')
+      ..remove('runnerUp'),
+  );
+
   void _desync() {
+    if (_closed) return;
     scheduleMicrotask(() => onResync?.call());
   }
 

@@ -114,7 +114,7 @@ Mensagens que o app envia:
 
 | Mensagem | O que faz |
 | --- | --- |
-| `{"type":"hello","protocol":1}` | Informa a versão do app, logo ao conectar |
+| `{"type":"hello","protocol":2}` | Informa a versão do app, logo ao conectar |
 | `{"type":"create","name":"Ana","avatar":"blue","players":4}` | Cria uma sala privada de 2 a 4 lugares e entra nela |
 | `{"type":"join","code":"K7QX","name":"Bia","avatar":"red"}` | Entra numa sala privada pelo código |
 | `{"type":"quick","name":"Ana","avatar":"green"}` | Entra na fila da partida rápida (4 jogadores) |
@@ -129,6 +129,16 @@ estão na fila), `joined` (cor, tipo da sala e token de quem entrou), `room`
 (lugares, com apelido, mascote, se a máquina está jogando e se a pessoa
 desistiu), `game` (estado, eventos do passo e peças que podem andar), `left` e
 `error` (código e mensagem).
+
+### Depois do 1º lugar
+
+Com 3 ou 4 jogadores, a partida segue até sair o 2º lugar. Quem ganhou pode
+ficar assistindo. Sair depois do 1º lugar não é desistência: o app guarda a
+colocação do momento, a máquina joga até o fim e não dá para voltar. Se só a
+máquina ainda disputa o 2º lugar, o servidor encerra a partida na hora.
+
+Os apps anteriores ao protocolo 2 não conhecem essa regra. Se houver um deles
+na sala, a partida acaba no 1º lugar, como antes; por isso o mínimo não subiu.
 
 ### Apps antigos
 

@@ -30,6 +30,7 @@ dev_dependencies:
   # Servidor de verdade nos testes do modo online.
   vludo_server:
     path: server
+  fake_async: ^1.3.3
 
 flutter:
   uses-material-design: true
