@@ -196,10 +196,10 @@ window.Cena = (() => {
         { p: 0, az: -16, el: 31, fov: 30, ppu: base, x: 0, z: 0, cx: L / 2, cy: A * (retrato ? 0.74 : 0.765) },
         { p: 0.12, az: -8, el: 27, fov: 34, ppu: base * 1.25, x: 0, z: 0, cx: L / 2, cy: A * 0.66 },
         { p: 0.3, az: 38, el: 15, fov: 44, ppu: Math.min(L, A) * 0.17, x: 5, z: 1.8, cx: L / 2, cy: A * 0.66 },
-        { p: 0.44, az: 118, el: 24, fov: 40, ppu: Math.min(L, A) * 0.135, x: 3.6, z: 1.4, cx: L / 2, cy: A * 0.62 },
-        { p: 0.56, az: 250, el: 58, fov: 30, ppu: base * 1.05, x: 0, z: 0, cx: L / 2, cy: A * 0.55 },
-        { p: 0.68, az: 360, el: 36.87, fov: 5, ppu: f.w * 0.0335, x: 0, z: 0, cx: f.x + f.w * 0.4998, cy: f.y + f.h * 0.4818 },
-        { p: 1, az: 360, el: 36.87, fov: 5, ppu: f.w * 0.0335, x: 0, z: 0, cx: f.x + f.w * 0.4998, cy: f.y + f.h * 0.4818 },
+        { p: 0.44, az: 66, el: 24, fov: 40, ppu: Math.min(L, A) * 0.135, x: 3.6, z: 1.4, cx: L / 2, cy: A * 0.62 },
+        { p: 0.56, az: 34, el: 48, fov: 30, ppu: base * 1.05, x: 0, z: 0, cx: L / 2, cy: A * 0.55 },
+        { p: 0.68, az: 0, el: 36.87, fov: 5, ppu: f.w * 0.0335, x: 0, z: 0, cx: f.x + f.w * 0.4998, cy: f.y + f.h * 0.4818 },
+        { p: 1, az: 0, el: 36.87, fov: 5, ppu: f.w * 0.0335, x: 0, z: 0, cx: f.x + f.w * 0.4998, cy: f.y + f.h * 0.4818 },
       ];
       let i = 0; while (i < chaves.length - 2 && p > chaves[i + 1].p) i++;
       const a = chaves[i], b = chaves[i + 1], t = suave(faixa(p, a.p, b.p));
@@ -238,10 +238,11 @@ window.Cena = (() => {
       if (lance) {
         lance.t += dt / 1.15;
         const t = Math.min(1, lance.t);
-        y = (1 - quique(t)) * 6 + Math.sin(Math.min(1, t * 2.2) * Math.PI) * 1.2;
+        y = (1 - quique(t)) * 4.6 + Math.sin(Math.min(1, t * 2.2) * Math.PI) * 1.2;
         const g = new T.Quaternion().setFromAxisAngle(lance.eixo, (1 - t) * (1 - t) * lance.giros);
         dado.quaternion.copy(g.multiply(deLado.clone().multiply(paraCima[lance.n])));
-        x += (1 - t) * (1 - t) * 5; z -= (1 - t) * (1 - t) * 4;
+        dado.scale.setScalar(esc * (1 + Math.sin(Math.PI * Math.min(1, t * 1.25)) * 0.6)); // cresce no ar
+        x -= (1 - t) * (1 - t) * 3.4; z += (1 - t) * (1 - t) * 1.5;
         if (t >= 1) { const l = lance; lance = null; l.fim?.(l.n); }
       } else if (!calmo) {
         y = Math.abs(Math.sin(tempo * 1.1)) * 0.12;

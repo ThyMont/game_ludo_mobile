@@ -81,7 +81,7 @@
 
   /* ---------- trilha das regras */
   const mundo = $('#mundo');
-  const PARADAS = [5, 11, 17, 23];
+  const PARADAS = [2, 6, 10, 14];
   const pontos = (n) => { const m = { 1: '4', 6: '035268' }[n]; return `<span class="d2">${Array.from({ length: 9 }, (_, i) => `<i class="${m.includes(i) ? 'x' : ''}"></i>`).join('')}</span>`; };
   const REGRAS = [
     ['Saia com 1 ou 6', 'Cada jogador tem quatro peças. Elas só deixam a base com 1 ou 6, e o 6 ainda dá outra jogada.', pontos(6) + pontos(1)],
@@ -91,26 +91,26 @@
   ];
   let lado = 130;
   const casasEl = [];
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < 13; i++) {
     const c = document.createElement('div');
-    c.className = 'casa' + (i === 0 || i > 18 ? ' cor' : ''); c.style.left = `calc(var(--lado)*${i})`;
-    if (i === 8 || i === 14) c.innerHTML = '<svg><use href="#estrela"/></svg>';
+    c.className = 'casa' + (i === 0 || i > 10 ? ' cor' : ''); c.style.left = `calc(var(--lado)*${i})`;
+    if (i === 4 || i === 8) c.innerHTML = '<svg><use href="#estrela"/></svg>';
     mundo.append(c); casasEl.push(c);
   }
-  mundo.insertAdjacentHTML('beforeend', `<div class="centro" style="left:calc(var(--lado)*22.1)"></div>
-    <svg class="outro" id="rival" style="left:calc(var(--lado)*11.2);color:#2f6fd6"><use href="#peao"/></svg>
-    <svg class="outro" id="amigo" style="left:calc(var(--lado)*17.42);color:#d64545"><use href="#peao"/></svg>
-    <div class="escudo" id="escudo" style="left:calc(var(--lado)*16.73)"></div>` +
-    Array.from({ length: 26 }, (_, i) => `<i class="confete" style="left:calc(var(--lado)*23.2);background:${[...CORES, '#fff'][i % 5]}"></i>`).join('') +
+  mundo.insertAdjacentHTML('beforeend', `<div class="centro" style="left:calc(var(--lado)*13.1)"></div>
+    <svg class="outro" id="rival" style="left:calc(var(--lado)*6.2);color:#2f6fd6"><use href="#peao"/></svg>
+    <svg class="outro" id="amigo" style="left:calc(var(--lado)*10.42);color:#d64545"><use href="#peao"/></svg>
+    <div class="escudo" id="escudo" style="left:calc(var(--lado)*9.73)"></div>` +
+    Array.from({ length: 26 }, (_, i) => `<i class="confete" style="left:calc(var(--lado)*14.2);background:${[...CORES, '#fff'][i % 5]}"></i>`).join('') +
     REGRAS.map(([t, p, a], i) => `<article class="regra" style="left:calc(var(--lado)*${PARADAS[i] - 0.15})"><div class="arteR" aria-hidden="true">${a}</div><h3>${t}</h3><p>${p}</p></article>`).join(''));
   const regras = $$('.regra'), confetes = $$('.confete'), corredor = $('#corredor'), rival = $('#rival'), amigo = $('#amigo'), escudo = $('#escudo'), tituloR = $('.regras .titulo');
   // O peão demora um pouco em cada parada, para dar tempo de ler.
-  const PAUSA = 2.6, total = 23 + PAUSA * 4;
+  const PAUSA = 2.6, total = 14 + PAUSA * 4;
   function casaEm(p) {
     let t = p * total;
     let antes = 0;
     for (const s of PARADAS) { const d = s - antes; if (t <= d) return antes + t; t -= d; if (t <= PAUSA) return s; t -= PAUSA; antes = s; }
-    return 23;
+    return 14;
   }
 
   /* ---------- chuva de peões no fim */
@@ -168,6 +168,14 @@
     if (!cena) { const n = 1 + Math.floor(Math.random() * 6); saiu.textContent = `Saiu ${n}!`; return; }
     if (cena.rolar((n) => { saiu.textContent = n === 6 ? 'Saiu 6! Jogue de novo.' : `Saiu ${n}! O peão vermelho andou ${n} casa${n > 1 ? 's' : ''}.`; })) { saiu.textContent = 'Rolando…'; tocar('dice', 0.6); sujo = 240; }
   });
+
+  // "Quero testar" leva ao ponto em que o dado já caiu no 6, com os dois passos à vista.
+  $$('a[href="#teste"]').forEach((a) => a.addEventListener('click', (e) => {
+    const alvo = $('#teste'), r = alvo.getBoundingClientRect();
+    e.preventDefault();
+    scrollTo({ top: scrollY + r.top + Math.max(0, r.height - innerHeight) * 0.8, behavior: calmo ? 'auto' : 'smooth' });
+    alvo.setAttribute('tabindex', '-1'); alvo.focus({ preventScroll: true });
+  }));
 
   /* ---------- medidas */
   const pinos = Object.fromEntries($$('[data-pin]').map((el) => [el.id, { el, alvo: 0, p: 0, perto: false }]));
@@ -258,15 +266,15 @@
     if (i !== casaAntes) { casaAntes = i; casasEl.forEach((c, n) => c.classList.toggle('pisou', n === i)); if (perto('regras')) tocar('step', 0.4); }
     const sumir = faixa(p, 0.03, 0.09);
     tituloR.style.opacity = 1 - sumir; tituloR.style.transform = `translateX(${-sumir * 160}px)`;
-    regras.forEach((r, n) => r.style.setProperty('--v', suave(clamp(1 - (Math.abs(x - PARADAS[n]) - 0.6) / 2.6))));
+    regras.forEach((r, n) => r.style.setProperty('--v', suave(clamp(1 - (Math.abs(x - PARADAS[n]) - 0.4) / 1.7))));
     // Captura: o rival voa quando o peão pousa.
-    const voo = faixa(p * total, 5 + PAUSA + 5.8, 5 + PAUSA + 6 + PAUSA * 0.9);
+    const voo = faixa(p * total, 6 + PAUSA - 0.2, 6 + PAUSA + PAUSA * 0.9);
     rival.style.transform = `translate(${-voo * lado * 5}px,${-Math.sin(voo * Math.PI * 0.72) * A * 0.62}px) rotate(${-voo * 720}deg)`;
     rival.style.opacity = 1 - faixa(voo, 0.8, 1);
-    const jun = faixa(p * total, 17 + PAUSA * 2 - 0.4, 17 + PAUSA * 2 + 0.7), solta = faixa(p * total, 17 + PAUSA * 3, 17 + PAUSA * 3 + 0.6);
+    const jun = faixa(p * total, 10 + PAUSA * 2 - 0.4, 10 + PAUSA * 2 + 0.7), solta = faixa(p * total, 10 + PAUSA * 3, 10 + PAUSA * 3 + 0.6);
     escudo.style.setProperty('--e', Math.max(0, mola(jun) * (1 - solta)));
     amigo.style.transform = `translateY(${-Math.sin(jun * Math.PI) * 34}px)`;
-    const festa = faixa(p * total, 23 + PAUSA * 3 - 0.1, total);
+    const festa = faixa(p * total, 14 + PAUSA * 3 - 0.1, total);
     confetes.forEach((c, n) => {
       const a = (n / confetes.length) * Math.PI * 2, r = lado * (1.4 + (n % 5) * 0.45) * sai(festa);
       c.style.opacity = festa > 0 ? 1 - faixa(festa, 0.8, 1) * 0.4 : 0;
@@ -274,16 +282,18 @@
     });
   }
 
-  function pilha() {
-    const tops = temas.map((t) => t.el.getBoundingClientRect().top);
-    if (tops[0] > A * 1.3 || tops[tops.length - 1] < -A * 1.4) return;
+  function pilha(p) {
+    // Cada cartão sobe e cobre o anterior, com uma pausa para ver o tema.
+    const q = p * (temas.length - 1) + 0.12;
+    const falta = temas.map((_, i) => (i ? 1 - suave(faixa(q, i - 0.72, i)) : 0));
     temas.forEach((t, i) => {
       let cob = 0;
-      for (let j = i + 1; j < tops.length; j++) cob += clamp(1 - (tops[j] - 80) / (A * 0.86));
-      t.el.style.transform = `scale(${1 - Math.min(cob, 4) * 0.028})`;
-      const e = clamp((tops[i] - 74 - i * 13) / (A * 0.8));
-      t.tab.style.transform = `translate(${e * 34}%,${Math.min(cob, 1) * -7}%) rotate(${e * 20 - Math.min(cob, 1) * 5}deg) scale(${1 + e * 0.25 - Math.min(cob, 1) * 0.08})`;
-      t.mov.style.transform = `translateY(${e * 160 - Math.min(cob, 1) * 60}px)`;
+      for (let j = i + 1; j < temas.length; j++) cob += 1 - falta[j];
+      const e = falta[i], c = Math.min(cob, 1);
+      t.el.style.visibility = e > 0.995 ? 'hidden' : 'visible';
+      t.el.style.transform = `translateY(${e * A}px) scale(${1 - Math.min(cob, 4) * 0.022})`;
+      t.tab.style.transform = `translate(${e * 26}%,${c * -5}%) rotate(${e * 14 - c * 4}deg) scale(${1 + e * 0.18 - c * 0.06})`;
+      t.mov.style.transform = `translateY(${e * 120 - c * 50}px)`;
     });
   }
 
@@ -301,7 +311,7 @@
       const alvo = clamp(-r.top / Math.max(1, r.height - A));
       o.perto = r.top < A * 1.05 && r.bottom > -A * 0.05;
       const longe = Math.abs(alvo - o.p) * (r.height - A) > A * 2.5;
-      o.p = longe ? alvo : o.p + (alvo - o.p) * (1 - Math.exp(-dt * 11));
+      o.p = longe ? alvo : o.p + (alvo - o.p) * (1 - Math.exp(-dt * 6.5));
       if (Math.abs(alvo - o.p) < 0.0002) o.p = alvo;
     }
     if (!calmo) {
@@ -309,8 +319,8 @@
       if (perto('modos')) modos(pinos.modos.p);
       if (perto('regras')) regrasCena(pinos.regras.p);
       if (perto('teste')) palcoTeste.style.setProperty('--p', pinos.teste.p);
-      pilha();
-      for (const t of fitas) { t.x += t.dir * (dt * 46 + vel * 0.55); t.el.style.transform = `translateX(${-t.passo + (((t.x % t.passo) + t.passo) % t.passo) - t.passo}px) skewX(${clamp(-vel * 0.25, -14, 14)}deg)`; }
+      if (perto('pilhaPin')) pilha(pinos.pilhaPin.p);
+      for (const t of fitas) { t.x += t.dir * (dt * 40 + vel * 0.25); t.el.style.transform = `translateX(${-t.passo + (((t.x % t.passo) + t.passo) % t.passo) - t.passo}px) skewX(${clamp(-vel * 0.12, -6, 6)}deg)`; }
       const rl = letreiro.getBoundingClientRect();
       if (rl.top < A * 1.4) letras.forEach((e, i) => e.style.setProperty('--l', sai(faixa(A - rl.top - i * rl.height * 0.1, 0, rl.height * 0.62))));
     }
