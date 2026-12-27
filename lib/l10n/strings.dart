@@ -190,6 +190,18 @@ abstract class Strings {
   String place(int n);
   String homeCount(int n);
 
+  /// Capturas e peças perdidas, os critérios de desempate.
+  String tally(int captures, int losses);
+  String get secondPlace;
+
+  /// A máquina ganhou: continuar pelo 2º lugar?
+  String get keepGoingQuestion;
+  String get keepGoing;
+  String get seeResults;
+  String get endNowQuestion;
+  String get endNowBody;
+  String get endNow;
+
   // Progresso
   String get progressTitle;
   String get games;

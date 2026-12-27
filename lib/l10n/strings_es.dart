@@ -176,6 +176,8 @@ class StringsEs extends Strings {
   @override
   List<String> get rules => const [
     'Cada jugador tiene 4 fichas. Gana quien lleve todas al centro primero.',
+    'Con 3 o 4 jugadores, la partida sigue hasta definir el 2º lugar. '
+        'Desempatan las fichas en el centro, las capturas y las perdidas.',
     'Una ficha solo sale de casa con un 1 o un 6.',
     'Sacar un 6 da derecho a tirar otra vez. Tres 6 seguidos hacen perder el '
         'turno.',
@@ -289,6 +291,24 @@ class StringsEs extends Strings {
   String place(int n) => '$nº';
   @override
   String homeCount(int n) => '$n/4 en el centro';
+  @override
+  String tally(int captures, int losses) =>
+      '${captures == 1 ? '1 captura' : '$captures capturas'} · '
+      '${losses == 1 ? '1 perdida' : '$losses perdidas'}';
+  @override
+  String get secondPlace => 'Quedaste en 2º lugar.';
+  @override
+  String get keepGoingQuestion => '¿Quieres seguir por el 2º lugar?';
+  @override
+  String get keepGoing => 'Seguir';
+  @override
+  String get seeResults => 'Ver resultados';
+  @override
+  String get endNowQuestion => '¿Terminar la partida?';
+  @override
+  String get endNowBody => 'Cuenta tu posición actual.';
+  @override
+  String get endNow => 'Terminar';
 
   @override
   String get progressTitle => 'Tu progreso';

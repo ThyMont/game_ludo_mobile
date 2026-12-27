@@ -55,6 +55,12 @@ class GameWon extends GameEvent {
   final PlayerColor color;
 }
 
+/// Definiu o 2º lugar, e com ele o fim da partida.
+class SecondPlace extends GameEvent {
+  const SecondPlace(this.color);
+  final PlayerColor color;
+}
+
 /// Resultado de um passo: o novo estado e os eventos, em ordem.
 class StepResult {
   const StepResult(this.state, this.events);
@@ -166,17 +172,43 @@ class GameEngine {
     };
     pieces[color]![chosen.pieceIndex] = chosen.to;
     final events = <GameEvent>[PieceMoved(chosen)];
+    final losses = {...state.losses};
     for (final capture in chosen.captures) {
+      losses[capture.color] = losses[capture.color]! + 1;
       pieces[capture.color]![capture.pieceIndex] = inBase;
       events.add(PieceCaptured(capture, by: color));
     }
 
-    final moved = state.copyWith(pieces: pieces, lastRoll: () => null);
+    final moved = state.copyWith(
+      pieces: pieces,
+      lastRoll: () => null,
+      captures: {
+        ...state.captures,
+        color: state.captures[color]! + chosen.captures.length,
+      },
+      losses: losses,
+    );
 
     if (moved.hasWon(color)) {
+      if (state.winner != null) {
+        events.add(SecondPlace(color));
+        return StepResult(
+          moved.copyWith(phase: TurnPhase.finished, runnerUp: () => color),
+          events,
+        );
+      }
       events.add(GameWon(color));
+      final won = moved.copyWith(winner: () => color);
+      final rest = [
+        for (final c in state.players)
+          if (c != color) c,
+      ];
+      if (rest.length > 1 && rules.playForSecond) return _passTurn(won, events);
       return StepResult(
-        moved.copyWith(phase: TurnPhase.finished, winner: () => color),
+        won.copyWith(
+          phase: TurnPhase.finished,
+          runnerUp: () => rest.length == 1 ? rest.single : null,
+        ),
         events,
       );
     }
@@ -220,7 +252,11 @@ class GameEngine {
       (rules.starSquaresAreSafe && starSquares.contains(square));
 
   StepResult _passTurn(GameState state, List<GameEvent> events) {
-    final next = (state.currentPlayerIndex + 1) % state.players.length;
+    // Quem já terminou não joga mais.
+    var next = state.currentPlayerIndex;
+    do {
+      next = (next + 1) % state.players.length;
+    } while (state.hasWon(state.players[next]));
     events.add(TurnPassed(from: state.currentPlayer, to: state.players[next]));
     return StepResult(
       state.copyWith(

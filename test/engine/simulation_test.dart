@@ -39,6 +39,9 @@ void main() {
 
         expect(state.winner, isNotNull);
         expect(state.hasWon(state.winner!), isTrue);
+        expect(state.runnerUp, isNotNull);
+        expect(state.runnerUp, isNot(state.winner));
+        if (players.length > 2) expect(state.hasWon(state.runnerUp!), isTrue);
       }
     });
   }

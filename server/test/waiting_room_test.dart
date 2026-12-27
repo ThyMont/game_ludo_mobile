@@ -112,6 +112,14 @@ void main() {
     lobby.dispose();
   });
 
+  test('a versão mínima vem da configuração do servidor', () {
+    expect(minProtocolFrom({}), minOnlineProtocol);
+    expect(minProtocolFrom({'VLUDO_MIN_PROTOCOL': '2'}), 2);
+    expect(minProtocolFrom({'VLUDO_MIN_PROTOCOL': 'x'}), minOnlineProtocol);
+    // Um número alto demais não pode barrar o app atual.
+    expect(minProtocolFrom({'VLUDO_MIN_PROTOCOL': '99'}), onlineProtocol);
+  });
+
   test('o app desta versão é aceito', () {
     expect(onlineProtocol, greaterThanOrEqualTo(minOnlineProtocol));
   });

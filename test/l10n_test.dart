@@ -40,7 +40,7 @@ void main() {
     for (final language in AppLanguage.values.skip(1)) {
       final s = language.strings;
       expect(s.language, language);
-      expect(s.rules, hasLength(7), reason: language.name);
+      expect(s.rules, hasLength(8), reason: language.name);
       for (var i = 0; i < 5; i++) {
         expect(s.levelName(i), isNotEmpty);
       }

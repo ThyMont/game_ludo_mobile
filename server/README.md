@@ -114,7 +114,7 @@ Mensagens que o app envia:
 
 | Mensagem | O que faz |
 | --- | --- |
-| `{"type":"hello","protocol":1}` | Informa a versão do app, logo ao conectar |
+| `{"type":"hello","protocol":2}` | Informa a versão do app, logo ao conectar |
 | `{"type":"create","name":"Ana","avatar":"blue","players":4}` | Cria uma sala privada de 2 a 4 lugares e entra nela |
 | `{"type":"join","code":"K7QX","name":"Bia","avatar":"red"}` | Entra numa sala privada pelo código |
 | `{"type":"quick","name":"Ana","avatar":"green"}` | Entra na fila da partida rápida (4 jogadores) |
@@ -130,6 +130,17 @@ estão na fila), `joined` (cor, tipo da sala e token de quem entrou), `room`
 desistiu), `game` (estado, eventos do passo e peças que podem andar), `left` e
 `error` (código e mensagem).
 
+### Depois do 1º lugar
+
+Com 3 ou 4 jogadores, a partida segue até sair o 2º lugar. Quem ganhou pode
+ficar assistindo. Sair depois do 1º lugar não é desistência: o app guarda a
+colocação do momento, a máquina joga até o fim e não dá para voltar. Se só a
+máquina ainda disputa o 2º lugar, o servidor encerra a partida na hora.
+
+Os apps anteriores ao protocolo 2 não conhecem essa regra. Se houver um deles
+na sala, por o servidor ainda aceitar versões antigas, a partida acaba no 1º
+lugar, como antes.
+
 ### Apps antigos
 
 O app e o servidor aplicam as mesmas regras em paralelo. Quando uma mudança
@@ -137,8 +148,12 @@ faria um app antigo se perder numa partida (regra nova, mensagem que mudou de
 formato), em `packages/vludo_engine/lib/src/online_protocol.dart`:
 
 1. aumente `onlineProtocol`;
-2. ponha o mesmo número em `minOnlineProtocol`;
+2. ponha o mesmo número em `VLUDO_MIN_PROTOCOL`, no `fly.toml` e no
+   `fly.dev.toml`;
 3. publique o app na loja e, com ele disponível, o servidor.
+
+Para adiar ou desligar a exigência, mude só essa variável (0 aceita todos) e
+publique o servidor de novo.
 
 Quem estiver com um app abaixo do mínimo recebe `update_required` e vê o aviso
 para atualizar; o jogo local continua funcionando. Mudanças só visuais não

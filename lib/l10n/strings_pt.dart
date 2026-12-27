@@ -171,6 +171,8 @@ class StringsPt extends Strings {
   @override
   List<String> get rules => const [
     'Cada jogador tem 4 peças. Vence quem levar todas ao centro primeiro.',
+    'Com 3 ou 4 jogadores, a partida segue até sair o 2º lugar. No placar, '
+        'desempatam as peças no centro, as capturas e as peças perdidas.',
     'Uma peça só sai da base com 1 ou 6.',
     'Tirar 6 dá direito a jogar de novo. Três 6 seguidos fazem perder a vez.',
     'Parar numa casa com peça adversária manda essa peça de volta para a '
@@ -283,6 +285,24 @@ class StringsPt extends Strings {
   String place(int n) => '$nº';
   @override
   String homeCount(int n) => '$n/4 no centro';
+  @override
+  String tally(int captures, int losses) =>
+      '${captures == 1 ? '1 captura' : '$captures capturas'} · '
+      '${losses == 1 ? '1 perdida' : '$losses perdidas'}';
+  @override
+  String get secondPlace => 'Você ficou em 2º lugar.';
+  @override
+  String get keepGoingQuestion => 'Quer continuar pelo 2º lugar?';
+  @override
+  String get keepGoing => 'Continuar';
+  @override
+  String get seeResults => 'Ver placar';
+  @override
+  String get endNowQuestion => 'Encerrar a partida?';
+  @override
+  String get endNowBody => 'Vale a sua colocação de agora.';
+  @override
+  String get endNow => 'Encerrar';
 
   @override
   String get progressTitle => 'Seu progresso';

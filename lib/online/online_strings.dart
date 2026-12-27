@@ -38,6 +38,14 @@ abstract class OnlineStrings {
   String get leaveQuickBody;
   String get leavePrivateBody;
   String get leave;
+
+  /// Depois do 1º lugar, enquanto os outros disputam o 2º.
+  String get wonBody;
+  String get watch;
+  String get watching;
+  String playingForSecond(String winner);
+  String get leaveNowBody;
+  String get leaveWonBody;
   String get forfeitTitle;
   String get forfeitBody;
   String get matchLostTitle;
@@ -158,6 +166,22 @@ class _Pt extends OnlineStrings {
       'A máquina joga por você até você voltar para a sala.';
   @override
   String get leave => 'Sair';
+  @override
+  String get wonBody =>
+      'Assista à disputa pelo 2º lugar ou saia: a sua vitória já está garantida.';
+  @override
+  String get watch => 'Assistir';
+  @override
+  String get watching => 'Você venceu! Assistindo ao final.';
+  @override
+  String playingForSecond(String winner) =>
+      '$winner venceu! A partida segue pelo 2º lugar.';
+  @override
+  String get leaveNowBody =>
+      'Vale a sua colocação de agora, e não dá para voltar.';
+  @override
+  String get leaveWonBody =>
+      'A sua vitória já está garantida, mas não dá para voltar.';
   @override
   String get forfeitTitle => 'Você perdeu a partida';
   @override
@@ -291,6 +315,22 @@ class _En extends OnlineStrings {
   @override
   String get leave => 'Leave';
   @override
+  String get wonBody =>
+      'Watch the race for 2nd place or leave: your win is already safe.';
+  @override
+  String get watch => 'Watch';
+  @override
+  String get watching => 'You won! Watching the rest.';
+  @override
+  String playingForSecond(String winner) =>
+      '$winner won! The match goes on for 2nd place.';
+  @override
+  String get leaveNowBody =>
+      'Your current placement will count, and you can’t come back.';
+  @override
+  String get leaveWonBody =>
+      'Your win is already safe, but you can’t come back.';
+  @override
   String get forfeitTitle => 'You lost the match';
   @override
   String get forfeitBody =>
@@ -423,6 +463,21 @@ class _Es extends OnlineStrings {
   @override
   String get leave => 'Salir';
   @override
+  String get wonBody =>
+      'Mira la lucha por el 2º lugar o sal: tu victoria ya está asegurada.';
+  @override
+  String get watch => 'Mirar';
+  @override
+  String get watching => '¡Ganaste! Mirando el final.';
+  @override
+  String playingForSecond(String winner) =>
+      '¡Ganó $winner! La partida sigue por el 2º lugar.';
+  @override
+  String get leaveNowBody => 'Cuenta tu posición actual y no podrás volver.';
+  @override
+  String get leaveWonBody =>
+      'Tu victoria ya está asegurada, pero no podrás volver.';
+  @override
   String get forfeitTitle => 'Perdiste la partida';
   @override
   String get forfeitBody =>
@@ -554,6 +609,22 @@ class _Fr extends OnlineStrings {
       'La machine joue pour vous jusqu’à votre retour dans la salle.';
   @override
   String get leave => 'Quitter';
+  @override
+  String get wonBody =>
+      'Regardez la course à la 2e place ou quittez : votre victoire est acquise.';
+  @override
+  String get watch => 'Regarder';
+  @override
+  String get watching => 'Gagné ! Vous regardez la fin.';
+  @override
+  String playingForSecond(String winner) =>
+      '$winner a gagné ! La partie continue pour la 2e place.';
+  @override
+  String get leaveNowBody =>
+      'Votre place actuelle comptera, et vous ne pourrez pas revenir.';
+  @override
+  String get leaveWonBody =>
+      'Votre victoire est acquise, mais vous ne pourrez pas revenir.';
   @override
   String get forfeitTitle => 'Vous avez perdu la partie';
   @override

@@ -8,6 +8,10 @@ primary_region = "iad"
 
 [env]
   PORT = "8080"
+  # Quem tem um app abaixo desta versão do online vê o aviso para atualizar e
+  # não joga online. ATENÇÃO: só publique com o app novo já disponível na Play
+  # Store. 0 aceita todos.
+  VLUDO_MIN_PROTOCOL = "2"
   # App que abre os links de convite (/sala/CODIGO) deste servidor.
   VLUDO_PUBLIC_URL = "https://vludo.com.br"
   VLUDO_ANDROID_PACKAGE = "com.thymont.ludo"

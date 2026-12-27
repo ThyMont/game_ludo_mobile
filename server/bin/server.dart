@@ -9,7 +9,10 @@ import 'package:vludo_server/vludo_server.dart';
 Future<void> main() async {
   final port = int.tryParse(Platform.environment['PORT'] ?? '') ?? 8080;
   final invite = InviteConfig.fromEnvironment(Platform.environment);
-  final lobby = Lobby(inviteUrl: invite.publicUrl);
+  final lobby = Lobby(
+    inviteUrl: invite.publicUrl,
+    minProtocol: minProtocolFrom(Platform.environment),
+  );
   final handler = const Pipeline()
       .addMiddleware(logRequests())
       .addHandler(

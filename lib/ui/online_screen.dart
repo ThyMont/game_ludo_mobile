@@ -13,6 +13,7 @@ import '../online/invites.dart';
 import '../online/online_client.dart';
 import '../online/online_match.dart';
 import '../online/online_strings.dart';
+import '../online/pending_result.dart';
 import '../progress/profile.dart';
 import '../progress/progress.dart';
 import '../storage/key_value_store.dart';
@@ -175,6 +176,7 @@ class _OnlineScreenState extends State<OnlineScreen>
     setState(() {});
     final room = client.room;
     final game = client.game;
+    _recordPending();
     // Voltou a uma partida rápida que já tinha contado como derrota.
     if (client.error == 'forfeited' && !_forfeitRecorded) {
       _forfeitRecorded = true;
@@ -196,6 +198,29 @@ class _OnlineScreenState extends State<OnlineScreen>
       return;
     }
     if (!room.waiting && !client.forfeited) unawaited(_openGame());
+  }
+
+  /// O app fechou depois do 1º lugar de uma partida, e ela acabou ou não dá
+  /// mais para voltar: conta a colocação em vez de uma derrota.
+  void _recordPending() {
+    if (_inGame) return;
+    final pending = PendingResult.read(_store);
+    if (pending == null) return;
+    var result = pending.result;
+    final room = client.room;
+    if (room == null) {
+      if (client.savedSession != null) return; // ainda tentando voltar
+    } else if (room.code == pending.room) {
+      final state = client.game?.state;
+      if (state == null || !state.isFinished) return; // a partida continua
+      result = MatchResult.of(state, client.me!);
+    }
+    PendingResult.clear(_store);
+    AppScope.maybeOf(context)?.progress?.record(result);
+    if (client.error == 'forfeited') {
+      client.error = null; // não foi derrota
+      _forfeitRecorded = true;
+    }
   }
 
   Future<void> _openGame() async {

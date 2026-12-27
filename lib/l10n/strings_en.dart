@@ -170,6 +170,8 @@ class StringsEn extends Strings {
   List<String> get rules => const [
     'Each player has 4 pieces. The first to bring all of them to the center '
         'wins.',
+    'With 3 or 4 players, the game goes on until 2nd place is decided. Ties '
+        'are broken by pieces in the center, captures and pieces lost.',
     'A piece only leaves its base with a 1 or a 6.',
     'Rolling a 6 gives you another turn. Three 6s in a row lose the turn.',
     'Landing on an opponent sends that piece back to its base and gives you '
@@ -284,6 +286,23 @@ class StringsEn extends Strings {
   };
   @override
   String homeCount(int n) => '$n/4 in the center';
+  @override
+  String tally(int captures, int losses) =>
+      '${captures == 1 ? '1 capture' : '$captures captures'} · $losses lost';
+  @override
+  String get secondPlace => 'You finished in 2nd place.';
+  @override
+  String get keepGoingQuestion => 'Keep playing for 2nd place?';
+  @override
+  String get keepGoing => 'Keep playing';
+  @override
+  String get seeResults => 'See results';
+  @override
+  String get endNowQuestion => 'End the game?';
+  @override
+  String get endNowBody => 'Your current placement will count.';
+  @override
+  String get endNow => 'End game';
 
   @override
   String get progressTitle => 'Your progress';

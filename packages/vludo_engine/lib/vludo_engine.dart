@@ -10,3 +10,4 @@ export 'src/game_state.dart';
 export 'src/move.dart';
 export 'src/online_protocol.dart';
 export 'src/rules.dart';
+export 'src/standings.dart';

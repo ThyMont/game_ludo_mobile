@@ -15,6 +15,7 @@ class RuleSet {
     this.startSquaresAreSafe = true,
     this.starSquaresAreSafe = true,
     this.pairsAreSafe = true,
+    this.playForSecond = true,
   });
 
   /// Valores do dado que tiram uma peça da base.
@@ -44,6 +45,10 @@ class RuleSet {
   /// Duas ou mais peças da mesma cor na mesma casa ficam protegidas: quem
   /// cai ali não captura nenhuma delas.
   final bool pairsAreSafe;
+
+  /// Depois do 1º lugar, os outros seguem jogando até sair o 2º. Desligado,
+  /// a partida acaba no 1º.
+  final bool playForSecond;
 
   static const classic = RuleSet();
 }
