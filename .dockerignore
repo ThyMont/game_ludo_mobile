@@ -4,7 +4,6 @@
 !packages/vludo_engine/
 !server/
 !landing/
-!landing-simples/
 landing/README.md
 **/.dart_tool/
 **/build/

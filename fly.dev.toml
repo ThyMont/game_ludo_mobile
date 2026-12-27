@@ -14,9 +14,6 @@ primary_region = "iad"
   # SHA-256 da chave debug do PC que gera o APK de testes.
   VLUDO_ANDROID_SHA256 = "88:62:0D:F3:3B:9F:C5:88:7B:B1:01:3C:84:65:F2:55:14:12:A7:8C:F8:9F:C8:14:ED:1F:11:93:3E:01:52:BF"
 
-  # Páginas em avaliação: /previa/animada/ e /previa/simples/.
-  VLUDO_PREVIEWS = "animada=/app/previa/animada,simples=/app/previa/simples"
-
 [http_service]
   internal_port = 8080
   force_https = true

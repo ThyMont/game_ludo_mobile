@@ -17,7 +17,7 @@ Future<void> main() async {
           lobby,
           testPage: loadTestPage(),
           appDir: appWebDir(),
-          previews: previewDirs(Platform.environment),
+          landingDir: landingPageDir(),
           invite: invite,
         ),
       );

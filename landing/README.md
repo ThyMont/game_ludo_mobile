@@ -9,4 +9,7 @@ HTML, CSS e JavaScript puros, sem etapa de build. Para ver no computador:
 - `js/three-vludo.min.js`: three.js 0.170 (licença MIT) reduzido ao que a cena usa.
 - `img/tabuleiro-*.webp` e `img/topo-classic.webp` vêm dos temas desenhados pelo próprio app.
 
+O servidor (`server/`) entrega esta pasta na página inicial do endereço.
+No lançamento, troque os dois passos do teste (seção `#teste`) pelo botão da loja.
+
 Com "reduzir movimento" ligado no aparelho, a página fica estática. Sem WebGL, uma imagem substitui a cena 3D.

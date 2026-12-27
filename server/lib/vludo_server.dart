@@ -34,27 +34,23 @@ class _SocketPeer implements Peer {
 /// * `/sala/CODIGO`: página do convite, para quem não tem o app;
 /// * `/.well-known/assetlinks.json`: autoriza o app Android a abrir esses
 ///   links direto;
-/// * `/`: página inicial do endereço;
+/// * `/`: página inicial do endereço, da pasta [landingDir];
 /// * `/teste`: página simples para testar salas pelo navegador;
 /// * `/app/`: o app (build web), se [appDir] existir, para testar pelo
-///   celular no mesmo Wi-Fi;
-/// * `/previa/NOME/`: páginas em avaliação, das pastas de [previews] (só no
-///   servidor de testes).
+///   celular no mesmo Wi-Fi.
 Handler buildHandler(
   Lobby lobby, {
   String? testPage,
   String? appDir,
-  Map<String, String> previews = const {},
+  String? landingDir,
   InviteConfig invite = const InviteConfig(),
 }) {
   final app = appDir != null && Directory(appDir).existsSync()
       ? createStaticHandler(appDir, defaultDocument: 'index.html')
       : null;
-  final previewHandlers = {
-    for (final MapEntry(key: name, value: dir) in previews.entries)
-      if (Directory(dir).existsSync())
-        name: createStaticHandler(dir, defaultDocument: 'index.html'),
-  };
+  final landing = landingDir != null && Directory(landingDir).existsSync()
+      ? createStaticHandler(landingDir, defaultDocument: 'index.html')
+      : null;
   final ws = webSocketHandler((WebSocketChannel channel, String? _) {
     final session = lobby.connect(_SocketPeer(channel));
     channel.stream.listen(
@@ -78,16 +74,6 @@ Handler buildHandler(
       if (path == 'app') return Response.movedPermanently('/app/');
       return app(request.change(path: 'app'));
     }
-    if (request.url.pathSegments case ['previa', final name, ...final rest]) {
-      final page = previewHandlers[name];
-      if (page == null) return Response.notFound('Não encontrado');
-      if (rest.isEmpty) return Response.movedPermanently('/previa/$name/');
-      final response = await page(request.change(path: 'previa/$name'));
-      // Página em avaliação: fora dos buscadores e sempre a versão atual.
-      return response.change(
-        headers: {'x-robots-tag': 'noindex', 'cache-control': 'no-cache'},
-      );
-    }
     if (path.startsWith('sala/')) return invitePage(request, lobby, invite);
     switch (path) {
       case '.well-known/assetlinks.json':
@@ -99,8 +85,6 @@ Handler buildHandler(
         return ws(request);
       case 'health':
         return Response.ok('ok');
-      case '':
-        return homePage(request, invite);
       case 'teste':
         if (testPage != null) {
           return Response.ok(
@@ -109,7 +93,11 @@ Handler buildHandler(
           );
         }
     }
-    return Response.notFound('Não encontrado');
+    if (landing == null) return Response.notFound('Não encontrado');
+    final response = await landing(request);
+    // O navegador confere a versão a cada visita, para não misturar arquivos
+    // de publicações diferentes.
+    return response.change(headers: {'cache-control': 'no-cache'});
   };
 }
 
@@ -119,12 +107,11 @@ String appWebDir() =>
     Platform.environment['VLUDO_WEB'] ??
     File.fromUri(Platform.script.resolve('../../build/web')).path;
 
-/// Páginas em avaliação da variável VLUDO_PREVIEWS, no formato
-/// `nome=pasta,nome=pasta`. Sem a variável, nenhuma.
-Map<String, String> previewDirs(Map<String, String> environment) => {
-  for (final item in (environment['VLUDO_PREVIEWS'] ?? '').split(','))
-    if (item.split('=') case [final name, final dir]) name.trim(): dir.trim(),
-};
+/// Pasta da página inicial (`landing` na raiz do projeto), ou a da variável
+/// VLUDO_LANDING.
+String landingPageDir() =>
+    Platform.environment['VLUDO_LANDING'] ??
+    File.fromUri(Platform.script.resolve('../../landing')).path;
 
 /// Lê a página de teste que fica em `web/index.html`, se existir.
 String? loadTestPage() {
