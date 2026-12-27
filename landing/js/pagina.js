@@ -28,7 +28,7 @@
     const abre = (no) => {
       for (const f of [...no.childNodes]) {
         if (f.nodeType === 3) {
-          const partes = f.textContent.split(/(\s+)/).map((t) => {
+          const partes = f.textContent.split(/([ \n]+)/).map((t) => {
             if (!t.trim()) return document.createTextNode(t);
             const a = document.createElement('span'), b = document.createElement('b');
             a.className = 'pl'; a.style.setProperty('--i', i++); b.textContent = t; a.append(b); return a;
@@ -39,35 +39,35 @@
     };
     abre(el);
   }
-  $$('[data-palavras], h1').forEach(palavras);
+  const titulos = $$('[data-palavras], h1');
+  titulos.forEach(palavras);
   const visto = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('vis'); e.target.dispatchEvent(new Event('vis')); visto.unobserve(e.target); } }), { threshold: 0.2 });
   $$('[data-palavras], h1, .rv').forEach((e) => visto.observe(e));
 
   /* ---------- fitas */
-  const frases = [['Capturou!', 'Casa segura', 'Tirou 6, jogue de novo', 'Peça no centro'], ['Sua vez', 'Rolou o dado', 'De volta para a base', 'Quase no centro']];
   const fitas = $$('[data-fita]').map((el, n) => {
-    const um = frases[n].map((f, i) => `<span>${f}${peao(CORES[(i + n * 2) % 4])}</span>`).join('');
-    el.innerHTML = um.repeat(8);
-    return { el, dir: +el.dataset.fita, x: 0, passo: 1 };
+    const escrever = () => { el.innerHTML = T('fitas')[n].map((f, i) => `<span>${f}${peao(CORES[(i + n * 2) % 4])}</span>`).join('').repeat(8); };
+    escrever();
+    return { el, escrever, dir: +el.dataset.fita, x: 0, passo: 1 };
   });
 
   /* ---------- temas */
   const TEMAS = [
-    ['classic', 'Clássico', 'O ludo de sempre, com relevo', 1, '#d9e3f0', '#1a2130', CORES],
-    ['wood', 'Madeira', 'Tabuleiro entalhado e pegadas pelo caminho', 1, '#7a4d2a', '#fff6e6', ['#f0d9b0']],
-    ['candy', 'Doce', 'Confeitos por onde a peça passa', 1, '#ffb7c8', '#4a0f26', ['#ee2059', '#1274ee', '#ffab00', '#1b9259', '#ffffff']],
-    ['neon', 'Neon', 'Luzes que deixam rastro no escuro', 0, '#160d38', '#ffffff', ['#ff3d7f', '#3dff95', '#ffe14d', '#3dd2ff']],
-    ['dogs', 'Cães', 'Cada cor é um cachorro', 0, '#2f8a56', '#ffffff', ['#ffffff']],
-    ['elements', 'Elementos', 'Fogo, terra, ar e água', 0, '#c4441f', '#ffffff', ['#ffd45c', '#ffb199', '#ffe9b8']],
+    ['classic', 1, '#d9e3f0', '#1a2130', CORES],
+    ['wood', 1, '#7a4d2a', '#fff6e6', ['#f0d9b0']],
+    ['candy', 1, '#ffb7c8', '#4a0f26', ['#ee2059', '#1274ee', '#ffab00', '#1b9259', '#ffffff']],
+    ['neon', 0, '#160d38', '#ffffff', ['#ff3d7f', '#3dff95', '#ffe14d', '#3dd2ff']],
+    ['dogs', 0, '#2f8a56', '#ffffff', ['#ffffff']],
+    ['elements', 0, '#c4441f', '#ffffff', ['#ffd45c', '#ffb199', '#ffe9b8']],
   ];
   let semente = 7; const sorte = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
   const simbolo = { wood: ['pe'], dogs: ['patinha'], elements: ['chama', 'onda', 'monte'] };
-  $('#pilha').innerHTML = TEMAS.map(([id, nome, frase, gratis, bg, fg, pts], n) => {
+  $('#pilha').innerHTML = TEMAS.map(([id, gratis, bg, fg, pts], n) => {
     const mov = Array.from({ length: id === 'candy' ? 34 : 18 }, (_, i) => {
       const st = `left:${(sorte() * 98).toFixed(1)}%;top:${(sorte() * 94).toFixed(1)}%;--t:${Math.round(26 + sorte() * 44)}px;--pc:${pts[i % pts.length]};--g:${Math.round(sorte() * 180 - 90)}deg;--d:${(5 + sorte() * 6).toFixed(1)}s;--a:-${(sorte() * 9).toFixed(1)}s`;
       return simbolo[id] ? `<svg style="${st}"><use href="#${simbolo[id][i % simbolo[id].length]}"/></svg>` : `<i style="${st}"></i>`;
     }).join('');
-    return `<article class="tema ${id}" style="--n:${n};--bg:${bg};--fg:${fg}"><div class="c"><div class="mov" aria-hidden="true">${mov}</div><span class="preco">${gratis ? 'Grátis para sempre' : 'Especial, liberado no teste'}</span><img class="tab" src="img/tabuleiro-${id}.webp" alt="Tabuleiro do tema ${nome}" width="1528" height="988"${n > 1 ? ' loading="lazy"' : ''}><div class="t"><h3>${nome}</h3><p>${frase}</p></div></div></article>`;
+    return `<article class="tema ${id}" style="--n:${n};--bg:${bg};--fg:${fg}"><div class="c"><div class="mov" aria-hidden="true">${mov}</div><span class="preco" data-t="${gratis ? 'gratis' : 'especial'}"></span><img class="tab" src="img/tabuleiro-${id}.webp" alt="" data-alt data-tema="t_${id}" width="1528" height="988"${n > 1 ? ' loading="lazy"' : ''}><div class="t"><h3 data-t="t_${id}"></h3><p data-t="t_${id}P"></p></div></div></article>`;
   }).join('');
   const temas = $$('.tema').map((el) => ({ el, tab: $('.tab', el), mov: $('.mov', el) }));
 
@@ -84,10 +84,10 @@
   const PARADAS = [2, 6, 10, 14];
   const pontos = (n) => { const m = { 1: '4', 6: '035268' }[n]; return `<span class="d2">${Array.from({ length: 9 }, (_, i) => `<i class="${m.includes(i) ? 'x' : ''}"></i>`).join('')}</span>`; };
   const REGRAS = [
-    ['Saia com 1 ou 6', 'Cada jogador tem quatro peças. Elas só deixam a base com 1 ou 6, e o 6 ainda dá outra jogada.', pontos(6) + pontos(1)],
-    ['Capture e jogue de novo', 'Parou na casa do rival? A peça dele volta para a base e a vez continua sua.', peao('#d64545') + peao('#2f6fd6', 'rotate:68deg;translate:14px 12px')],
-    ['Fique junto', 'Duas peças da mesma cor na mesma casa ficam protegidas. As estrelas e as casas de saída também.', peao('#d64545') + peao('#d64545', 'margin-left:-22px')],
-    ['Chegue na conta certa', 'Para entrar no centro é preciso tirar o número exato. Vence quem levar as quatro primeiro.', [0, 1, 2, 3].map(() => peao('#d64545', 'width:40px;height:62px')).join('')],
+    pontos(6) + pontos(1),
+    peao('#d64545') + peao('#2f6fd6', 'rotate:68deg;translate:14px 12px'),
+    peao('#d64545') + peao('#d64545', 'margin-left:-22px'),
+    [0, 1, 2, 3].map(() => peao('#d64545', 'width:40px;height:62px')).join(''),
   ];
   let lado = 130;
   const casasEl = [];
@@ -102,7 +102,7 @@
     <svg class="outro" id="amigo" style="left:calc(var(--lado)*10.42);color:#d64545"><use href="#peao"/></svg>
     <div class="escudo" id="escudo" style="left:calc(var(--lado)*9.73)"></div>` +
     Array.from({ length: 26 }, (_, i) => `<i class="confete" style="left:calc(var(--lado)*14.2);background:${[...CORES, '#fff'][i % 5]}"></i>`).join('') +
-    REGRAS.map(([t, p, a], i) => `<article class="regra" style="left:calc(var(--lado)*${PARADAS[i] - 0.15})"><div class="arteR" aria-hidden="true">${a}</div><h3>${t}</h3><p>${p}</p></article>`).join(''));
+    REGRAS.map((a, i) => `<article class="regra" style="left:calc(var(--lado)*${PARADAS[i] - 0.15})"><div class="arteR" aria-hidden="true">${a}</div><h3 data-t="rg${i + 1}"></h3><p data-t="rg${i + 1}p"></p></article>`).join(''));
   const regras = $$('.regra'), confetes = $$('.confete'), corredor = $('#corredor'), rival = $('#rival'), amigo = $('#amigo'), escudo = $('#escudo'), tituloR = $('.regras .titulo');
   // O peão demora um pouco em cada parada, para dar tempo de ler.
   const PAUSA = 2.6, total = 14 + PAUSA * 4;
@@ -134,14 +134,15 @@
   }));
 
   /* ---------- XP que conta e sobe de nível */
+  let nivelAtual = 0;
   $('.cartao.xp').addEventListener('vis', () => {
     const n = $('[data-conta]'), alvo = +n.dataset.conta, barra = $('.barra i'), nivel = $('#nivel'), est = $$('.stars svg');
     const t0 = performance.now(), dur = calmo ? 1 : 2600;
     const passo = (t) => {
       const k = clamp((t - t0) / dur), s = suave(k);
-      n.textContent = Math.round(alvo * s).toLocaleString('pt-BR');
+      n.textContent = Math.round(alvo * s).toLocaleString(document.documentElement.lang);
       const f = s * 2.86, i = Math.min(2, Math.floor(f));
-      nivel.textContent = ['Iniciante', 'Aprendiz', 'Estrategista'][i];
+      nivelAtual = i; nivel.textContent = T('niveis')[i];
       barra.style.setProperty('--x', Math.max(0.05, f - i));
       est.forEach((e, j) => e.classList.toggle('on', (f - i) * 3 > j + 0.6 && i < 2));
       if (k < 1) requestAnimationFrame(passo);
@@ -165,8 +166,8 @@
   addEventListener('pointermove', (e) => cena?.apontar((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1), { passive: true });
   const saiu = $('#saiu'), rolar = $('#rolar');
   rolar.addEventListener('click', () => {
-    if (!cena) { const n = 1 + Math.floor(Math.random() * 6); saiu.textContent = `Saiu ${n}!`; return; }
-    if (cena.rolar((n) => { saiu.textContent = n === 6 ? 'Saiu 6! Jogue de novo.' : `Saiu ${n}! O peão vermelho andou ${n} casa${n > 1 ? 's' : ''}.`; })) { saiu.textContent = 'Rolando…'; tocar('dice', 0.6); sujo = 240; }
+    if (!cena) { const n = 1 + Math.floor(Math.random() * 6); saiu.textContent = T('saiu', n); return; }
+    if (cena.rolar((n) => { saiu.textContent = n === 6 ? T('saiu6') : n === 1 ? T('andou1') : T('andou', n); })) { saiu.textContent = T('rolando'); tocar('dice', 0.6); sujo = 240; }
   });
 
   // "Quero testar" leva ao ponto em que o dado já caiu no 6, com os dois passos à vista.
@@ -198,6 +199,31 @@
     sujo = 40;
   }
   addEventListener('resize', medir); addEventListener('load', medir); document.fonts?.ready.then(medir); medir();
+
+  /* ---------- idioma */
+  const abre = $('#abreIdioma'), menu = $('#menuIdioma'), opcoes = $$('[data-idioma]');
+  const mostrarMenu = (v) => { menu.hidden = !v; abre.setAttribute('aria-expanded', v); };
+  function marcarIdioma() {
+    opcoes.forEach((b) => b.setAttribute('aria-pressed', b.dataset.idioma === idioma));
+    $('#bandeira').setAttribute('href', `#b-${idioma}`);
+    abre.setAttribute('aria-label', `${T('idioma')}: ${$(`[data-idioma="${idioma}"]`).textContent}`);
+  }
+  opcoes.forEach((b) => b.addEventListener('click', () => {
+    idioma = b.dataset.idioma;
+    try { localStorage.setItem('vludo.idioma', idioma); } catch { /* sem armazenamento, vale só nesta visita */ }
+    traduzir();
+    titulos.forEach(palavras);
+    fitas.forEach((t) => t.escrever());
+    $('#nivel').textContent = T('niveis')[nivelAtual];
+    saiu.textContent = '';
+    marcarIdioma(); medir();
+    if (!menu.hidden) { mostrarMenu(false); abre.focus({ preventScroll: true }); }
+    tocar('step');
+  }));
+  abre.addEventListener('click', () => mostrarMenu(menu.hidden));
+  addEventListener('click', (e) => { if (!menu.hidden && !$('#idioma').contains(e.target)) mostrarMenu(false); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { mostrarMenu(false); abre.focus(); } });
+  traduzir($('#pilha')); traduzir(mundo); marcarIdioma();
 
   /* ---------- cenas, em função do progresso */
   function hero(p) {
@@ -336,7 +362,7 @@
     barraTopo.style.setProperty('--r', clamp(y / Math.max(1, document.documentElement.scrollHeight - innerHeight)));
     // Fora dos trechos presos o conteúdo passa por baixo do topo: ele sai ao descer e volta ao subir.
     const solto = !Object.values(pinos).some((o) => { const r = o.el.getBoundingClientRect(); return r.top < 90 && r.bottom > 90; });
-    if (!solto || vel < -1.5) topo.classList.remove('some'); else if (vel > 0.5) topo.classList.add('some');
+    if (!solto || vel < -1.5) topo.classList.remove('some'); else if (vel > 0.5) { topo.classList.add('some'); if (!menu.hidden) mostrarMenu(false); }
     topo.classList.toggle('fora', perto('teste') && pinos.teste.p > 0.02);
     topo.classList.toggle('on', y > A * 0.6 && !perto('teste'));
 
