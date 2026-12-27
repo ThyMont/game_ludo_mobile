@@ -39,6 +39,33 @@ void main() {
     }
   });
 
+  test('os textos e as telas existem nos outros idiomas', () async {
+    final html = await (await get('/')).readAsString();
+    final texts = await (await get('/js/textos.js')).readAsString();
+    final keys = RegExp('data-(?:t|alt|aria)="([^"]+)"')
+        .allMatches(html)
+        .map((m) => m[1]!)
+        .toSet();
+    final screens = RegExp('data-tela="([^"]+)"')
+        .allMatches(html)
+        .map((m) => m[1]!)
+        .toSet();
+    expect(keys, isNotEmpty);
+    expect(screens, isNotEmpty);
+    for (final lang in ['en', 'es', 'fr']) {
+      final start = texts.indexOf(RegExp('^  $lang: \\{', multiLine: true));
+      expect(start, isNonNegative, reason: lang);
+      final block = texts.substring(start, texts.indexOf('\n  }', start));
+      for (final key in keys) {
+        expect(block, matches(RegExp('\\b$key:')), reason: '$lang: $key');
+      }
+      for (final screen in screens) {
+        final file = '/img/$screen-$lang.webp';
+        expect((await get(file)).statusCode, 200, reason: file);
+      }
+    }
+  });
+
   test('as outras rotas continuam valendo', () async {
     expect(await (await get('/health')).readAsString(), 'ok');
     expect(await (await get('/teste')).readAsString(), 'teste');
