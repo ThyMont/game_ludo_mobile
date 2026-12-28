@@ -146,7 +146,7 @@ void main() {
     expect(find.text('Rolar dado'), findsOneWidget);
   });
 
-  testWidgets('o dado fica com a cor de quem rolou', (tester) async {
+  testWidgets('o dado acompanha a cor de quem está na vez', (tester) async {
     usePhone(tester);
     await tester.pumpWidget(gameApp([3], setup: vsOneBot));
     await tester.pump();
@@ -164,11 +164,12 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pumpAndSettle();
-    // A máquina (amarelo) rolou por último.
-    expect(
-      tester.widget<DiceView>(find.byType(DiceView)).color,
-      PlayerColor.yellow,
-    );
+    // A máquina (amarelo) rolou por último, mas a vez já voltou para a pessoa.
+    expect(find.text('Rolar dado'), findsOneWidget);
+    final back = tester.widget<DiceView>(find.byType(DiceView));
+    expect(back.value, 3);
+    expect(back.color, PlayerColor.red);
+    expect(back.waiting, isTrue);
   });
 
   testWidgets('tabuleiro e dado ficam acima da barra de 3 botões', (

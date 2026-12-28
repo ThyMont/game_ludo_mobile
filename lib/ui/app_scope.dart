@@ -4,6 +4,7 @@ import '../audio/sound_effects.dart';
 import '../game/saved_game.dart';
 import '../play_games/play_games_service.dart';
 import '../online/invites.dart';
+import '../online/server_watch.dart';
 import '../progress/profile.dart';
 import '../progress/progress.dart';
 import '../storage/key_value_store.dart';
@@ -19,9 +20,10 @@ class AppScope extends InheritedWidget {
     this.progress,
     this.profile,
     this.store,
-    this.serverProbe,
+    this.server,
     this.version,
     this.playGames,
+    this.build,
     this.invites,
     required super.child,
   });
@@ -39,14 +41,17 @@ class AppScope extends InheritedWidget {
   /// Armazenamento do aparelho (para o modo online guardar a sala).
   final KeyValueStore? store;
 
-  /// Confere se o servidor online responde (null: não confere, ex.: testes).
-  final Future<bool> Function()? serverProbe;
+  /// Situação do servidor online (null: não confere, ex.: testes).
+  final ServerWatch? server;
 
   /// Versão do pacote instalado (null: não deu para ler, ou testes).
   final String? version;
 
   /// Google Play Games (null onde não existe: web, iPhone, V-Ludo Dev).
   final PlayGamesService? playGames;
+
+  /// Número do build instalado (null: não deu para ler, ou testes).
+  final int? build;
 
   /// Convite que chegou por um link (null nas telas isoladas dos testes).
   final Invites? invites;
@@ -67,6 +72,8 @@ class AppScope extends InheritedWidget {
       sounds != oldWidget.sounds ||
       progress != oldWidget.progress ||
       profile != oldWidget.profile ||
+      server != oldWidget.server ||
       version != oldWidget.version ||
+      build != oldWidget.build ||
       invites != oldWidget.invites;
 }

@@ -4,6 +4,8 @@
 /// Os dois lados aplicam as mesmas regras em paralelo. Aumente este número
 /// quando uma mudança fizer um app antigo se perder numa partida: uma regra
 /// nova ou uma mensagem que mudou de formato. Mudanças só visuais não contam.
+/// Para tornar obrigatória uma versão por outro motivo, veja
+/// `VLUDO_MIN_BUILD` em server/README.md.
 ///
 /// * 2: a partida segue até o 2º lugar, com capturas e perdas no estado.
 const onlineProtocol = 2;

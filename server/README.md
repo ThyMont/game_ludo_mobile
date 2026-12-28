@@ -114,7 +114,7 @@ Mensagens que o app envia:
 
 | Mensagem | O que faz |
 | --- | --- |
-| `{"type":"hello","protocol":2}` | Informa a versão do app, logo ao conectar |
+| `{"type":"hello","protocol":2,"build":4}` | Informa a versão do app, logo ao conectar |
 | `{"type":"create","name":"Ana","avatar":"blue","players":4}` | Cria uma sala privada de 2 a 4 lugares e entra nela |
 | `{"type":"join","code":"K7QX","name":"Bia","avatar":"red"}` | Entra numa sala privada pelo código |
 | `{"type":"quick","name":"Ana","avatar":"green"}` | Entra na fila da partida rápida (4 jogadores) |
@@ -141,24 +141,32 @@ Os apps anteriores ao protocolo 2 não conhecem essa regra. Se houver um deles
 na sala, por o servidor ainda aceitar versões antigas, a partida acaba no 1º
 lugar, como antes.
 
-### Apps antigos
+### Atualização obrigatória
 
-O app e o servidor aplicam as mesmas regras em paralelo. Quando uma mudança
-faria um app antigo se perder numa partida (regra nova, mensagem que mudou de
-formato), em `packages/vludo_engine/lib/src/online_protocol.dart`:
+Um app abaixo de um dos mínimos do servidor recebe `update_required`, e o app
+inteiro passa a mostrar só o aviso para atualizar, também para quem joga
+offline. O app confere ao abrir, ao voltar para a frente e a cada 30 s. Uma
+partida local em andamento não é interrompida: o aviso vem na volta à tela
+inicial. Sem conexão com o servidor, o jogo local segue normal.
 
-1. aumente `onlineProtocol`;
-2. ponha o mesmo número em `VLUDO_MIN_PROTOCOL`, no `fly.toml` e no
-   `fly.dev.toml`;
-3. publique o app na loja e, com ele disponível, o servidor.
+São dois mínimos, no `fly.toml` (e no `fly.dev.toml`, para testar):
 
-Para adiar ou desligar a exigência, mude só essa variável (0 aceita todos) e
-publique o servidor de novo.
+- `VLUDO_MIN_BUILD`: o número do build, o 4 de "0.1.0 (4)". Use para tornar
+  qualquer versão obrigatória.
+- `VLUDO_MIN_PROTOCOL`: a versão do online. O app e o servidor aplicam as
+  mesmas regras em paralelo. Quando uma mudança faria um app antigo se perder
+  numa partida (regra nova, mensagem que mudou de formato), aumente
+  `onlineProtocol` em `packages/vludo_engine/lib/src/online_protocol.dart` e
+  ponha o mesmo número aqui.
 
-Quem estiver com um app abaixo do mínimo recebe `update_required` e vê o aviso
-para atualizar; o jogo local continua funcionando. Mudanças só visuais não
-mexem nesses números. A página de teste em `/teste` não informa versão e também
-passa a ser recusada quando o mínimo subir.
+**Ordem:** publique o app na loja, espere ele estar disponível para todos e só
+então publique o servidor com o mínimo novo. Ao contrário, as pessoas ficariam
+sem jogar e sem ter o que instalar. Para adiar ou desligar a exigência, mude só
+a variável (0 aceita todos) e publique o servidor de novo.
+
+As versões até a 0.1.0 (3) não informam o build e só mostram o aviso no modo
+online; o jogo local delas continua funcionando. A página de teste em `/teste`
+não informa versão e é recusada quando há um mínimo.
 
 A sala começa sozinha quando lota e todos estão conectados. Com 2 jogadores, as cores ficam em cantos
 opostos. Quem começa é sorteado, e os turnos seguem o sentido horário.

@@ -486,6 +486,11 @@ class _GameScreenState extends State<GameScreen> {
           .pop(online.canRematch ? OnlineExit.rematch : OnlineExit.again);
       return;
     }
+    // Versão obrigatória: em vez de outra partida, o aviso na tela inicial.
+    if (AppScope.peek(context)?.server?.updateRequired ?? false) {
+      Navigator.of(context).pop();
+      return;
+    }
     setState(() {
       _controller
         ..removeListener(_onChange)
@@ -1102,9 +1107,8 @@ class _DiceRow extends StatelessWidget {
     }
     final dice = DiceView(
       value: controller.lastRoll,
-      // Antes da primeira rolagem, a cor de quem vai rolar: na cor das
-      // superfícies o dado some no tema escuro.
-      color: controller.lastRollBy ?? turn,
+      color: controller.diceColor,
+      waiting: controller.awaitingYourRoll,
       rollId: controller.rollCount,
       size: vertical ? diceSize : 72,
       onTap: canRoll ? controller.roll : null,

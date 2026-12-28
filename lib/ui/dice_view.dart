@@ -21,6 +21,7 @@ class DiceView extends StatefulWidget {
     required this.value,
     this.color,
     this.rollId = 0,
+    this.waiting = false,
     this.size = 72,
     this.onTap,
   });
@@ -39,6 +40,10 @@ class DiceView extends StatefulWidget {
 
   /// Muda a cada rolagem, mesmo quando o valor se repete.
   final int rollId;
+
+  /// O [value] é da jogada anterior e o dado espera ser rolado: os pontos
+  /// ficam apagados, para o número não parecer de quem está na vez.
+  final bool waiting;
   final double size;
 
   @override
@@ -106,7 +111,7 @@ class _DiceViewState extends State<DiceView>
     final palette = context.palette;
     final size = widget.size;
     final color = widget.color;
-    final idle = widget.value == null;
+    final idle = widget.value == null || widget.waiting;
     final on = _pips[_face ?? _idleFace]!;
     final t = _roll.isAnimating ? _roll.value : 1.0;
     // Giro de uma volta e meia que freia no fim, com um quique no meio.

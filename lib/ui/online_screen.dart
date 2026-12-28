@@ -1,11 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../app_info.dart';
 import '../engine.dart';
 import '../l10n/nicknames.dart';
 import '../l10n/strings.dart';
@@ -26,6 +24,7 @@ import 'keep_awake.dart';
 import 'profile_widgets.dart';
 import 'style/style_backdrop.dart';
 import 'style/style_colors.dart';
+import 'update_notice.dart';
 
 /// Modo online: partida rápida (4 jogadores) ou sala com amigos por código.
 ///
@@ -106,6 +105,7 @@ class _OnlineScreenState extends State<OnlineScreen>
             url: OnlineConfig.read(_store),
             store: _store,
             preferredColor: () => _me.avatar,
+            build: AppScope.maybeOf(context)?.build,
           ),
     );
     if (_store.read(_namedKey) == null &&
@@ -361,7 +361,9 @@ class _OnlineScreenState extends State<OnlineScreen>
   Widget _content(BuildContext context) {
     final o = context.s.online;
     final room = client.room;
-    if (client.updateRequired && !_inGame) return _update(context);
+    if (client.updateRequired && !_inGame) {
+      return Column(children: [_topSpace(context), const UpdateNotice()]);
+    }
     if (client.status != OnlineStatus.online && room == null) {
       return client.unreachable ? _unreachable(context) : _busy(o.connecting);
     }
@@ -399,57 +401,6 @@ class _OnlineScreenState extends State<OnlineScreen>
         ),
       ],
     );
-  }
-
-  /// O servidor não aceita mais esta versão do app.
-  Widget _update(BuildContext context) {
-    final o = context.s.online;
-    final palette = context.palette;
-    // Só a versão dos jogadores está na loja (a web e a de testes, não).
-    final inStore =
-        !kIsWeb &&
-        defaultTargetPlatform == TargetPlatform.android &&
-        appFlavor != 'dev';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _topSpace(context),
-        Icon(Icons.system_update, size: 48, color: palette.mutedInk),
-        const SizedBox(height: 14),
-        Text(
-          o.updateTitle,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          o.updateBody,
-          textAlign: TextAlign.center,
-          style: TextStyle(color: palette.mutedInk),
-        ),
-        if (inStore) ...[
-          const SizedBox(height: 24),
-          SizedBox(
-            height: 52,
-            child: FilledButton(
-              onPressed: () => unawaited(_openStore()),
-              child: Text(o.openStore),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Future<void> _openStore() async {
-    try {
-      await launchUrl(
-        Uri.parse(AppInfo.storeUrl),
-        mode: LaunchMode.externalApplication,
-      );
-    } on Object {
-      // Sem loja nem navegador: o aviso na tela já diz o que fazer.
-    }
   }
 
   /// Abre o WhatsApp com o convite pronto. Se não abrir nada, o convite
