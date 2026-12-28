@@ -148,6 +148,48 @@ class StringsEs extends Strings {
     BoardStyleId.elements => 'Fuego, tierra, aire y agua',
   };
   @override
+  String get characters => 'Personajes';
+  @override
+  String characterName(PieceCharacter character) => switch (character) {
+    PieceCharacter.pin => 'Peón',
+    PieceCharacter.frog => 'Rana',
+    PieceCharacter.dragon => 'Dragoncito',
+    PieceCharacter.wizard => 'Maguito',
+    PieceCharacter.astronaut => 'Astronauta',
+    PieceCharacter.ninja => 'Gato ninja',
+    PieceCharacter.alien => 'Alien',
+    PieceCharacter.robot => 'Robot',
+    PieceCharacter.octopus => 'Pulpo pirata',
+  };
+  @override
+  String captureName(PieceCharacter character) => switch (character) {
+    PieceCharacter.pin => 'Empujón',
+    PieceCharacter.frog => 'Lengüetazo',
+    PieceCharacter.dragon => 'Aliento de fuego',
+    PieceCharacter.wizard => 'Hechizo',
+    PieceCharacter.astronaut => 'Cohete',
+    PieceCharacter.ninja => 'Golpe relámpago',
+    PieceCharacter.alien => 'Abducción',
+    PieceCharacter.robot => 'Garra',
+    PieceCharacter.octopus => 'Cañón',
+  };
+  @override
+  String captureAbout(PieceCharacter character) => switch (character) {
+    PieceCharacter.pin => 'Salta sobre la ficha y la empuja hasta su casa.',
+    PieceCharacter.frog =>
+      'Atrapa la ficha con la lengua, la traga y la escupe en su casa.',
+    PieceCharacter.dragon => 'La ficha queda tostada y corre a su casa.',
+    PieceCharacter.wizard =>
+      'La ficha se esfuma y reaparece mareada en su casa.',
+    PieceCharacter.astronaut =>
+      'Un cohete recoge la ficha y la lleva a su casa.',
+    PieceCharacter.ninja => 'Desaparece, ataca y la ficha sale girando.',
+    PieceCharacter.alien => 'El rayo del platillo lleva la ficha a su casa.',
+    PieceCharacter.robot => 'Agarra la ficha y la suelta en su casa.',
+    PieceCharacter.octopus =>
+      'Mete la ficha en el cañón y la dispara a su casa.',
+  };
+  @override
   String get useTheme => 'Usar';
   @override
   String get freeTheme => 'Gratis';

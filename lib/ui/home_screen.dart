@@ -20,6 +20,7 @@ import 'progress_widgets.dart';
 import '../progress/profile.dart';
 import '../progress/progress.dart';
 import 'colors.dart';
+import 'characters_screen.dart';
 import 'customize_screen.dart';
 import 'fit_page.dart';
 import 'style/style_backdrop.dart';
@@ -258,15 +259,24 @@ class _MenuDeModosState extends State<_MenuDeModos> {
           ),
         ),
         const SizedBox(height: 12),
-        SizedBox(
-          height: 48,
-          child: TextButton.icon(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const CustomizeScreen()),
+        Row(
+          children: [
+            Expanded(
+              child: _SmallButton(
+                icon: Icons.palette_outlined,
+                label: context.s.customize,
+                screen: const CustomizeScreen(),
+              ),
             ),
-            icon: const Icon(Icons.palette_outlined),
-            label: Text(context.s.customize),
-          ),
+            if (AppScope.of(context).profile != null)
+              Expanded(
+                child: _SmallButton(
+                  icon: Icons.emoji_people,
+                  label: context.s.characters,
+                  screen: const CharactersScreen(),
+                ),
+              ),
+          ],
         ),
         if (AppScope.of(context).server?.down ?? false) ...[
           const SizedBox(height: 8),
@@ -308,6 +318,31 @@ class _MenuDeModosState extends State<_MenuDeModos> {
       children: [brand, const SizedBox(height: 22), modes],
     );
   }
+}
+
+/// Botão discreto que abre [screen].
+class _SmallButton extends StatelessWidget {
+  const _SmallButton({
+    required this.icon,
+    required this.label,
+    required this.screen,
+  });
+
+  final IconData icon;
+  final String label;
+  final Widget screen;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 48,
+    child: TextButton.icon(
+      onPressed: () =>
+          Navigator.of(context)
+              .push(MaterialPageRoute<void>(builder: (_) => screen)),
+      icon: Icon(icon),
+      label: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
+    ),
+  );
 }
 
 /// Nível atual na tela inicial; um toque abre as estatísticas.

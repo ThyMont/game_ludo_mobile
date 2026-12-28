@@ -30,6 +30,7 @@ enum RoomKind { private, quick }
 class RoomTimings {
   const RoomTimings({
     this.botDelay = const Duration(milliseconds: 1200),
+    this.captureScene = const Duration(seconds: 2),
     this.turnTimeout = const Duration(seconds: 15),
     this.awayAfter = 3,
     this.reconnectGrace = const Duration(seconds: 20),
@@ -38,6 +39,10 @@ class RoomTimings {
 
   /// Pausa antes de cada ação da máquina, para dar para acompanhar.
   final Duration botDelay;
+
+  /// Tempo a mais depois de uma captura, enquanto os apps mostram a cena do
+  /// personagem.
+  final Duration captureScene;
 
   /// Quanto tempo alguém conectado pode ficar sem jogar antes de a máquina
   /// fazer a jogada por ele.
@@ -64,6 +69,7 @@ class Seat {
     this.name,
     this.token, {
     PlayerColor? avatar,
+    this.character = PieceCharacter.pin,
     this.protocol = onlineProtocol,
   }) : avatar = avatar ?? color;
 
@@ -75,6 +81,9 @@ class Seat {
 
   /// Cor do mascote do perfil (a imagem do jogador).
   final PlayerColor avatar;
+
+  /// O que a pessoa usa como peça (só visual). Pode trocar na revanche.
+  PieceCharacter character;
 
   /// Segredo do lugar, para voltar à partida depois de cair a conexão.
   final String token;
@@ -117,6 +126,7 @@ class Seat {
     'color': color.name,
     'name': name,
     'avatar': avatar.name,
+    'character': character.name,
     'connected': connected,
     'bot': byBot,
     'forfeited': forfeited,
@@ -204,6 +214,7 @@ class Room {
     String name,
     Peer peer, {
     PlayerColor? avatar,
+    PieceCharacter character = PieceCharacter.pin,
     int protocol = onlineProtocol,
   }) {
     if (phase != RoomPhase.lobby) {
@@ -217,6 +228,7 @@ class Room {
       _cleanName(name, color),
       _newToken(),
       avatar: avatar,
+      character: character,
       protocol: protocol,
     )..peer = peer;
     seats.add(seat);
@@ -227,9 +239,12 @@ class Room {
   /// Completa um lugar vazio com um jogador da máquina.
   Seat addBot(String name) {
     final avatar = PlayerColor.values[_random.nextInt(4)];
-    final seat = join(name, _NoPeer.instance, avatar: avatar)
-      ..peer = null
-      ..npc = true;
+    final character =
+        PieceCharacter.values[_random.nextInt(PieceCharacter.values.length)];
+    final seat =
+        join(name, _NoPeer.instance, avatar: avatar, character: character)
+          ..peer = null
+          ..npc = true;
     return seat;
   }
 
@@ -275,6 +290,7 @@ class Room {
     String name,
     Peer peer, {
     PlayerColor? avatar,
+    PieceCharacter character = PieceCharacter.pin,
     int protocol = onlineProtocol,
   }) {
     if (phase == RoomPhase.playing) {
@@ -300,10 +316,17 @@ class Room {
       }
     }
     if (seat == null) {
-      return join(name, peer, avatar: avatar, protocol: protocol);
+      return join(
+        name,
+        peer,
+        avatar: avatar,
+        character: character,
+        protocol: protocol,
+      );
     }
     seat
       ..peer = peer
+      ..character = character
       ..ready = true
       ..droppedAt = null;
     seat._expiry?.cancel();
@@ -501,7 +524,12 @@ class Room {
       if (_onlyBotsLeft) state = state!.ended();
     }
     if (state!.isFinished) phase = RoomPhase.finished;
-    _schedule(); // antes de avisar, para o contador ir junto
+    // Antes de avisar, para o contador ir junto.
+    _schedule(
+      extra: result.events.any((e) => e is PieceCaptured)
+          ? timings.captureScene
+          : Duration.zero,
+    );
     _broadcast(_gameMessage(result.events));
     if (phase == RoomPhase.finished) {
       _broadcastRoom();
@@ -523,7 +551,7 @@ class Room {
 
   /// Arma o relógio da vez: a máquina joga por quem caiu ou desistiu e,
   /// se alguém conectado demorar demais, faz a jogada por ele.
-  void _schedule() {
+  void _schedule({Duration extra = Duration.zero}) {
     _timer?.cancel();
     _timer = null;
     _deadline = null;
@@ -545,8 +573,9 @@ class Room {
       wait = graceLeft > timings.botDelay ? graceLeft : timings.botDelay;
     } else {
       wait = timings.turnTimeout;
-      _deadline = clock.now().add(wait);
+      _deadline = clock.now().add(wait + extra);
     }
+    wait += extra;
     _timer = Timer(wait, () => _botStep(seat));
   }
 

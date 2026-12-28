@@ -109,7 +109,7 @@ class GameScreen extends StatefulWidget {
 
 class _GameScreenState extends State<GameScreen> {
   late GameController _controller;
-  late final LocalGameSetup _setup = widget.resume?.setup ?? widget.setup;
+  late LocalGameSetup _setup = widget.resume?.setup ?? widget.setup;
   GameState? _savedState;
 
   /// Giro do tabuleiro: a base da pessoa fica embaixo à direita.
@@ -256,30 +256,49 @@ class _GameScreenState extends State<GameScreen> {
     widget.online!.leaveForGood();
   }
 
+  PieceCharacter _characterOf(PlayerColor color) =>
+      widget.online?.characterOf(color) ??
+      _setup.characters[color] ??
+      PieceCharacter.pin;
+
+  /// O personagem de cada cor, para o tabuleiro.
+  Map<PlayerColor, PieceCharacter> get _characters => {
+    for (final color in _controller.state.players) color: _characterOf(color),
+  };
+
+  /// O tempo do movimento depende da cena de captura do personagem.
+  Duration _moveTime(Move move) =>
+      PieceMotion.of(move, _characterOf(move.color));
+
   GameController _create({bool resume = false}) {
     _startRoll = null;
     if (widget.createController != null) return widget.createController!();
     final online = widget.online;
     if (online != null) {
       return online.createController(
-        moveAnimation: PieceMotion.of,
+        moveAnimation: _moveTime,
         rollAnimation: DiceView.rollDuration,
       );
     }
     final saved = widget.resume;
+    final mine =
+        AppScope.peek(context)?.profile?.profile.character ??
+        PieceCharacter.pin;
     if (resume && saved != null) {
+      _setup = saved.setup.withCharacter(mine);
       return resumeLocalGame(
         saved,
         askContinue: _askContinue,
-        moveAnimation: PieceMotion.of,
+        moveAnimation: _moveTime,
         rollAnimation: DiceView.rollDuration,
       );
     }
+    _setup = _setup.drawCharacters(mine);
     final roll = _startRoll = StartRoll.roll(_setup.activeColors);
     return createLocalGame(
       _setup,
       askContinue: _askContinue,
-      moveAnimation: PieceMotion.of,
+      moveAnimation: _moveTime,
       rollAnimation: DiceView.rollDuration,
       starter: roll.winner,
     );
@@ -584,6 +603,7 @@ class _GameScreenState extends State<GameScreen> {
                     onResign: _resign,
                     onBack: widget.online == null ? null : _resign,
                     quarterTurns: _turns,
+                    characters: _characters,
                     online: widget.online,
                   )
                 else
@@ -618,6 +638,7 @@ class _GameScreenState extends State<GameScreen> {
                               onPick: _controller.pick,
                               quarterTurns: _turns,
                               names: _boardNames(context),
+                              characters: _characters,
                             ),
                           ),
                         ),
@@ -1227,8 +1248,10 @@ class _LandscapeLayout extends StatelessWidget {
     this.onBack,
     this.quarterTurns = 0,
     this.online,
+    this.characters = const {},
   });
 
+  final Map<PlayerColor, PieceCharacter> characters;
   final GameController controller;
   final VoidCallback onResign;
   final VoidCallback? onBack;
@@ -1325,6 +1348,7 @@ class _LandscapeLayout extends StatelessWidget {
               onPick: controller.pick,
               isometric: true,
               quarterTurns: quarterTurns,
+              characters: characters,
             ),
           ),
           ...corners,

@@ -122,6 +122,9 @@ class OnlineMatch {
 
   OnlineSeat? seatOf(PlayerColor color) => client.room?.seatOf(color);
 
+  PieceCharacter characterOf(PlayerColor color) =>
+      seatOf(color)?.character ?? PieceCharacter.pin;
+
   /// Monta o controlador a partir do último estado do servidor.
   GameController createController({
     Duration Function(Move move)? moveAnimation,

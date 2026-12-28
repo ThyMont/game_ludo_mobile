@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../engine.dart';
 import '../players.dart';
 
@@ -16,7 +18,7 @@ enum SeatType {
 
 /// Configuração de uma partida local: um tipo para cada uma das 4 cores.
 class LocalGameSetup {
-  const LocalGameSetup(this.seats);
+  const LocalGameSetup(this.seats, {this.characters = const {}});
 
   /// Padrão: você no vermelho contra três máquinas.
   static const standard = LocalGameSetup({
@@ -59,21 +61,65 @@ class LocalGameSetup {
 
   final Map<PlayerColor, SeatType> seats;
 
+  /// O personagem de cada cor. Quem não está aqui joga com o peão.
+  final Map<PlayerColor, PieceCharacter> characters;
+
+  static const _charactersKey = 'characters';
+
   Map<String, Object?> toJson() => {
     for (final e in seats.entries) e.key.name: e.value.name,
+    if (characters.isNotEmpty)
+      _charactersKey: {
+        for (final e in characters.entries) e.key.name: e.value.name,
+      },
   };
 
-  factory LocalGameSetup.fromJson(Map<String, Object?> json) => LocalGameSetup({
-    for (final e in json.entries)
-      PlayerColor.values.byName(e.key): SeatType.values.byName(
-        e.value as String,
-      ),
-  });
+  factory LocalGameSetup.fromJson(Map<String, Object?> json) => LocalGameSetup(
+    {
+      for (final e in json.entries)
+        if (e.key != _charactersKey)
+          PlayerColor.values.byName(e.key): SeatType.values.byName(
+            e.value as String,
+          ),
+    },
+    characters: {
+      for (final e in (json[_charactersKey] as Map? ?? const {}).entries)
+        PlayerColor.values.byName(e.key as String): PieceCharacter.parse(
+          e.value,
+        ),
+    },
+  );
 
   SeatType seatOf(PlayerColor color) => seats[color] ?? SeatType.empty;
 
   LocalGameSetup withSeat(PlayerColor color, SeatType type) =>
-      LocalGameSetup({...seats, color: type});
+      LocalGameSetup({...seats, color: type}, characters: characters);
+
+  /// A mesma partida com a pessoa usando [mine].
+  LocalGameSetup withCharacter(PieceCharacter mine) => LocalGameSetup(
+    seats,
+    characters: {
+      ...characters,
+      for (final c in activeColors)
+        if (seatOf(c) == SeatType.human) c: mine,
+    },
+  );
+
+  /// Sorteia um personagem diferente para cada máquina, sem repetir o da
+  /// pessoa ([mine]).
+  LocalGameSetup drawCharacters(PieceCharacter mine, [math.Random? random]) {
+    final others = [
+      for (final c in PieceCharacter.values)
+        if (c != PieceCharacter.pin && c != mine) c,
+    ]..shuffle(random);
+    return LocalGameSetup(
+      seats,
+      characters: {
+        for (final (i, c) in activeColors.indexed)
+          c: seatOf(c) == SeatType.human ? mine : others[i],
+      },
+    );
+  }
 
   /// Cores ocupadas, na ordem dos turnos (sentido horário).
   List<PlayerColor> get activeColors => [

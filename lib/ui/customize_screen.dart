@@ -11,6 +11,7 @@ import 'board_view.dart';
 import 'colors.dart';
 import 'fit_page.dart';
 import 'fonts.dart';
+import 'preview_frame.dart';
 import 'still_paint.dart';
 import 'style/board_style.dart';
 import 'style/style_backdrop.dart';
@@ -58,7 +59,7 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
               );
               return Column(
                 children: [
-                  _Header(title: context.s.customize),
+                  ScreenHeader(title: context.s.customize),
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, c) => c.maxWidth > c.maxHeight * 1.15
@@ -131,155 +132,6 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
   }
 }
 
-class _Header extends StatelessWidget {
-  const _Header({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontFamily: AppFonts.title,
-              fontSize: 17,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: IconButton(
-              tooltip: context.s.back,
-              onPressed: () => Navigator.of(context).maybePop(),
-              icon: const Icon(Icons.chevron_left),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Moldura da prévia, com a faixa de nome embaixo.
-class _PreviewFrame extends StatelessWidget {
-  const _PreviewFrame({
-    required this.scene,
-    required this.title,
-    required this.subtitle,
-    required this.status,
-  });
-
-  final Widget scene;
-  final String title;
-  final String subtitle;
-  final Widget status;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    return DecoratedBox(
-      position: DecorationPosition.foreground,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: palette.gridLine),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: scene),
-            Container(
-              color: palette.surface,
-              padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
-              child: LayoutBuilder(
-                builder: (context, c) => Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontFamily: AppFonts.title,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w600,
-                              height: 1.15,
-                            ),
-                          ),
-                          Text(
-                            subtitle,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              color: palette.mutedInk,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    // Com letra grande, a situação encolhe em vez de espremer
-                    // o nome.
-                    ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: c.maxWidth * 0.42),
-                      child: FittedBox(fit: BoxFit.scaleDown, child: status),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Status extends StatelessWidget {
-  const _Status(this.icon, this.text);
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final fg = palette.ink;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
-      decoration: ShapeDecoration(
-        shape: const StadiumBorder(),
-        color: palette.baseSlot,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: fg),
-          const SizedBox(width: 5),
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: fg,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Preferências só para a prévia: valem o tema mostrado, mesmo fechado.
 class _PreviewSettings extends AppSettings {
   _PreviewSettings(this._id) : super(MemoryStore());
@@ -334,11 +186,11 @@ class _ThemePreviewState extends State<_ThemePreview> {
     final app = AppScope.of(context);
     final palette = context.palette;
     final id = widget.id;
-    return _PreviewFrame(
+    return PreviewFrame(
       title: context.s.styleLabel(id),
       subtitle: context.s.styleAbout(id),
       status: widget.inUse
-          ? _Status(Icons.check, context.s.inUse)
+          ? StatusPill(Icons.check, context.s.inUse)
           : !widget.locked
           ? FilledButton(
               onPressed: widget.onUse,
@@ -349,7 +201,7 @@ class _ThemePreviewState extends State<_ThemePreview> {
               ),
               child: Text(context.s.useTheme),
             )
-          : _Status(Icons.lock_outline, context.s.comingSoon),
+          : StatusPill(Icons.lock_outline, context.s.comingSoon),
       scene: AnimatedSwitcher(
         duration: const Duration(milliseconds: 260),
         child: AppScope(

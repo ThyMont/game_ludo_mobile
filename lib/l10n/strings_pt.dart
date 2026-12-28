@@ -143,6 +143,44 @@ class StringsPt extends Strings {
     BoardStyleId.elements => 'Fogo, terra, ar e água',
   };
   @override
+  String get characters => 'Personagens';
+  @override
+  String characterName(PieceCharacter character) => switch (character) {
+    PieceCharacter.pin => 'Peão',
+    PieceCharacter.frog => 'Sapo',
+    PieceCharacter.dragon => 'Dragãozinho',
+    PieceCharacter.wizard => 'Maguinho',
+    PieceCharacter.astronaut => 'Astronauta',
+    PieceCharacter.ninja => 'Gato ninja',
+    PieceCharacter.alien => 'Alien',
+    PieceCharacter.robot => 'Robô',
+    PieceCharacter.octopus => 'Polvo pirata',
+  };
+  @override
+  String captureName(PieceCharacter character) => switch (character) {
+    PieceCharacter.pin => 'Empurrão',
+    PieceCharacter.frog => 'Linguada',
+    PieceCharacter.dragon => 'Sopro de fogo',
+    PieceCharacter.wizard => 'Feitiço',
+    PieceCharacter.astronaut => 'Foguete',
+    PieceCharacter.ninja => 'Golpe relâmpago',
+    PieceCharacter.alien => 'Abdução',
+    PieceCharacter.robot => 'Garra',
+    PieceCharacter.octopus => 'Canhão',
+  };
+  @override
+  String captureAbout(PieceCharacter character) => switch (character) {
+    PieceCharacter.pin => 'Pula em cima da peça e empurra até a base.',
+    PieceCharacter.frog => 'Puxa a peça com a língua, engole e cospe na base.',
+    PieceCharacter.dragon => 'A peça fica tostada e corre para a base.',
+    PieceCharacter.wizard => 'A peça some em fumaça e reaparece tonta na base.',
+    PieceCharacter.astronaut => 'Um foguete pega a peça e leva para a base.',
+    PieceCharacter.ninja => 'Some, ataca e a peça sai rodopiando.',
+    PieceCharacter.alien => 'O raio do disco voador leva a peça para a base.',
+    PieceCharacter.robot => 'Agarra a peça e solta na base dela.',
+    PieceCharacter.octopus => 'Põe a peça no canhão e dispara para a base.',
+  };
+  @override
   String get useTheme => 'Usar';
   @override
   String get freeTheme => 'Grátis';

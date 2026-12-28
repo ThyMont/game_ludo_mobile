@@ -223,6 +223,7 @@ class Lobby {
             s._queuedName,
             s._peer,
             avatar: s._queuedAvatar,
+            character: s._queuedCharacter,
             protocol: s._protocol,
           ),
           autoStart: false,
@@ -260,6 +261,7 @@ class Session {
   bool _queued = false;
   String _queuedName = '';
   PlayerColor? _queuedAvatar;
+  PieceCharacter _queuedCharacter = PieceCharacter.pin;
 
   /// Versão que o app informou; sem informar, é de antes da checagem.
   int _protocol = 0;
@@ -272,6 +274,9 @@ class Session {
   /// Cor do mascote do perfil; inválida ou ausente vira a cor do lugar.
   static PlayerColor? _avatar(Map<String, Object?> msg) =>
       PlayerColor.values.asNameMap()[msg['avatar']];
+
+  static PieceCharacter _character(Map<String, Object?> msg) =>
+      PieceCharacter.parse(msg['character']);
 
   /// Recebe uma mensagem de texto do app.
   void onText(String text) {
@@ -327,6 +332,7 @@ class Session {
         _requireFree();
         _queuedName = _name(msg);
         _queuedAvatar = _avatar(msg);
+        _queuedCharacter = _character(msg);
         _lobby._enqueue(this);
       case 'resume':
         _requireFree();
@@ -342,6 +348,7 @@ class Session {
             _name(msg),
             _peer,
             avatar: _avatar(msg),
+            character: _character(msg),
             protocol: _protocol,
           ),
         );
@@ -374,7 +381,13 @@ class Session {
 
   void _join(Room room, Map<String, Object?> msg) => _enter(
     room,
-    room.join(_name(msg), _peer, avatar: _avatar(msg), protocol: _protocol),
+    room.join(
+      _name(msg),
+      _peer,
+      avatar: _avatar(msg),
+      character: _character(msg),
+      protocol: _protocol,
+    ),
   );
 
   void _enter(Room room, Seat seat, {bool autoStart = true}) {

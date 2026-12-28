@@ -78,7 +78,12 @@ class _OnlineScreenState extends State<OnlineScreen>
     }
     _code.text = code;
     final me = _me;
-    client.joinRoom(code: code, name: me.name, avatar: me.avatar);
+    client.joinRoom(
+      code: code,
+      name: me.name,
+      avatar: me.avatar,
+      character: me.character,
+    );
   }
 
   @override
@@ -162,12 +167,13 @@ class _OnlineScreenState extends State<OnlineScreen>
     super.dispose();
   }
 
-  ({String name, PlayerColor avatar}) get _me {
+  ({String name, PlayerColor avatar, PieceCharacter character}) get _me {
     final profile = AppScope.maybeOf(context)?.profile?.profile;
     final s = context.s;
     return (
       name: profile == null ? s.defaultPlayer : displayName(s, profile),
       avatar: profile?.avatar ?? PlayerColor.red,
+      character: profile?.character ?? PieceCharacter.pin,
     );
   }
 
@@ -241,7 +247,7 @@ class _OnlineScreenState extends State<OnlineScreen>
     }
     if (exit == OnlineExit.rematch) {
       final me = _me;
-      client.rematch(name: me.name, avatar: me.avatar);
+      client.rematch(name: me.name, avatar: me.avatar, character: me.character);
       return;
     }
     client.finishRoom();
@@ -250,19 +256,33 @@ class _OnlineScreenState extends State<OnlineScreen>
 
   void _quick() {
     final me = _me;
-    client.quickMatch(name: me.name, avatar: me.avatar);
+    client.quickMatch(
+      name: me.name,
+      avatar: me.avatar,
+      character: me.character,
+    );
   }
 
   void _create() {
     final me = _me;
-    client.createRoom(name: me.name, avatar: me.avatar, players: _capacity);
+    client.createRoom(
+      name: me.name,
+      avatar: me.avatar,
+      character: me.character,
+      players: _capacity,
+    );
   }
 
   void _join() {
     final code = _code.text.trim();
     if (code.isEmpty) return;
     final me = _me;
-    client.joinRoom(code: code, name: me.name, avatar: me.avatar);
+    client.joinRoom(
+      code: code,
+      name: me.name,
+      avatar: me.avatar,
+      character: me.character,
+    );
   }
 
   @override

@@ -144,6 +144,46 @@ class StringsFr extends Strings {
     BoardStyleId.elements => 'Feu, terre, air et eau',
   };
   @override
+  String get characters => 'Personnages';
+  @override
+  String characterName(PieceCharacter character) => switch (character) {
+    PieceCharacter.pin => 'Pion',
+    PieceCharacter.frog => 'Grenouille',
+    PieceCharacter.dragon => 'Petit dragon',
+    PieceCharacter.wizard => 'Petit mage',
+    PieceCharacter.astronaut => 'Astronaute',
+    PieceCharacter.ninja => 'Chat ninja',
+    PieceCharacter.alien => 'Alien',
+    PieceCharacter.robot => 'Robot',
+    PieceCharacter.octopus => 'Poulpe pirate',
+  };
+  @override
+  String captureName(PieceCharacter character) => switch (character) {
+    PieceCharacter.pin => 'Poussée',
+    PieceCharacter.frog => 'Coup de langue',
+    PieceCharacter.dragon => 'Souffle de feu',
+    PieceCharacter.wizard => 'Sortilège',
+    PieceCharacter.astronaut => 'Fusée',
+    PieceCharacter.ninja => 'Coup éclair',
+    PieceCharacter.alien => 'Enlèvement',
+    PieceCharacter.robot => 'Pince',
+    PieceCharacter.octopus => 'Canon',
+  };
+  @override
+  String captureAbout(PieceCharacter character) => switch (character) {
+    PieceCharacter.pin => 'Saute sur le pion et le repousse à sa base.',
+    PieceCharacter.frog => 'Attrape le pion, l’avale et le recrache à sa base.',
+    PieceCharacter.dragon => 'Le pion est grillé et court à sa base.',
+    PieceCharacter.wizard =>
+      'Le pion part en fumée et réapparaît sonné à sa base.',
+    PieceCharacter.astronaut => 'Une fusée emporte le pion à sa base.',
+    PieceCharacter.ninja => 'Disparaît, frappe et le pion part en vrille.',
+    PieceCharacter.alien => 'Le rayon de la soucoupe ramène le pion à sa base.',
+    PieceCharacter.robot => 'Attrape le pion et le lâche à sa base.',
+    PieceCharacter.octopus =>
+      'Charge le pion dans un canon et le tire vers sa base.',
+  };
+  @override
   String get useTheme => 'Utiliser';
   @override
   String get freeTheme => 'Gratuit';

@@ -129,6 +129,14 @@ abstract class Strings {
   String get specialThemesTester;
   String get specialThemesLocked;
 
+  // Personagens
+  String get characters;
+  String characterName(PieceCharacter character);
+
+  /// O golpe de captura do personagem e o que ele faz.
+  String captureName(PieceCharacter character);
+  String captureAbout(PieceCharacter character);
+
   String get muted;
   String volumeOf(int value, int max);
   String decrease(String what);

@@ -143,6 +143,48 @@ class StringsEn extends Strings {
     BoardStyleId.elements => 'Fire, earth, air and water',
   };
   @override
+  String get characters => 'Characters';
+  @override
+  String characterName(PieceCharacter character) => switch (character) {
+    PieceCharacter.pin => 'Pawn',
+    PieceCharacter.frog => 'Frog',
+    PieceCharacter.dragon => 'Little dragon',
+    PieceCharacter.wizard => 'Wizard',
+    PieceCharacter.astronaut => 'Astronaut',
+    PieceCharacter.ninja => 'Ninja cat',
+    PieceCharacter.alien => 'Alien',
+    PieceCharacter.robot => 'Robot',
+    PieceCharacter.octopus => 'Pirate octopus',
+  };
+  @override
+  String captureName(PieceCharacter character) => switch (character) {
+    PieceCharacter.pin => 'Shove',
+    PieceCharacter.frog => 'Tongue snap',
+    PieceCharacter.dragon => 'Fire breath',
+    PieceCharacter.wizard => 'Spell',
+    PieceCharacter.astronaut => 'Rocket',
+    PieceCharacter.ninja => 'Lightning strike',
+    PieceCharacter.alien => 'Abduction',
+    PieceCharacter.robot => 'Claw',
+    PieceCharacter.octopus => 'Cannon',
+  };
+  @override
+  String captureAbout(PieceCharacter character) => switch (character) {
+    PieceCharacter.pin => 'Jumps on the piece and shoves it back to base.',
+    PieceCharacter.frog =>
+      'Pulls the piece in, swallows it and spits it back to base.',
+    PieceCharacter.dragon => 'The piece gets toasted and runs back to base.',
+    PieceCharacter.wizard =>
+      'The piece vanishes in smoke and reappears dizzy at base.',
+    PieceCharacter.astronaut =>
+      'A rocket picks up the piece and takes it to base.',
+    PieceCharacter.ninja => 'Vanishes, strikes and sends the piece spinning.',
+    PieceCharacter.alien => 'The saucer beam carries the piece back to base.',
+    PieceCharacter.robot => 'Grabs the piece and drops it at its base.',
+    PieceCharacter.octopus =>
+      'Loads the piece in a cannon and fires it to base.',
+  };
+  @override
   String get useTheme => 'Use';
   @override
   String get freeTheme => 'Free';

@@ -9,5 +9,6 @@ export 'src/game_engine.dart';
 export 'src/game_state.dart';
 export 'src/move.dart';
 export 'src/online_protocol.dart';
+export 'src/piece_character.dart';
 export 'src/rules.dart';
 export 'src/standings.dart';

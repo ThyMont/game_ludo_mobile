@@ -68,6 +68,7 @@ class OnlineSeat {
     this.away = false,
     this.forfeited = false,
     this.ready = true,
+    this.character = PieceCharacter.pin,
   });
 
   /// [colors] troca as cores do servidor pelas que aparecem na tela daqui.
@@ -85,11 +86,15 @@ class OnlineSeat {
       away: json['away'] as bool? ?? false,
       forfeited: json['forfeited'] as bool? ?? false,
       ready: json['ready'] as bool? ?? true,
+      character: PieceCharacter.parse(json['character']),
     );
   }
 
   final PlayerColor color;
   final String name;
+
+  /// O que a pessoa usa como peça.
+  final PieceCharacter character;
 
   /// O mascote segue a cor em que a pessoa aparece nesta tela.
   PlayerColor get avatar => color;
@@ -462,10 +467,12 @@ class OnlineClient extends ChangeNotifier {
     required String name,
     required PlayerColor avatar,
     required int players,
+    PieceCharacter character = PieceCharacter.pin,
   }) => _ask({
     'type': 'create',
     'name': name,
     'avatar': avatar.name,
+    'character': character.name,
     'players': players,
   });
 
@@ -473,22 +480,37 @@ class OnlineClient extends ChangeNotifier {
     required String code,
     required String name,
     required PlayerColor avatar,
+    PieceCharacter character = PieceCharacter.pin,
   }) => _ask({
     'type': 'join',
     'code': code.trim().toUpperCase(),
     'name': name,
     'avatar': avatar.name,
+    'character': character.name,
   });
 
-  void quickMatch({required String name, required PlayerColor avatar}) {
+  void quickMatch({
+    required String name,
+    required PlayerColor avatar,
+    PieceCharacter character = PieceCharacter.pin,
+  }) {
     queueWaiting = 1;
-    _ask({'type': 'quick', 'name': name, 'avatar': avatar.name});
+    _ask({
+      'type': 'quick',
+      'name': name,
+      'avatar': avatar.name,
+      'character': character.name,
+    });
   }
 
   void startNow() => _ask({'type': 'start'});
 
   /// Joga de novo com a mesma sala de amigos, depois do fim da partida.
-  void rematch({required String name, required PlayerColor avatar}) {
+  void rematch({
+    required String name,
+    required PlayerColor avatar,
+    PieceCharacter character = PieceCharacter.pin,
+  }) {
     game = null;
     turnDeadline = null;
     _ask(
@@ -498,6 +520,7 @@ class OnlineClient extends ChangeNotifier {
         'token': _token,
         'name': name,
         'avatar': avatar.name,
+        'character': character.name,
       },
     );
   }

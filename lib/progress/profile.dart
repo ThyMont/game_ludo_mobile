@@ -20,6 +20,7 @@ class PlayerProfile {
     required this.createdAt,
     this.nickname = '',
     this.avatar = PlayerColor.red,
+    this.character = PieceCharacter.pin,
   });
 
   /// Apelido mais comprido que isso é cortado.
@@ -34,13 +35,20 @@ class PlayerProfile {
   /// Cor preferida: a do mascote e a que a pessoa usa nas partidas.
   final PlayerColor avatar;
 
-  PlayerProfile copyWith({String? nickname, PlayerColor? avatar}) =>
-      PlayerProfile(
-        id: id,
-        createdAt: createdAt,
-        nickname: nickname ?? this.nickname,
-        avatar: avatar ?? this.avatar,
-      );
+  /// O que a pessoa usa como peça.
+  final PieceCharacter character;
+
+  PlayerProfile copyWith({
+    String? nickname,
+    PlayerColor? avatar,
+    PieceCharacter? character,
+  }) => PlayerProfile(
+    id: id,
+    createdAt: createdAt,
+    nickname: nickname ?? this.nickname,
+    avatar: avatar ?? this.avatar,
+    character: character ?? this.character,
+  );
 
   Map<String, Object?> toJson() => {
     'version': 1,
@@ -48,6 +56,7 @@ class PlayerProfile {
     'createdAt': createdAt.toUtc().toIso8601String(),
     'nickname': nickname,
     'avatar': avatar.name,
+    'character': character.name,
   };
 
   /// Lê um perfil salvo; devolve null se faltar o essencial.
@@ -60,6 +69,7 @@ class PlayerProfile {
       createdAt: created,
       nickname: cleanNickname(j['nickname'] as String? ?? ''),
       avatar: PlayerColor.values.asNameMap()[j['avatar']] ?? PlayerColor.red,
+      character: PieceCharacter.parse(j['character']),
     );
   }
 
@@ -117,13 +127,20 @@ class ProfileStore extends ChangeNotifier {
     return profile;
   }
 
-  /// Troca o apelido e a cor preferida.
-  void update({String? nickname, PlayerColor? avatar}) {
+  /// Troca o apelido, a cor preferida ou o personagem.
+  void update({
+    String? nickname,
+    PlayerColor? avatar,
+    PieceCharacter? character,
+  }) {
     final next = _profile.copyWith(
       nickname: nickname == null ? null : PlayerProfile.cleanNickname(nickname),
       avatar: avatar,
+      character: character,
     );
-    if (next.nickname == _profile.nickname && next.avatar == _profile.avatar) {
+    if (next.nickname == _profile.nickname &&
+        next.avatar == _profile.avatar &&
+        next.character == _profile.character) {
       return;
     }
     _replace(next);

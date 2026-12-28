@@ -84,6 +84,10 @@ Future<void> visitMenus(
   await onScreen('personalizar');
   await back();
 
+  await tap(find.text('Personagens'));
+  await onScreen('personagens');
+  await back();
+
   await tap(_nickname);
   await onScreen('perfil');
   await tap(find.byTooltip('Editar perfil'));
