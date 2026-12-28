@@ -14,13 +14,19 @@ int minProtocolFrom(Map<String, String> env) {
   return (value ?? minOnlineProtocol).clamp(minOnlineProtocol, onlineProtocol);
 }
 
+/// O menor número de build do app aceito, lido de `VLUDO_MIN_BUILD` (veja
+/// fly.toml). Sem ele, 0: aceita todos.
+int minBuildFrom(Map<String, String> env) =>
+    int.tryParse(env['VLUDO_MIN_BUILD']?.trim() ?? '') ?? 0;
+
 /// Guarda as salas abertas e a fila da partida rápida, e traduz as
 /// mensagens dos jogadores em ações.
 ///
 /// Mensagens que o app envia (JSON):
 ///
-/// * `{"type":"hello","protocol":1}`: a versão do app, logo ao conectar. Se
-///   for antiga demais, tudo o que ela pedir vira `update_required`;
+/// * `{"type":"hello","protocol":2,"build":4}`: a versão do app, logo ao
+///   conectar. Se for antiga demais, tudo o que ela pedir vira
+///   `update_required`, e o app inteiro exige a atualização;
 /// * `{"type":"create","name":"Ana","players":4}`: cria sala privada e entra;
 /// * `{"type":"join","code":"K7QX","name":"Bia"}`: entra pelo código;
 /// * `{"type":"quick","name":"Ana"}`: entra na fila da partida rápida, de
@@ -44,6 +50,7 @@ class Lobby {
     this.queueFill = const Duration(seconds: 15),
     this.botNames = defaultBotNames,
     this.minProtocol = minOnlineProtocol,
+    this.minBuild = 0,
     this.inviteUrl = '',
   }) : _random = random ?? Random.secure();
 
@@ -88,6 +95,9 @@ class Lobby {
 
   /// A versão mais antiga do app que pode jogar aqui.
   final int minProtocol;
+
+  /// O número de build mais antigo do app que ainda pode ser usado.
+  final int minBuild;
 
   final Random _random;
 
@@ -254,6 +264,9 @@ class Session {
   /// Versão que o app informou; sem informar, é de antes da checagem.
   int _protocol = 0;
 
+  /// 0 nos apps de antes desta checagem, que não o informam.
+  int _build = 0;
+
   static String _name(Map<String, Object?> msg) => msg['name'] as String? ?? '';
 
   /// Cor do mascote do perfil; inválida ou ausente vira a cor do lugar.
@@ -294,6 +307,7 @@ class Session {
     switch (msg['type']) {
       case 'hello':
         _protocol = msg['protocol'] as int;
+        _build = msg['build'] as int? ?? 0;
         _requireUpdated();
       case 'create':
         _requireFree();
@@ -392,8 +406,8 @@ class Session {
   }
 
   void _requireUpdated() {
-    if (_protocol >= _lobby.minProtocol) return;
-    throw RoomError('update_required', 'Atualize o app para jogar online.');
+    if (_protocol >= _lobby.minProtocol && _build >= _lobby.minBuild) return;
+    throw RoomError('update_required', 'Atualize o app para continuar.');
   }
 
   /// A sala começou a revanche sem esta pessoa: ela não está mais lá.

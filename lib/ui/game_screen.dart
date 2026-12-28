@@ -474,6 +474,11 @@ class _GameScreenState extends State<GameScreen> {
           .pop(online.canRematch ? OnlineExit.rematch : OnlineExit.again);
       return;
     }
+    // Versão obrigatória: em vez de outra partida, o aviso na tela inicial.
+    if (AppScope.peek(context)?.server?.updateRequired ?? false) {
+      Navigator.of(context).pop();
+      return;
+    }
     setState(() {
       _controller
         ..removeListener(_onChange)

@@ -112,6 +112,26 @@ void main() {
     lobby.dispose();
   });
 
+  test('build abaixo do mínimo é avisado, mesmo com o online em dia', () {
+    final lobby = Lobby(minBuild: 4);
+    Map<String, Object> hello([int? build]) => {
+      'type': 'hello',
+      'protocol': onlineProtocol,
+      'build': ?build,
+    };
+    expect((Player(lobby)..say(hello(3))).error, 'update_required');
+    // Os apps de antes desta checagem não informam o build.
+    expect((Player(lobby)..say(hello())).error, 'update_required');
+    final novo = Player(lobby)
+      ..say(hello(4))
+      ..say({'type': 'create', 'name': 'Caio', 'players': 2});
+    expect(novo.error, isNull);
+    lobby.dispose();
+    expect(minBuildFrom({}), 0);
+    expect(minBuildFrom({'VLUDO_MIN_BUILD': '4'}), 4);
+    expect(minBuildFrom({'VLUDO_MIN_BUILD': 'x'}), 0);
+  });
+
   test('a versão mínima vem da configuração do servidor', () {
     expect(minProtocolFrom({}), minOnlineProtocol);
     expect(minProtocolFrom({'VLUDO_MIN_PROTOCOL': '2'}), 2);

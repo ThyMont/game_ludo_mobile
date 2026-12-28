@@ -53,6 +53,9 @@ abstract class OnlineStrings {
   String get newMatch;
   String get updateTitle;
   String get updateBody;
+
+  /// No navegador não há o que instalar: basta abrir de novo.
+  String get updateBodyWeb;
   String get openStore;
   String get seatAway;
 
@@ -190,10 +193,13 @@ class _Pt extends OnlineStrings {
   @override
   String get newMatch => 'Nova partida';
   @override
-  String get updateTitle => 'Atualize o V-Ludo para jogar online';
+  String get updateTitle => 'Atualize o V-Ludo para continuar';
   @override
   String get updateBody =>
-      'O modo online mudou, e esta versão do app é antiga demais para ele. O jogo local continua funcionando.';
+      'Esta versão do app não funciona mais. Instale a nova para seguir jogando. Seu progresso e a partida salva continuam guardados.';
+  @override
+  String get updateBodyWeb =>
+      'Esta versão do jogo não funciona mais. Feche a página e abra de novo para carregar a nova. Seu progresso e a partida salva continuam guardados.';
   @override
   String get openStore => 'Abrir a Play Store';
   @override
@@ -338,10 +344,13 @@ class _En extends OnlineStrings {
   @override
   String get newMatch => 'New match';
   @override
-  String get updateTitle => 'Update V-Ludo to play online';
+  String get updateTitle => 'Update V-Ludo to continue';
   @override
   String get updateBody =>
-      'Online mode has changed and this version of the app is too old for it. Local games still work.';
+      'This version of the app no longer works. Install the new one to keep playing. Your progress and saved game are kept.';
+  @override
+  String get updateBodyWeb =>
+      'This version of the game no longer works. Close the page and open it again to load the new one. Your progress and saved game are kept.';
   @override
   String get openStore => 'Open Play Store';
   @override
@@ -485,10 +494,13 @@ class _Es extends OnlineStrings {
   @override
   String get newMatch => 'Nueva partida';
   @override
-  String get updateTitle => 'Actualiza V-Ludo para jugar en línea';
+  String get updateTitle => 'Actualiza V-Ludo para continuar';
   @override
   String get updateBody =>
-      'El modo en línea cambió y esta versión de la app es demasiado antigua. El juego local sigue funcionando.';
+      'Esta versión de la app ya no funciona. Instala la nueva para seguir jugando. Tu progreso y la partida guardada se conservan.';
+  @override
+  String get updateBodyWeb =>
+      'Esta versión del juego ya no funciona. Cierra la página y ábrela de nuevo para cargar la nueva. Tu progreso y la partida guardada se conservan.';
   @override
   String get openStore => 'Abrir Play Store';
   @override
@@ -633,10 +645,13 @@ class _Fr extends OnlineStrings {
   @override
   String get newMatch => 'Nouvelle partie';
   @override
-  String get updateTitle => 'Mettez V-Ludo à jour pour jouer en ligne';
+  String get updateTitle => 'Mettez V-Ludo à jour pour continuer';
   @override
   String get updateBody =>
-      'Le mode en ligne a changé et cette version de l’application est trop ancienne. Le jeu local fonctionne toujours.';
+      'Cette version de l’application ne fonctionne plus. Installez la nouvelle pour continuer à jouer. Votre progression et la partie enregistrée sont conservées.';
+  @override
+  String get updateBodyWeb =>
+      'Cette version du jeu ne fonctionne plus. Fermez la page et rouvrez-la pour charger la nouvelle. Votre progression et la partie enregistrée sont conservées.';
   @override
   String get openStore => 'Ouvrir le Play Store';
   @override

@@ -8,8 +8,9 @@ primary_region = "iad"
 
 [env]
   PORT = "8080"
-  # Versão mínima do online (veja fly.toml): pede o APK de testes novo.
+  # Atualização obrigatória (veja fly.toml): pede o APK de testes novo.
   VLUDO_MIN_PROTOCOL = "2"
+  VLUDO_MIN_BUILD = "0"
   # App que abre os links de convite (/sala/CODIGO) deste servidor.
   VLUDO_PUBLIC_URL = "https://dev.vludo.com.br"
   VLUDO_ANDROID_PACKAGE = "com.thymont.ludo.dev"
