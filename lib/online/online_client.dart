@@ -204,18 +204,52 @@ class OnlineGameUpdate {
   final bool rejoined;
 }
 
-/// Confere se o servidor em [url] responde: abre a conexão e fecha logo.
-Future<bool> probeServer(
+/// Apresentação do app, logo ao conectar: o servidor confere as versões.
+Map<String, Object?> _hello(int? build) => {
+  'type': 'hello',
+  'protocol': onlineProtocol,
+  'build': ?build,
+};
+
+/// O que o servidor disse na última conferida.
+enum ServerCheck {
+  /// Não respondeu (sem internet ou fora do ar).
+  down,
+  up,
+
+  /// Respondeu que esta versão do app é antiga demais.
+  updateRequired,
+}
+
+/// Confere se o servidor em [url] responde e se aceita esta versão do app:
+/// abre a conexão, se apresenta, espera uma resposta e fecha.
+///
+/// Sem [build] (não deu para ler a versão instalada), nunca pede para
+/// atualizar: o aviso poderia continuar mesmo com o app novo.
+Future<ServerCheck> probeServer(
   String url, {
+  int? build,
   Duration timeout = const Duration(seconds: 5),
 }) async {
+  WebSocketChannel? channel;
   try {
-    final channel = WebSocketChannel.connect(Uri.parse(url));
+    channel = WebSocketChannel.connect(Uri.parse(url));
     await channel.ready.timeout(timeout);
-    unawaited(channel.sink.close());
-    return true;
+    channel.sink
+      ..add(jsonEncode(_hello(build)))
+      ..add(jsonEncode({'type': 'ping'}));
+    // A recusa da versão chega antes da resposta ao `ping`.
+    final answer = jsonDecode(
+      await channel.stream.first.timeout(timeout) as String,
+    );
+    final refused = answer is Map && answer['code'] == 'update_required';
+    return refused && build != null
+        ? ServerCheck.updateRequired
+        : ServerCheck.up;
   } on Object {
-    return false;
+    return ServerCheck.down;
+  } finally {
+    unawaited(channel?.sink.close().catchError((Object _) {}));
   }
 }
 
@@ -232,6 +266,7 @@ class OnlineClient extends ChangeNotifier {
     required this.url,
     required this.store,
     this.preferredColor,
+    this.build,
     SocketConnector? connector,
     this.retryDelays = const [
       Duration(seconds: 1),
@@ -246,6 +281,9 @@ class OnlineClient extends ChangeNotifier {
   final String url;
   final KeyValueStore store;
   final SocketConnector _connector;
+
+  /// Número do build instalado, que o servidor confere.
+  final int? build;
 
   /// A cor preferida de quem joga aqui, lida ao entrar ou voltar para uma
   /// sala. Sem ela, valem as cores do servidor.
@@ -382,7 +420,7 @@ class OnlineClient extends ChangeNotifier {
       onError: (Object _) => _onClosed(),
       cancelOnError: true,
     );
-    send({'type': 'hello', 'protocol': onlineProtocol});
+    send(_hello(build));
     _ping(heartbeat);
     final saved = savedSession;
     if (_rematch case final request?) {

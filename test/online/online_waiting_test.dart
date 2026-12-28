@@ -111,7 +111,7 @@ void main() {
       ),
     );
     await tester.tap(find.text('Online'));
-    final notice = find.text('Atualize o V-Ludo para jogar online');
+    final notice = find.text('Atualize o V-Ludo para continuar');
     for (var i = 0; i < 100 && notice.evaluate().isEmpty; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),

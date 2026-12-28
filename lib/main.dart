@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +13,7 @@ import 'game/saved_game.dart';
 import 'l10n/strings.dart';
 import 'online/invites.dart';
 import 'online/online_client.dart';
+import 'online/server_watch.dart';
 import 'progress/profile.dart';
 import 'progress/progress.dart';
 import 'storage/key_value_store.dart';
@@ -33,7 +36,11 @@ Future<void> main() async {
     final nunito = await rootBundle.loadString('assets/fonts/Nunito-OFL.txt');
     yield LicenseEntryWithLineBreaks(['Nunito'], nunito);
   });
-  final (store, version) = await (_openStore(), readAppVersion()).wait;
+  final (store, version, build) = await (
+    _openStore(),
+    readAppVersion(),
+    readAppBuild(),
+  ).wait;
   // Antes do primeiro quadro, para a abertura já aparecer na posição certa.
   final rotation = AppSettings(store).rotation;
   await SystemChrome.setPreferredOrientations(rotation.orientations);
@@ -42,10 +49,11 @@ Future<void> main() async {
     LudoApp(
       store: store,
       version: version,
+      build: build,
       soundPlayer: createPlatformSoundPlayer(),
       musicPlayer: createPlatformMusicPlayer(),
       showSplash: true,
-      serverProbe: probeServer,
+      serverProbe: (url) => probeServer(url, build: build),
       invites: invites,
     ),
   );
@@ -76,6 +84,7 @@ class LudoApp extends StatefulWidget {
     this.showSplash = false,
     this.serverProbe,
     this.version,
+    this.build,
     this.phase = AppInfo.phase,
     this.invites,
   });
@@ -86,12 +95,15 @@ class LudoApp extends StatefulWidget {
   /// Versão do pacote instalado. Sem ela, as telas não mostram a versão.
   final String? version;
 
+  /// Número do build instalado, que o servidor confere.
+  final int? build;
+
   /// Beta ou lançamento (os testes conferem os dois).
   final ReleasePhase phase;
 
-  /// Confere se o servidor online responde, para a tela inicial avisar
-  /// quando não. Sem ele (testes), não confere.
-  final Future<bool> Function(String url)? serverProbe;
+  /// Confere se o servidor online responde e se aceita esta versão, para a
+  /// tela inicial avisar quando não. Sem ele (testes), não confere.
+  final Future<ServerCheck> Function(String url)? serverProbe;
 
   /// Abre com a animação do mascote e, na primeira vez, a escolha da cor do
   /// peão, antes da tela inicial.
@@ -117,20 +129,23 @@ class _LudoAppState extends State<LudoApp> {
   late final GameSaves _saves = GameSaves(_store);
   late final ProgressStore _progress = ProgressStore(_store);
   late final ProfileStore _profile = ProfileStore(_store);
-  late final Future<bool> Function()? _serverProbe =
-      switch (widget.serverProbe) {
-        final probe? => () => probe(OnlineConfig.read(_store)),
-        null => null,
-      };
+  late final ServerWatch? _server = switch (widget.serverProbe) {
+    final probe? => ServerWatch(() => probe(OnlineConfig.read(_store))),
+    null => null,
+  };
   late final GameMusic _music = GameMusic(
     _settings,
     widget.musicPlayer ?? const SilentMusicPlayer(),
   );
 
-  /// A música para quando o app sai da tela e volta junto com ele.
+  /// A música para quando o app sai da tela e volta junto com ele. Na volta,
+  /// confere o servidor: a pessoa pode ter ficado dias sem fechar o app.
   late final AppLifecycleListener _lifecycle = AppLifecycleListener(
     onHide: () => _music.hide(),
-    onShow: () => _music.show(),
+    onShow: () {
+      _music.show();
+      unawaited(_server?.check());
+    },
   );
 
   @override
@@ -139,6 +154,7 @@ class _LudoAppState extends State<LudoApp> {
     _invites.listen();
     _music;
     _lifecycle;
+    unawaited(_server?.check());
     _rotation = _settings.rotation;
     _settings.addListener(_applyRotation);
   }
@@ -201,6 +217,7 @@ class _LudoAppState extends State<LudoApp> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _server?.dispose();
     _music.dispose();
     _sounds.dispose();
     _profile.dispose();
@@ -225,8 +242,9 @@ class _LudoAppState extends State<LudoApp> {
       progress: _progress,
       profile: _profile,
       store: _store,
-      serverProbe: _serverProbe,
+      server: _server,
       version: widget.version,
+      build: widget.build,
       invites: _invites,
       child: ListenableBuilder(
         listenable: _settings,

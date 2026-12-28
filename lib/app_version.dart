@@ -18,6 +18,19 @@ Future<String?> readAppVersion() async {
   }
 }
 
+/// Só o número do build ("2" em "0.1.0 (2)"), que o servidor compara com o
+/// mínimo dele. null se não der para ler.
+Future<int?> readAppBuild() async {
+  try {
+    final info = await PackageInfo.fromPlatform().timeout(
+      const Duration(seconds: 2),
+    );
+    return int.tryParse(info.buildNumber);
+  } on Object {
+    return null;
+  }
+}
+
 @visibleForTesting
 String? formatAppVersion(String version, String build) {
   if (version.isEmpty) return null;
