@@ -15,7 +15,9 @@ import 'package:ludo/ui/board_view.dart';
 import 'package:ludo/ui/characters/capture_scene.dart';
 import 'package:ludo/ui/characters/figure_painter.dart';
 import 'package:ludo/ui/characters/figures.dart';
+import 'package:ludo/ui/characters/piece_art.dart';
 import 'package:ludo/ui/characters_screen.dart';
+import 'package:ludo/ui/style/board_style.dart';
 import 'package:ludo/ui/style/style_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -190,6 +192,71 @@ void main() {
     await tester.pump();
     expect(profile.profile.character, PieceCharacter.frog);
     expect(find.text('Usar'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('o toque vale da cabeça ao pé da peça, também em tela grande', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(1600, 1000)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final isometric in [false, true]) {
+      for (final character in [PieceCharacter.pin, PieceCharacter.frog]) {
+        for (final at in [inBase, 5]) {
+          var picks = 0;
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Center(
+                child: BoardView(
+                  key: UniqueKey(),
+                  state: _state({
+                    PlayerColor.red: [at, 20, 20, 20],
+                    PlayerColor.yellow: [inBase, inBase, inBase, inBase],
+                  }),
+                  selectableMoves: [
+                    Move(
+                      color: PlayerColor.red,
+                      pieceIndex: 0,
+                      from: at,
+                      to: at == inBase ? 0 : 7,
+                    ),
+                  ],
+                  onPick: (_) => picks++,
+                  isometric: isometric,
+                  characters: {PlayerColor.red: character},
+                ),
+              ),
+            ),
+          );
+          final body = tester.getRect(
+            find.descendant(
+              of: find.byKey(const ValueKey('piece-red-0')),
+              matching: find.byType(StandingPiece),
+            ),
+          );
+          final foot = Offset(
+            body.center.dx,
+            body.top + body.height * (BoardStyle.pawnFoot - 0.04),
+          );
+          final reason = '$character, isométrico: $isometric, em $at';
+          expect(body.height, greaterThan(60), reason: reason);
+          final spots = [
+            body.topCenter + const Offset(0, 2),
+            body.center,
+            foot,
+            foot + Offset(body.width * 0.45, 0),
+            foot - Offset(body.width * 0.45, 0),
+            foot + Offset(0, body.width * 0.25),
+          ];
+          for (final spot in spots) {
+            await tester.tapAt(spot);
+          }
+          expect(picks, spots.length, reason: reason);
+        }
+      }
+    }
     await tester.pumpWidget(const SizedBox());
   });
 }

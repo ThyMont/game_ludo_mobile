@@ -660,20 +660,32 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
         .$2;
   }
 
+  /// Área de toque: a figura inteira, da cabeça ao pé, e o chão da casa em
+  /// volta do pé, com pelo menos 48 px.
+  Size _touchSize(_Stage stage, _PieceLayout piece) {
+    final foot = stage.ground(_place(piece)).dy - _pawnCenter(stage, piece).dy;
+    return Size(
+      math.max(48.0, stage.cell * 1.2),
+      math.max(48.0, (foot + stage.cell * 0.4) * 2),
+    );
+  }
+
   Widget _standing(_PieceLayout piece, _Stage stage, BoardStyle style) {
     final width = _pawnWidth(stage, piece);
     final center = _pawnCenter(stage, piece);
-    final box = piece.move != null ? math.max(48.0, stage.cell) : stage.cell;
+    final box = piece.move != null
+        ? _touchSize(stage, piece)
+        : Size.square(stage.cell);
     return AnimatedPositioned(
       key: ValueKey('piece-${piece.color.name}-${piece.index}'),
       duration: piece.animating
           ? Duration.zero
           : const Duration(milliseconds: 200),
       curve: Curves.easeOutCubic,
-      left: center.dx - box / 2,
-      top: center.dy - box / 2,
-      width: box,
-      height: box,
+      left: center.dx - box.width / 2,
+      top: center.dy - box.height / 2,
+      width: box.width,
+      height: box.height,
       child: _PieceWidget(
         style: style,
         color: piece.color,
