@@ -72,6 +72,19 @@ class GameController extends ChangeNotifier {
   /// Cor de quem fez a última rolagem (o dado é pintado com ela).
   PlayerColor? get lastRollBy => _lastRollBy;
 
+  bool _awaitingRoll = false;
+
+  /// A pessoa deste aparelho está na vez e o dado dela ainda não saiu (no
+  /// online, também enquanto o servidor sorteia).
+  bool get awaitingYourRoll =>
+      _awaitingRoll && !_state.isFinished && currentPlayer.isLocalHuman;
+
+  /// Cor do dado: a de quem rolou por último, até chegar a vez da pessoa
+  /// deste aparelho. Aí já é a dela, como o botão.
+  PlayerColor get diceColor => awaitingYourRoll
+      ? _state.currentPlayer
+      : _lastRollBy ?? _state.currentPlayer;
+
   int _rollCount = 0;
 
   /// Conta as rolagens; muda a cada uma, mesmo que o valor se repita (a
@@ -166,6 +179,7 @@ class GameController extends ChangeNotifier {
           // Pede a rolagem antes de avisar a tela, para o botão já
           // aparecer liberado nesse mesmo quadro.
           final rollRequest = player.waitForRoll(_state);
+          _awaitingRoll = true;
           _notify();
           await rollRequest;
           if (_stopped) return;
@@ -173,6 +187,7 @@ class GameController extends ChangeNotifier {
           final source = rollSource;
           value = source == null ? _dice.roll() : await source(player);
           if (_stopped) return;
+          _awaitingRoll = false;
           _lastRoll = value;
           _lastRollBy = player.color;
           _rollCount++;
