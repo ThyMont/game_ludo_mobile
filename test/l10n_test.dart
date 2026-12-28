@@ -76,10 +76,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
-    expect(find.text('Settings'), findsOneWidget);
+    // O nome no botão da tela inicial e no título da janela.
+    expect(find.text('Settings'), findsNWidgets(2));
     expect(store.read('ludo.language'), 'en');
 
-    Navigator.of(tester.element(find.text('Settings'))).pop();
+    Navigator.of(tester.element(find.text('Settings').last)).pop();
     await tester.pumpAndSettle();
     expect(find.text('Play offline'), findsOneWidget);
     expect(find.text('Online'), findsOneWidget);

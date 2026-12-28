@@ -188,6 +188,21 @@ class StringsPt extends Strings {
       'máquinas ou online com seus amigos.';
   @override
   String get howToPlay => 'Como jogar';
+
+  @override
+  String get homeProgress => 'Progresso';
+
+  @override
+  String get homeFeedback => 'Opinião';
+
+  @override
+  String get homeSettings => 'Ajustes';
+
+  @override
+  String get characters => 'Personagens';
+
+  @override
+  String get shop => 'Loja';
   @override
   String get credits => 'Créditos';
   @override

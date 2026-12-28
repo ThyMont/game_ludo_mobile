@@ -187,6 +187,21 @@ class StringsEn extends Strings {
       'computer opponents or online with your friends.';
   @override
   String get howToPlay => 'How to play';
+
+  @override
+  String get homeProgress => 'Progress';
+
+  @override
+  String get homeFeedback => 'Feedback';
+
+  @override
+  String get homeSettings => 'Settings';
+
+  @override
+  String get characters => 'Characters';
+
+  @override
+  String get shop => 'Shop';
   @override
   String get credits => 'Credits';
   @override

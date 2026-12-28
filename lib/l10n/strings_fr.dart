@@ -190,6 +190,21 @@ class StringsFr extends Strings {
       'adversaires de l’ordinateur ou en ligne avec vos amis.';
   @override
   String get howToPlay => 'Comment jouer';
+
+  @override
+  String get homeProgress => 'Progrès';
+
+  @override
+  String get homeFeedback => 'Avis';
+
+  @override
+  String get homeSettings => 'Réglages';
+
+  @override
+  String get characters => 'Personnages';
+
+  @override
+  String get shop => 'Boutique';
   @override
   String get credits => 'Crédits';
   @override

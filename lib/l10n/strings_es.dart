@@ -195,6 +195,21 @@ class StringsEs extends Strings {
       'rivales de la máquina o en línea con tus amigos.';
   @override
   String get howToPlay => 'Cómo jugar';
+
+  @override
+  String get homeProgress => 'Progreso';
+
+  @override
+  String get homeFeedback => 'Opinión';
+
+  @override
+  String get homeSettings => 'Ajustes';
+
+  @override
+  String get characters => 'Personajes';
+
+  @override
+  String get shop => 'Tienda';
   @override
   String get credits => 'Créditos';
   @override

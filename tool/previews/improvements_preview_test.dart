@@ -85,7 +85,7 @@ void main() {
           'ludo.themeMode': mode,
           'ludo.language': language,
         });
-        await tester.tap(find.byIcon(Icons.settings_outlined).first);
+        await tester.tap(find.byIcon(Icons.settings_rounded).first);
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
         await _shot(tester, 'config-$name-$mode-$language');
