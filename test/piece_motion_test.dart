@@ -9,6 +9,7 @@ import 'package:ludo/ui/app_scope.dart';
 import 'package:ludo/ui/app_settings.dart';
 import 'package:ludo/ui/board_geometry.dart';
 import 'package:ludo/ui/board_view.dart';
+import 'package:ludo/ui/capture_scene.dart';
 import 'package:ludo/ui/style/board_style.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -68,6 +69,10 @@ class HostState extends State<_Host> {
   }
 }
 
+/// As peças ficam em pé: o meio do corpo aparece um pouco acima do meio da
+/// casa.
+const standing = 0.3;
+
 /// Centro da peça na tela, em casas do tabuleiro (300 px / 15 = 20 px).
 Offset pieceCell(WidgetTester tester, PlayerColor color, int index) {
   final board = tester.getTopLeft(find.byType(BoardView));
@@ -96,9 +101,9 @@ void main() {
     );
     expect(
       PieceMotion.of(capture),
-      PieceMotion.step * 2 + PieceMotion.capturedReturn,
+      PieceMotion.step + CaptureTiming.duration,
+      reason: 'o último passo já é do ataque',
     );
-
     const finish = Move(
       color: PlayerColor.red,
       pieceIndex: 0,
@@ -143,7 +148,7 @@ void main() {
     await tester.pumpAndSettle();
     final end = pieceCell(tester, PlayerColor.red, 0);
     expect(end.dx, closeTo(cell(3).dx, 0.01));
-    expect(end.dy, closeTo(cell(3).dy, 0.01));
+    expect(end.dy, closeTo(cell(3).dy, standing));
   });
 
   testWidgets('a capturada espera a outra chegar e volta para a base', (
@@ -177,7 +182,7 @@ void main() {
     yellow = pieceCell(tester, PlayerColor.yellow, 0);
     final base = BoardGeometry.pieceCenter(PlayerColor.yellow, 0, inBase);
     expect(yellow.dx, closeTo(base.dx, 0.01));
-    expect(yellow.dy, closeTo(base.dy, 0.01));
+    expect(yellow.dy, closeTo(base.dy, standing));
   });
 
   test('a partida espera a animação antes da próxima jogada', () async {
@@ -264,7 +269,7 @@ void main() {
           PlayerColor.yellow: empty,
         },
       );
-      expect(played, [SoundEffect.step, SoundEffect.step, SoundEffect.capture]);
+      expect(played, [SoundEffect.step, SoundEffect.capture]);
 
       played = await playMove(
         tester,
