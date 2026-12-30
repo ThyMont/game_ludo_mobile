@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/scheduler.dart' show Ticker;
@@ -11,6 +12,7 @@ import '../audio/sound_effects.dart';
 import 'app_scope.dart';
 import 'board_geometry.dart';
 import 'board_painter.dart';
+import 'capture_scene.dart';
 import 'colors.dart';
 import 'fonts.dart';
 import 'iso_board.dart';
@@ -29,9 +31,6 @@ abstract final class PieceMotion {
   /// Saída da base até a casa de saída.
   static const leaveBase = Duration(milliseconds: 260);
 
-  /// Peça capturada voltando para a base.
-  static const capturedReturn = Duration(milliseconds: 380);
-
   /// Casas por onde a peça passa, em ordem, incluindo a de partida.
   static List<int> path(Move move) => move.leavesBase
       ? [inBase, move.to]
@@ -46,15 +45,21 @@ abstract final class PieceMotion {
   /// Brilho no triângulo do centro quando a peça chega.
   static const finishGlow = Duration(milliseconds: 460);
 
-  /// Tempo andando, casa por casa.
-  static Duration walk(Move move) => segment(move) * (path(move).length - 1);
+  /// Depois da captura: a peça ainda tonta na base. A partida não espera.
+  static const dizzy = Duration(milliseconds: 900);
 
-  /// Tempo depois de chegar: pouso, volta das capturadas ou brilho final.
-  static Duration after(Move move) => [
-    settle,
-    if (move.isCapture) capturedReturn,
-    if (move.finishes) finishGlow,
-  ].reduce((a, b) => a > b ? a : b);
+  /// Na captura, a última casa do caminho já faz parte da cena.
+  static int _walked(Move move) => path(move).length - (move.isCapture ? 2 : 1);
+
+  /// Tempo andando, casa por casa, até o destino ou até o ataque.
+  static Duration walk(Move move) => segment(move) * _walked(move);
+
+  /// Tempo depois de andar: a cena da captura, o brilho final ou o pouso.
+  static Duration after(Move move) => move.isCapture
+      ? CaptureTiming.duration
+      : move.finishes
+      ? finishGlow
+      : settle;
 
   /// Tempo total da animação do movimento.
   static Duration of(Move move) => walk(move) + after(move);
@@ -64,8 +69,8 @@ abstract final class PieceMotion {
 /// e chamam [onPick] ao serem tocadas.
 ///
 /// Quando o estado muda por um movimento, a peça anda casa por casa, com um
-/// pulinho em cada uma; se capturou alguém, a peça capturada volta para a
-/// base depois que a outra chega.
+/// pulinho em cada uma; se vai capturar alguém, para antes, pula em cima e
+/// empurra a outra para a base (ver [CaptureScene]).
 class BoardView extends StatefulWidget {
   const BoardView({
     super.key,
@@ -90,8 +95,8 @@ class BoardView extends StatefulWidget {
   /// de lugar.
   final int quarterTurns;
 
-  /// Tabuleiro em perspectiva isométrica, em blocos com espessura, e as
-  /// peças viram peões em pé. Sem isso, é reto, visto de cima.
+  /// Tabuleiro em perspectiva isométrica, em blocos com espessura. Sem isso,
+  /// é reto, visto de cima. As peças são peões em pé nos dois.
   final bool isometric;
 
   final GameState state;
@@ -117,14 +122,43 @@ class _Motion {
   /// Peças capturadas e onde estavam (em casas) antes de voltar para a base.
   final Map<(PlayerColor, int), Offset> captured;
 
-  late final List<int> path = PieceMotion.path(move);
-  late final Duration total = PieceMotion.of(move);
-  late final double walkEnd =
-      PieceMotion.walk(move).inMicroseconds / total.inMicroseconds;
+  /// Casas por onde a peça anda. Na captura, só até a do ataque.
+  late final List<int> path = () {
+    final all = PieceMotion.path(move);
+    return move.isCapture ? all.sublist(0, all.length - 1) : all;
+  }();
+
+  /// Na captura, da casa do ataque até a do alvo.
+  late final List<int> approach = () {
+    final all = PieceMotion.path(move);
+    return all.sublist(all.length - 2);
+  }();
+
+  late final Duration _walk = PieceMotion.walk(move);
+  late final Duration _moving = PieceMotion.of(move);
+  late final Duration total =
+      _moving + (move.isCapture ? PieceMotion.dizzy : Duration.zero);
+
+  double _fraction(Duration d) => d.inMicroseconds / total.inMicroseconds;
+
+  late final double walkEnd = _fraction(_walk);
+
+  /// Fim do movimento: daqui em diante a partida já pode seguir.
+  late final double moveEnd = _fraction(_moving);
 
   /// Fim do "afundar e voltar" depois do pouso.
-  late final double settleEnd =
-      walkEnd + PieceMotion.settle.inMicroseconds / total.inMicroseconds;
+  late final double settleEnd = _fraction(_walk + PieceMotion.settle);
+
+  /// Quanto da caminhada já foi, de 0 a 1.
+  double walked(double t) => walkEnd == 0 ? 1 : (t / walkEnd).clamp(0.0, 1.0);
+
+  /// Quanto da cena da captura já foi (0 a 1), ou null fora dela.
+  double? scene(double t) => move.isCapture && t >= walkEnd && t < moveEnd
+      ? (t - walkEnd) / (moveEnd - walkEnd)
+      : null;
+
+  /// A partida já seguiu e só faltam as estrelinhas.
+  bool over(double t) => move.isCapture && t >= moveEnd;
 }
 
 class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
@@ -214,12 +248,14 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
     final kind = _trailKind;
     if (motion == null || kind == TrailKind.none || _reduceMotion) return;
     final move = motion.move;
+    // Atacou sem andar antes: não há de onde deixar rastro.
+    if (motion.path.length < 2) return;
     final color = boardStyleFor(
       AppScope.maybeOf(context)?.settings.boardStyle ?? BoardStyleId.classic,
     ).effectColor(move.color, context.palette);
     final now = _trailTime();
     final segments = motion.path.length - 1;
-    final walk = (_anim.value / motion.walkEnd).clamp(0.0, 1.0);
+    final walk = motion.walked(_anim.value);
     Offset cellAt(int step) =>
         _centerOf(move.color, move.pieceIndex, motion.path[step]);
     if (kind.continuous) {
@@ -312,11 +348,11 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
     final sounds = scope.sounds;
     final move = motion.move;
     final segments = motion.path.length - 1;
-    final walk = (_anim.value / motion.walkEnd).clamp(0.0, 1.0);
+    final walk = motion.walked(_anim.value);
     final landed = (walk * segments + 1e-6).floor().clamp(0, segments);
     while (_soundedSteps < landed) {
       _soundedSteps++;
-      final last = _soundedSteps == segments;
+      final last = _soundedSteps == segments && !move.isCapture;
       sounds.play(
         move.leavesBase
             ? SoundEffect.leave
@@ -325,7 +361,10 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
             : SoundEffect.step,
       );
     }
-    if (walk >= 1 && move.isCapture && !_soundedCapture) {
+    if (move.isCapture &&
+        !_soundedCapture &&
+        ((motion.scene(_anim.value) ?? 0) >= CaptureTiming.hitProgress ||
+            motion.over(_anim.value))) {
       _soundedCapture = true;
       sounds.play(SoundEffect.capture);
       Haptics.play(scope.settings, Haptic.capture);
@@ -486,7 +525,6 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
                   ),
             ],
             preview: _previewMark(style, palette),
-            burst: _burst(style, palette),
             glow: _glow(style, palette),
             trail: (_trailKind, List.of(_trail), _trailNow, _screenDown),
           ),
@@ -505,16 +543,8 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
     final state = widget.state;
     final iso = IsoProjection(size);
     final side = BoardGeometry.gridSize * iso.cell;
-    // As peças de trás são desenhadas primeiro.
-    final pieces = _layoutPieces()
-      ..sort(
-        (a, b) =>
-            iso.project(_place(a)).dy.compareTo(iso.project(_place(b)).dy),
-      );
-    _tapTargets = [
-      for (final p in pieces)
-        if (p.move != null) (_pawnCenter(iso, p), p.move!),
-    ];
+    final stage = _Stage(iso.cell, iso.project);
+    final pieces = _standingOrder(stage);
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -552,20 +582,34 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
             height: side,
             child: Transform(transform: iso.plane, child: _marks(marks)),
           ),
-        for (final piece in pieces) _standing(piece, iso, style),
+        for (final piece in pieces) _standing(piece, stage, style),
+        ..._capture(context, stage, style),
       ],
     );
   }
 
-  double _pawnWidth(IsoProjection iso, _PieceLayout piece) =>
-      iso.cell * 0.98 * piece.scale;
+  /// As peças na ordem do desenho: primeiro as de trás. Aproveita para
+  /// anotar onde cada uma pode ser tocada.
+  List<_PieceLayout> _standingOrder(_Stage stage) {
+    double depth(_PieceLayout p) => stage.ground(_place(p)).dy;
+    final pieces = _layoutPieces()
+      ..sort((a, b) => depth(a).compareTo(depth(b)));
+    _tapTargets = [
+      for (final p in pieces)
+        if (p.move != null) (_pawnCenter(stage, p), p.move!),
+    ];
+    return pieces;
+  }
+
+  double _pawnWidth(_Stage stage, _PieceLayout piece) =>
+      stage.cell * PawnArt.width * piece.scale;
 
   /// Meio do corpo do peão na tela, com o pé no centro da casa.
-  Offset _pawnCenter(IsoProjection iso, _PieceLayout piece) =>
-      iso.project(_place(piece)) -
+  Offset _pawnCenter(_Stage stage, _PieceLayout piece) =>
+      stage.ground(_place(piece)) -
       Offset(
         0,
-        _pawnWidth(iso, piece) *
+        _pawnWidth(stage, piece) *
             BoardStyle.pawnAspect *
             (BoardStyle.pawnFoot - 0.04 - 0.5),
       );
@@ -573,7 +617,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
   /// Peças que podem andar agora e onde está o corpo de cada uma.
   List<(Offset, Move)> _tapTargets = const [];
 
-  /// Na perspectiva as áreas de toque se sobrepõem: vale a peça mais
+  /// Em pé, as áreas de toque se sobrepõem: vale a peça mais
   /// próxima do dedo, não a que está na frente.
   Move? _nearestMove(Offset global) {
     final box = context.findRenderObject() as RenderBox?;
@@ -588,27 +632,39 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
         .$2;
   }
 
-  Widget _standing(_PieceLayout piece, IsoProjection iso, BoardStyle style) {
-    final width = _pawnWidth(iso, piece);
-    final center = _pawnCenter(iso, piece);
-    final box = piece.move != null ? math.max(48.0, iso.cell) : iso.cell;
+  /// Área de toque: a figura inteira, da cabeça ao pé, e o chão da casa em
+  /// volta do pé, com pelo menos 48 px.
+  Size _touchSize(_Stage stage, _PieceLayout piece) {
+    final foot = stage.ground(_place(piece)).dy - _pawnCenter(stage, piece).dy;
+    return Size(
+      math.max(48.0, stage.cell * 1.2),
+      math.max(48.0, (foot + stage.cell * 0.4) * 2),
+    );
+  }
+
+  Widget _standing(_PieceLayout piece, _Stage stage, BoardStyle style) {
+    final width = _pawnWidth(stage, piece);
+    final center = _pawnCenter(stage, piece);
+    final box = piece.move != null
+        ? _touchSize(stage, piece)
+        : Size.square(stage.cell);
     return AnimatedPositioned(
       key: ValueKey('piece-${piece.color.name}-${piece.index}'),
       duration: piece.animating
           ? Duration.zero
           : const Duration(milliseconds: 200),
       curve: Curves.easeOutCubic,
-      left: center.dx - box / 2,
-      top: center.dy - box / 2,
-      width: box,
-      height: box,
+      left: center.dx - box.width / 2,
+      top: center.dy - box.height / 2,
+      width: box.width,
+      height: box.height,
       child: _PieceWidget(
         style: style,
         color: piece.color,
         index: piece.index,
-        diameter: width,
-        standing: true,
-        lift: piece.hop * iso.cell * 1.6,
+        width: width,
+        hidden: piece.hidden,
+        lift: piece.hop * stage.cell * 1.6,
         lifted: piece.lifted,
         move: piece.move,
         onPick: widget.onPick,
@@ -618,12 +674,77 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
     );
   }
 
+  /// A cena da captura, por cima das peças, e depois as estrelinhas de quem
+  /// voltou tonto para a base.
+  List<Widget> _capture(BuildContext context, _Stage stage, BoardStyle style) {
+    final motion = _motion;
+    if (motion == null || !motion.move.isCapture) return const [];
+    final t = _anim.value;
+    final scene = motion.scene(t);
+    if (scene == null && !motion.over(t)) return const [];
+    final move = motion.move;
+    Offset place(PlayerColor color, int index, int progress) =>
+        BoardGeometry.rotate(
+          _centerOf(color, index, progress),
+          widget.quarterTurns,
+        );
+    final homes = [
+      for (final (color, index) in motion.captured.keys)
+        (color, place(color, index, inBase)),
+    ];
+    final homeScale = _scaleAt(inBase);
+    PawnArt art(PlayerColor color) => PawnArt(style, color, context.palette);
+    return [
+      Positioned.fill(
+        child: IgnorePointer(
+          child: CustomPaint(
+            painter: scene == null
+                ? DizzyPainter(
+                    heads: [
+                      for (final (_, home) in homes)
+                        stage.ground(home) -
+                            Offset(0, stage.cell * 1.5 * homeScale),
+                    ],
+                    cell: stage.cell,
+                    time:
+                        (t - motion.moveEnd) *
+                        motion.total.inMilliseconds /
+                        1000,
+                    alpha: ((1 - t) / (1 - motion.moveEnd) * 2).clamp(0.0, 1.0),
+                  )
+                : CaptureScene(
+                    attacker: art(move.color),
+                    victims: [
+                      for (final (color, home) in homes)
+                        (art: art(color), home: home),
+                    ],
+                    approach: [
+                      for (final progress in motion.approach)
+                        place(move.color, move.pieceIndex, progress),
+                    ],
+                    time: CaptureTiming.at(scene),
+                    ground: stage.ground,
+                    cell: stage.cell,
+                    flat: !widget.isometric,
+                    homeScale: homeScale,
+                  ),
+          ),
+        ),
+      ),
+    ];
+  }
+
   /// O tabuleiro visto de cima, com [side] de lado.
   Widget _plane(BuildContext context, BoardStyle style, double side) {
     final palette = context.palette;
     final state = widget.state;
     final cell = side / BoardGeometry.gridSize;
-    final pieces = _layoutPieces();
+    final stage = _Stage(
+      cell,
+      // O pé um pouco abaixo do meio, para o peão ficar centrado na casa.
+      (place) => (place + const Offset(0, 0.32)) * cell,
+    );
+    final pieces = _standingOrder(stage);
     final radius = BorderRadius.circular(style.boardRadius);
     return Stack(
       clipBehavior: Clip.none,
@@ -655,19 +776,21 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
           Positioned.fill(child: _marks(marks)),
         for (final e in widget.names.entries)
           _nameTag(context, e.key, e.value, cell),
-        for (final piece in pieces) _positioned(piece, cell, style),
+        for (final piece in pieces) _standing(piece, stage, style),
+        ..._capture(context, stage, style),
       ],
     );
   }
 
-  /// Onde a peça aparece (em casas), já com o giro do tabuleiro. O pulo é
-  /// sempre para cima na tela: no plano quando o tabuleiro é reto e, no
-  /// isométrico, feito pelo próprio peão.
-  Offset _place(_PieceLayout piece) {
-    final spread = piece.shift + Offset(0, piece.hop);
-    final at = BoardGeometry.rotate(piece.center + spread, widget.quarterTurns);
-    return widget.isometric ? at : at - Offset(0, piece.hop);
-  }
+  /// Onde fica o pé da peça (em casas), já com o giro do tabuleiro. O pulo é
+  /// feito pela própria peça, sempre para cima na tela.
+  Offset _place(_PieceLayout piece) =>
+      BoardGeometry.rotate(piece.center + piece.shift, widget.quarterTurns);
+
+  /// Na base vista de cima as peças são um pouco menores, para a de trás não
+  /// cobrir o apelido.
+  double _scaleAt(int progress) =>
+      !widget.isometric && progress == inBase ? 0.86 : 1;
 
   /// Casa de destino da peça que a pessoa está segurando.
   (Offset, Color)? _previewMark(BoardStyle style, LudoPalette palette) {
@@ -682,23 +805,10 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
   /// Progresso (0 a 1) da fase depois do pouso, ou null fora dela.
   double? get _afterProgress {
     final motion = _motion;
-    if (motion == null || motion.walkEnd >= 1) return null;
+    if (motion == null) return null;
     final t = _anim.value;
     if (t < motion.walkEnd) return null;
     return (t - motion.walkEnd) / (1 - motion.walkEnd);
-  }
-
-  /// Estouro de partículas na casa da captura.
-  (Offset, Color, double)? _burst(BoardStyle style, LudoPalette palette) {
-    final motion = _motion;
-    final p = _afterProgress;
-    if (motion == null || p == null || !motion.move.isCapture) return null;
-    final move = motion.move;
-    return (
-      BoardGeometry.pieceCenter(move.color, move.pieceIndex, move.to),
-      style.effectColor(move.color, palette),
-      p,
-    );
   }
 
   /// Brilho no triângulo do centro quando a peça chega.
@@ -716,12 +826,20 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
     final motion = _motion;
     if (motion == null) return;
     final t = _anim.value;
+    if (motion.over(t)) return;
     final key = (piece.color, piece.index);
     final move = motion.move;
+    final inScene = motion.scene(t) != null;
 
     if (piece.color == move.color && piece.index == move.pieceIndex) {
       piece.animating = true;
-      final walk = (t / motion.walkEnd).clamp(0.0, 1.0);
+      piece.hidden = inScene;
+      if (inScene) return;
+      if (motion.path.length < 2) {
+        piece.center = _centerOf(piece.color, piece.index, motion.path.first);
+        return;
+      }
+      final walk = motion.walked(t);
       final segments = motion.path.length - 1;
       final pos = walk * segments;
       final i = math.min(pos.floor(), segments - 1);
@@ -733,9 +851,15 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
       final eased = Curves.easeInOut.transform(local);
       final hop = math.sin(math.pi * local);
       piece.center = Offset.lerp(from, to, eased)!;
-      piece.shift = Offset(0, -0.28 * hop);
+      piece.shift = Offset.zero;
       piece.hop = 0.28 * hop;
-      piece.scale = 1 + 0.14 * hop;
+      piece.scale =
+          lerpDouble(
+            _scaleAt(motion.path[i]),
+            _scaleAt(motion.path[i + 1]),
+            eased,
+          )! +
+          0.14 * hop;
       piece.lifted = walk < 1;
       // Pousou: afunda um pouco e volta.
       if (walk >= 1 && t < motion.settleEnd) {
@@ -748,46 +872,12 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
     final start = motion.captured[key];
     if (start != null) {
       piece.animating = true;
-      final back = motion.walkEnd >= 1
-          ? 1.0
-          : ((t - motion.walkEnd) / (1 - motion.walkEnd)).clamp(0.0, 1.0);
-      final eased = Curves.easeInOutCubic.transform(back);
-      final hop = math.sin(math.pi * back);
-      piece.center = Offset.lerp(start, piece.center, eased)!;
-      piece.shift = Offset(0, -0.6 * hop);
-      piece.hop = 0.6 * hop;
-      piece.scale = 1 + 0.2 * hop;
-      piece.lifted = back > 0 && back < 1;
+      piece.hidden = inScene;
+      if (!inScene) {
+        piece.center = start;
+        piece.scale = 1;
+      }
     }
-  }
-
-  Widget _positioned(_PieceLayout piece, double cell, BoardStyle style) {
-    // Peça selecionável ganha uma área de toque de pelo menos 44 px.
-    final box = piece.move != null ? math.max(44.0, cell) : cell;
-    final center = _place(piece) * cell;
-    return AnimatedPositioned(
-      key: ValueKey('piece-${piece.color.name}-${piece.index}'),
-      // Durante a animação a posição é calculada a cada quadro; fora dela,
-      // só ajustes pequenos (peças se espalhando numa casa) são suavizados.
-      duration: piece.animating
-          ? Duration.zero
-          : const Duration(milliseconds: 200),
-      curve: Curves.easeOutCubic,
-      left: center.dx - box / 2,
-      top: center.dy - box / 2,
-      width: box,
-      height: box,
-      child: _PieceWidget(
-        style: style,
-        color: piece.color,
-        index: piece.index,
-        diameter: cell * 0.82 * piece.scale,
-        lifted: piece.lifted,
-        move: piece.move,
-        onPick: widget.onPick,
-        onPreview: (move) => setState(() => _preview = move),
-      ),
-    );
   }
 
   List<_PieceLayout> _layoutPieces() {
@@ -806,7 +896,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
           index: i,
           center: _centerOf(color, i, progresses[i]),
           move: move,
-        );
+        )..scale = _scaleAt(progresses[i]);
         layouts.add(layout);
         if (progresses[i] != inBase) {
           byCell.putIfAbsent(layout.center, () => []).add(layout);
@@ -861,8 +951,21 @@ class _PieceLayout {
   /// No ar (ganha sombra maior).
   bool lifted = false;
 
-  /// Altura do pulo em casas (já somada em [shift] para o tabuleiro reto).
+  /// Altura do pulo, em casas.
   double hop = 0;
+
+  /// Está na cena da captura, que a desenha no lugar.
+  bool hidden = false;
+}
+
+/// Onde as peças ficam na tela: o pé de cada uma e o tamanho da casa.
+class _Stage {
+  const _Stage(this.cell, this.ground);
+
+  final double cell;
+
+  /// De um lugar do tabuleiro (em casas) para a tela (em pixels).
+  final Offset Function(Offset place) ground;
 }
 
 class _PieceWidget extends StatelessWidget {
@@ -870,22 +973,21 @@ class _PieceWidget extends StatelessWidget {
     required this.style,
     required this.color,
     required this.index,
-    required this.diameter,
+    required this.width,
     required this.move,
     required this.onPick,
     required this.onPreview,
+    required this.moveAt,
     this.lifted = false,
-    this.standing = false,
+    this.hidden = false,
     this.lift = 0,
-    this.moveAt,
   });
 
-  /// Um peão em pé (tabuleiro isométrico), com [diameter] de largura, em
-  /// vez de uma ficha.
-  final bool standing;
+  /// A cena da captura está desenhando esta peça.
+  final bool hidden;
 
-  /// Qual peça foi tocada, pela posição do dedo na tela. Sem ele, é esta.
-  final Move? Function(Offset global)? moveAt;
+  /// Qual peça foi tocada, pela posição do dedo na tela.
+  final Move? Function(Offset global) moveAt;
 
   /// Quanto o peão está no ar (px, na vertical), durante o pulo.
   final double lift;
@@ -894,7 +996,9 @@ class _PieceWidget extends StatelessWidget {
   final bool lifted;
   final PlayerColor color;
   final int index;
-  final double diameter;
+
+  /// Largura do peão.
+  final double width;
   final Move? move;
   final ValueChanged<Move> onPick;
 
@@ -904,66 +1008,49 @@ class _PieceWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final selectable = move != null;
-    final Widget disc;
-    if (!standing) {
-      disc = Center(
-        child: SizedBox.square(
-          dimension: diameter,
-          child: style.piece(
-            color: color,
-            diameter: diameter,
-            palette: context.palette,
-            lifted: lifted,
-            selectable: selectable,
-          ),
-        ),
-      );
-    } else {
-      final height = diameter * BoardStyle.pawnAspect;
-      disc = OverflowBox(
-        minWidth: 0,
-        minHeight: 0,
-        maxWidth: diameter,
-        maxHeight: height,
-        child: Transform.translate(
-          offset: Offset(0, -lift),
-          child: style.pawn(
-            color: color,
-            width: diameter,
-            palette: context.palette,
-            lifted: lifted,
-            selectable: selectable,
-          ),
-        ),
-      );
-    }
-    if (!selectable) return IgnorePointer(child: disc);
+    final piece = hidden
+        ? const SizedBox.shrink()
+        : OverflowBox(
+            minWidth: 0,
+            minHeight: 0,
+            maxWidth: width,
+            maxHeight: width * BoardStyle.pawnAspect,
+            child: Transform.translate(
+              offset: Offset(0, -lift),
+              child: style.pawn(
+                color: color,
+                width: width,
+                palette: context.palette,
+                lifted: lifted,
+                selectable: selectable,
+              ),
+            ),
+          );
+    if (!selectable) return IgnorePointer(child: piece);
     return Semantics(
       button: true,
       onTap: () => onPick(move!),
       label: context.s.movePiece(index + 1, context.s.colorName(color)),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapUp: (d) => onPick(moveAt?.call(d.globalPosition) ?? move!),
-        onLongPressStart: (d) =>
-            onPreview(moveAt?.call(d.globalPosition) ?? move),
+        onTapUp: (d) => onPick(moveAt(d.globalPosition) ?? move!),
+        onLongPressStart: (d) => onPreview(moveAt(d.globalPosition) ?? move),
         onLongPressEnd: (_) => onPreview(null),
         onLongPressCancel: () => onPreview(null),
-        child: disc,
+        child: piece,
       ),
     );
   }
 }
 
 /// Efeitos desenhados entre o tabuleiro e as peças: anel pulsando nas
-/// peças que podem andar, casa de destino, estouro da captura e brilho da
-/// chegada ao centro. Posições em casas.
+/// peças que podem andar, casa de destino e brilho da chegada ao centro.
+/// Posições em casas.
 class _EffectsPainter extends CustomPainter {
   _EffectsPainter({
     required this.pulse,
     required this.rings,
     this.preview,
-    this.burst,
     this.glow,
     this.trail,
   }) : super(repaint: pulse);
@@ -975,7 +1062,6 @@ class _EffectsPainter extends CustomPainter {
   final Animation<double>? pulse;
   final List<(Offset, Color, double)> rings;
   final (Offset, Color)? preview;
-  final (Offset, Color, double)? burst;
   final (Offset, Color, double)? glow;
 
   @override
@@ -1051,23 +1137,6 @@ class _EffectsPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = cell * 0.09,
       );
-    }
-
-    final b = burst;
-    if (b != null) {
-      final (at, color, p) = b;
-      final center = at * cell;
-      final eased = Curves.easeOutCubic.transform(p);
-      final paint = Paint()..color = color.withValues(alpha: 1 - p);
-      for (var i = 0; i < 12; i++) {
-        final angle = i * math.pi / 6 + (i.isEven ? 0 : 0.2);
-        final dist = cell * (0.25 + (i.isEven ? 1.1 : 0.8) * eased);
-        canvas.drawCircle(
-          center + Offset(math.cos(angle), math.sin(angle)) * dist,
-          cell * 0.11 * (1 - p),
-          paint,
-        );
-      }
     }
   }
 
