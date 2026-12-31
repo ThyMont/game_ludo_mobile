@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ludo/engine.dart';
 import 'package:ludo/main.dart';
+import 'package:ludo/online/online_client.dart';
 import 'package:ludo/ui/app_scope.dart';
 import 'package:ludo/ui/brand/logo.dart';
 import 'package:ludo/ui/brand/mascot.dart';
@@ -24,7 +25,7 @@ void main() {
       LudoApp(
         serverProbe: (_) async {
           checks++;
-          return up;
+          return up ? ServerCheck.up : ServerCheck.down;
         },
       ),
     );

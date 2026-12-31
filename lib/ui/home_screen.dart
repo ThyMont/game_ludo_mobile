@@ -24,6 +24,7 @@ import 'customize_screen.dart';
 import 'fit_page.dart';
 import 'style/style_backdrop.dart';
 import 'tutorial_screen.dart';
+import 'update_notice.dart';
 
 /// Tela inicial: escolha do modo de jogo.
 ///
@@ -35,11 +36,25 @@ import 'tutorial_screen.dart';
 /// O [SafeArea] desconta as barras do sistema (barra de status, barra de
 /// navegação por gestos ou com os 3 botões, notch). Deitada, a tela mostra o
 /// jogo de um lado e os botões do outro, sem rolar.
+///
+/// Quando o servidor diz que esta versão não vale mais, o aviso para
+/// atualizar toma o lugar da tela toda, também para quem só joga local. Uma
+/// partida em andamento, por cima desta tela, não é interrompida.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final server = AppScope.of(context).server;
+    if (server == null) return _home(context);
+    return ListenableBuilder(
+      listenable: server,
+      builder: (context, _) =>
+          server.updateRequired ? const UpdateRequiredScreen() : _home(context),
+    );
+  }
+
+  Widget _home(BuildContext context) {
     return Scaffold(
       body: StyleBackdrop(
         child: SafeArea(
@@ -103,11 +118,6 @@ class _MenuDeModosState extends State<_MenuDeModos> {
   /// Última configuração usada, para lembrar o número de máquinas.
   LocalGameSetup? _setup;
 
-  /// O servidor online respondeu na última conferida? (null: ainda não sabe)
-  bool? _serverUp;
-  Future<bool> Function()? _probe;
-  Timer? _recheck;
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -117,11 +127,6 @@ class _MenuDeModosState extends State<_MenuDeModos> {
       _invites = invites?..addListener(_onInvite);
       // Convite que abriu o app: espera a tela aparecer.
       WidgetsBinding.instance.addPostFrameCallback((_) => _onInvite());
-    }
-    final probe = AppScope.of(context).serverProbe;
-    if (probe != _probe) {
-      _probe = probe;
-      unawaited(_checkServer());
     }
   }
 
@@ -137,22 +142,9 @@ class _MenuDeModosState extends State<_MenuDeModos> {
     unawaited(_showOnline());
   }
 
-  /// Confere o servidor de tempos em tempos (a cada 30 s no ar, 20 s fora),
-  /// para o aviso aparecer e sumir sozinho.
-  Future<void> _checkServer() async {
-    _recheck?.cancel();
-    final probe = _probe;
-    if (probe == null) return;
-    final up = await probe();
-    if (!mounted) return;
-    setState(() => _serverUp = up);
-    _recheck = Timer(Duration(seconds: up ? 30 : 20), _checkServer);
-  }
-
   @override
   void dispose() {
     _invites?.removeListener(_onInvite);
-    _recheck?.cancel();
     super.dispose();
   }
 
@@ -184,8 +176,9 @@ class _MenuDeModosState extends State<_MenuDeModos> {
     await Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const OnlineScreen()));
     _online = false;
-    if (mounted) setState(() {});
-    unawaited(_checkServer());
+    if (!mounted) return;
+    setState(() {});
+    unawaited(AppScope.peek(context)?.server?.check());
   }
 
   @override
@@ -275,7 +268,7 @@ class _MenuDeModosState extends State<_MenuDeModos> {
             label: Text(context.s.customize),
           ),
         ),
-        if (_serverUp == false) ...[
+        if (AppScope.of(context).server?.down ?? false) ...[
           const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,

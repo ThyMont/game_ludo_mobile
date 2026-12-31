@@ -12,6 +12,7 @@ Future<void> main() async {
   final lobby = Lobby(
     inviteUrl: invite.publicUrl,
     minProtocol: minProtocolFrom(Platform.environment),
+    minBuild: minBuildFrom(Platform.environment),
   );
   final handler = const Pipeline()
       .addMiddleware(logRequests())

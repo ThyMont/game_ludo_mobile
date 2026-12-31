@@ -146,7 +146,7 @@ void main() {
     expect(find.text('Rolar dado'), findsOneWidget);
   });
 
-  testWidgets('o dado fica com a cor de quem rolou', (tester) async {
+  testWidgets('o dado acompanha a cor de quem está na vez', (tester) async {
     usePhone(tester);
     await tester.pumpWidget(gameApp([3], setup: vsOneBot));
     await tester.pump();
@@ -164,11 +164,12 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pumpAndSettle();
-    // A máquina (amarelo) rolou por último.
-    expect(
-      tester.widget<DiceView>(find.byType(DiceView)).color,
-      PlayerColor.yellow,
-    );
+    // A máquina (amarelo) rolou por último, mas a vez já voltou para a pessoa.
+    expect(find.text('Rolar dado'), findsOneWidget);
+    final back = tester.widget<DiceView>(find.byType(DiceView));
+    expect(back.value, 3);
+    expect(back.color, PlayerColor.red);
+    expect(back.waiting, isTrue);
   });
 
   testWidgets('tabuleiro e dado ficam acima da barra de 3 botões', (
@@ -227,4 +228,65 @@ void main() {
     expect(find.text('Rolar dado'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
+
+  for (final landscape in [false, true]) {
+    final way = landscape ? 'deitado' : 'em pé';
+    testWidgets('tocar em qualquer lugar rola o dado ($way)', (tester) async {
+      usePhone(tester);
+      if (landscape) {
+        tester.view.physicalSize = const Size(900, 412) * 2.625;
+      }
+      await tester.pumpWidget(gameApp([6, 6, 2, 3], setup: vsOneBot));
+      await tester.pump();
+      GameState state() =>
+          tester.widget<BoardView>(find.byType(BoardView)).state;
+      List<int> mine() => state().pieces[PlayerColor.red]!;
+      final board = tester.getCenter(find.byType(BoardView));
+
+      // Logo que a vez chega o toque ainda não vale.
+      await tester.tapAt(board);
+      await tester.pump();
+      expect(mine(), everyElement(inBase));
+
+      // Nem o que erra por pouco os botões de cima.
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tapAt(
+        Offset.lerp(
+          tester.getTopRight(find.byTooltip('Voltar ao menu')),
+          tester.getBottomLeft(find.byTooltip('Desistir da partida')),
+          0.5,
+        )!,
+      );
+      await tester.pump();
+      expect(mine(), everyElement(inBase));
+
+      // No tabuleiro: sai 6 e a peça sai da base sozinha.
+      await tester.tapAt(board);
+      await tester.pump();
+      expect(mine(), [0, inBase, inBase, inBase]);
+
+      // Fora do tabuleiro: outro 6, agora com peças para escolher.
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tapAt(
+        landscape ? const Offset(300, 405) : const Offset(5, 450),
+      );
+      await tester.pump();
+      expect(find.text('Escolha uma peça'), findsOneWidget);
+
+      // Escolhendo a peça, o toque no vazio não faz nada.
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tapAt(board);
+      await tester.pump();
+      expect(find.text('Escolha uma peça'), findsOneWidget);
+
+      // Um toque só na peça não rola o dado seguinte.
+      await tester.tap(find.bySemanticsLabel('Mover peça 1 (vermelho)'));
+      await tester.pump();
+      await tester.tapAt(board);
+      await tester.pump();
+      expect(mine(), [6, inBase, inBase, inBase]);
+      expect(find.text('Rolar dado'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 }
