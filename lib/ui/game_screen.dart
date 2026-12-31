@@ -185,8 +185,38 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
 
+  /// Tocar em qualquer lugar da tela também rola o dado, mas só um instante
+  /// depois de a vez chegar: quem ainda está tocando para mover a peça não
+  /// rola sem querer.
+  static const _screenRollDelay = Duration(milliseconds: 400);
+  Timer? _screenRollTimer;
+  bool _screenRollReady = false;
+
+  /// O toque começou quando já dava para rolar.
+  bool _screenRollPressed = false;
+
+  void _resetScreenRoll() {
+    _screenRollTimer?.cancel();
+    _screenRollTimer = null;
+    _screenRollReady = false;
+    _screenRollPressed = false;
+  }
+
+  void _updateScreenRoll() {
+    if (!_controller.canRoll) return _resetScreenRoll();
+    _screenRollTimer ??= Timer(_screenRollDelay, () => _screenRollReady = true);
+  }
+
+  void _rollFromScreen() {
+    // Com a máquina no lugar da pessoa, a ação é retomar o controle.
+    if (!_screenRollPressed || (widget.online?.canTakeBack ?? false)) return;
+    _resetScreenRoll();
+    _controller.roll();
+  }
+
   void _onChange() {
     _autosave();
+    _updateScreenRoll();
     _feel();
     if (_opened) _checkResult();
   }
@@ -295,6 +325,7 @@ class _GameScreenState extends State<GameScreen> {
     }
     _feltRoll = controller.rollCount;
     _feltState = controller.state;
+    _resetScreenRoll();
     _controller = controller..addListener(_onChange);
     _autosave();
     // Partida nova começa depois da disputa de quem começa.
@@ -490,6 +521,7 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void dispose() {
     _winnerTimer?.cancel();
+    _screenRollTimer?.cancel();
     final online = widget.online;
     if (online != null) {
       online.client.removeListener(_onClient);
@@ -578,58 +610,66 @@ class _GameScreenState extends State<GameScreen> {
             ]),
             builder: (context, _) => Stack(
               children: [
-                if (MediaQuery.orientationOf(context) == Orientation.landscape)
-                  _LandscapeLayout(
-                    controller: _controller,
-                    onResign: _resign,
-                    onBack: widget.online == null ? null : _resign,
-                    quarterTurns: _turns,
-                    online: widget.online,
-                  )
-                else
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
-                    child: Column(
-                      children: [
-                        _TopBar(
-                          title: widget.online == null
-                              ? context.s.localGame
-                              : context.s.online.title,
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  // Os leitores de tela já têm o dado e o botão.
+                  excludeFromSemantics: true,
+                  onTapDown: (_) => _screenRollPressed = _screenRollReady,
+                  onTap: _rollFromScreen,
+                  child:
+                      MediaQuery.orientationOf(context) == Orientation.landscape
+                      ? _LandscapeLayout(
+                          controller: _controller,
                           onResign: _resign,
                           onBack: widget.online == null ? null : _resign,
-                        ),
-                        const SizedBox(height: 8),
-                        _PlayersRow(
-                          controller: _controller,
                           quarterTurns: _turns,
                           online: widget.online,
-                        ),
-                        const SizedBox(height: 10),
-                        _StatusLine(
-                          controller: _controller,
-                          online: widget.online,
-                        ),
-                        const SizedBox(height: 10),
-                        Expanded(
-                          child: Center(
-                            child: BoardView(
-                              state: _controller.state,
-                              selectableMoves: _controller.selectableMoves,
-                              onPick: _controller.pick,
-                              quarterTurns: _turns,
-                              names: _boardNames(context),
-                            ),
+                        )
+                      : Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
+                          child: Column(
+                            children: [
+                              _TopBar(
+                                title: widget.online == null
+                                    ? context.s.localGame
+                                    : context.s.online.title,
+                                onResign: _resign,
+                                onBack: widget.online == null ? null : _resign,
+                              ),
+                              const SizedBox(height: 8),
+                              _PlayersRow(
+                                controller: _controller,
+                                quarterTurns: _turns,
+                                online: widget.online,
+                              ),
+                              const SizedBox(height: 10),
+                              _StatusLine(
+                                controller: _controller,
+                                online: widget.online,
+                              ),
+                              const SizedBox(height: 10),
+                              Expanded(
+                                child: Center(
+                                  child: BoardView(
+                                    state: _controller.state,
+                                    selectableMoves:
+                                        _controller.selectableMoves,
+                                    onPick: _controller.pick,
+                                    quarterTurns: _turns,
+                                    names: _boardNames(context),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              _DiceRow(
+                                controller: _controller,
+                                onLeave: _resign,
+                                online: widget.online,
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        _DiceRow(
-                          controller: _controller,
-                          onLeave: _resign,
-                          online: widget.online,
-                        ),
-                      ],
-                    ),
-                  ),
+                ),
                 if (_startRoll != null)
                   _StartRollOverlay(
                     key: ObjectKey(_startRoll),
@@ -665,6 +705,21 @@ class _GameScreenState extends State<GameScreen> {
   }
 }
 
+/// Faixa de botões: um toque que erra o botão por pouco não rola o dado.
+class _NoRoll extends StatelessWidget {
+  const _NoRoll({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    excludeFromSemantics: true,
+    onTap: () {},
+    child: child,
+  );
+}
+
 class _TopBar extends StatelessWidget {
   const _TopBar({required this.title, required this.onResign, this.onBack});
 
@@ -678,35 +733,37 @@ class _TopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     // Título centralizado na tela, independente de quantos botões há de
     // cada lado.
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontFamily: AppFonts.title,
-            fontSize: 17,
-            fontWeight: FontWeight.w600,
+    return _NoRoll(
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: AppFonts.title,
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-        ),
-        Row(
-          children: [
-            IconButton(
-              tooltip: context.s.backToMenu,
-              onPressed: onBack ?? () => Navigator.of(context).maybePop(),
-              icon: const Icon(Icons.chevron_left),
-            ),
-            const Spacer(),
-            IconButton(
-              tooltip: context.s.resignTooltip,
-              onPressed: onResign,
-              icon: const Icon(Icons.flag_outlined),
-            ),
-            const SettingsButton(),
-          ],
-        ),
-      ],
+          Row(
+            children: [
+              IconButton(
+                tooltip: context.s.backToMenu,
+                onPressed: onBack ?? () => Navigator.of(context).maybePop(),
+                icon: const Icon(Icons.chevron_left),
+              ),
+              const Spacer(),
+              IconButton(
+                tooltip: context.s.resignTooltip,
+                onPressed: onResign,
+                icon: const Icon(Icons.flag_outlined),
+              ),
+              const SettingsButton(),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1336,7 +1393,10 @@ class _LandscapeLayout extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 8,
-              children: [?topLeft, buttons],
+              children: [
+                ?topLeft,
+                _NoRoll(child: buttons),
+              ],
             ),
           ),
           if (online != null)
