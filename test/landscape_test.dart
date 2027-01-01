@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ludo/main.dart';
 import 'package:ludo/storage/key_value_store.dart';
 import 'package:ludo/ui/board_view.dart';
+import 'package:ludo/ui/crown.dart';
 import 'package:ludo/ui/dice_view.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -53,6 +54,44 @@ void main() {
     expect(you.dx, greaterThan(700));
     expect(you.dy, greaterThan(300));
     expect(dice.dx, greaterThan(700));
+  });
+
+  testWidgets('deitado, os cartões têm o mesmo desenho do modo em pé', (
+    tester,
+  ) async {
+    useLandscape(tester);
+    await startGame(tester);
+    Finder card(String name) => find.ancestor(
+      of: find.text(name),
+      matching: find.byType(AnimatedContainer),
+    );
+    Future<List<Size>> sizes() async {
+      await tester.pumpAndSettle();
+      return [
+        for (final name in ['Verde', 'Amarelo', 'Azul'])
+          tester.getSize(card(name).first),
+      ];
+    }
+
+    final landscape = await sizes();
+    // À esquerda e à direita, a bolinha vem antes do nome.
+    for (final name in ['Verde', 'Amarelo', 'Azul']) {
+      final dot = find.descendant(
+        of: card(name).first,
+        matching: find.byType(Crowned),
+      );
+      expect(
+        tester.getCenter(dot).dx,
+        lessThan(tester.getTopLeft(find.text(name)).dx),
+      );
+    }
+
+    tester.view.physicalSize = const Size(412, 900) * 2.625;
+    final portrait = await sizes();
+    for (final (i, size) in landscape.indexed) {
+      expect(size.height, moreOrLessEquals(portrait[i].height, epsilon: 1));
+      expect(size.width, moreOrLessEquals(portrait[i].width, epsilon: 8));
+    }
   });
 
   testWidgets('tocar no dado rola, como o botão', (tester) async {

@@ -827,7 +827,11 @@ class _PlayerChip extends StatelessWidget {
     required this.finished,
     required this.leading,
     this.botPlaying = false,
+    this.showInfo,
   });
+
+  /// Mostra a situação embaixo do nome. Sem valor, só quando a tela é alta.
+  final bool? showInfo;
 
   /// Em 1º lugar agora: usa a coroa.
   final bool leading;
@@ -898,6 +902,7 @@ class _PlayerChip extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
@@ -909,7 +914,7 @@ class _PlayerChip extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                if (MediaQuery.sizeOf(context).height >= 760)
+                if (showInfo ?? MediaQuery.sizeOf(context).height >= 760)
                   Text(
                     info,
                     maxLines: 1,
@@ -1296,6 +1301,9 @@ class _LandscapeLayout extends StatelessWidget {
   static const _textWidth = 136.0;
   static const _buttonWidth = 120.0;
 
+  /// Largura do cartão do jogador: a do modo em pé num celular de 412.
+  static const _chipWidth = 184.0;
+
   /// Espaço que as pontas do tabuleiro deixam de cada lado: só o do dado. O
   /// resto da lateral fica acima ou abaixo delas, onde o losango estreita.
   /// A base não chega até a ponta, daí a folga negativa.
@@ -1334,24 +1342,33 @@ class _LandscapeLayout extends StatelessWidget {
       ],
     );
     Widget? topLeft;
+    Widget? bottomLeft;
     Widget? corner(PlayerColor color) {
       final alignment = alignments[BoardGeometry.cornerOf(color, quarterTurns)];
       final player = controller.players
           .where((p) => p.color == color)
           .firstOrNull;
       if (player == null) return null;
-      final chip = _CornerChip(
-        player: player,
-        botPlaying: _botPlaying(this.online, player),
-        active: !state.isFinished && state.currentPlayer == color,
-        leading: controller.leader == color,
-        finished: state.pieces[color]!
-            .where((p) => p == finishedProgress)
-            .length,
-        right: alignment.x > 0,
+      // O mesmo cartão do modo em pé.
+      final chip = SizedBox(
+        width: _chipWidth,
+        child: _PlayerChip(
+          player: player,
+          botPlaying: _botPlaying(this.online, player),
+          active: !state.isFinished && state.currentPlayer == color,
+          leading: controller.leader == color,
+          finished: state.pieces[color]!
+              .where((p) => p == finishedProgress)
+              .length,
+          showInfo: true,
+        ),
       );
       if (alignment == Alignment.topLeft) {
         topLeft = chip;
+        return null;
+      }
+      if (alignment == Alignment.bottomLeft) {
+        bottomLeft = chip;
         return null;
       }
       return Align(alignment: alignment, child: chip);
@@ -1411,34 +1428,43 @@ class _LandscapeLayout extends StatelessWidget {
               ),
             ),
           // O aviso fica logo acima do jogador de baixo à esquerda.
-          Positioned(
-            left: 0,
-            bottom: 60,
-            width: _textWidth,
-            child: Semantics(
-              liveRegion: true,
-              child: AnimatedOpacity(
-                opacity: text.isEmpty ? 0 : 1,
-                duration: const Duration(milliseconds: 150),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: palette.surface.withValues(alpha: 0.85),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Text(
-                      text.isEmpty ? ' ' : text,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 13, height: 1.35),
+          Align(
+            alignment: Alignment.bottomLeft,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [
+                SizedBox(
+                  width: _textWidth,
+                  child: Semantics(
+                    liveRegion: true,
+                    child: AnimatedOpacity(
+                      opacity: text.isEmpty ? 0 : 1,
+                      duration: const Duration(milliseconds: 150),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: palette.surface.withValues(alpha: 0.85),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Text(
+                            text.isEmpty ? ' ' : text,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 13, height: 1.35),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
+                ?bottomLeft,
+              ],
             ),
           ),
           // O dado fica na altura da ponta do tabuleiro, e o botão embaixo.
@@ -1481,108 +1507,6 @@ class _RoundButton extends StatelessWidget {
         boxShadow: [BoxShadow(color: palette.shadow, blurRadius: 6)],
       ),
       child: child,
-    );
-  }
-}
-
-/// Jogador no canto da tela, ao lado da sua base: ícone num círculo com a
-/// cor dele (brilhando na vez), nome e situação.
-class _CornerChip extends StatelessWidget {
-  const _CornerChip({
-    required this.player,
-    required this.active,
-    required this.finished,
-    required this.right,
-    required this.leading,
-    this.botPlaying = false,
-  });
-
-  /// Em 1º lugar agora: usa a coroa.
-  final bool leading;
-
-  final Player player;
-  final bool botPlaying;
-  final bool active;
-  final int finished;
-
-  /// No canto direito: o círculo fica à direita do texto.
-  final bool right;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final color = context.playerColor(player.color);
-    final human = _looksHuman(player, botPlaying);
-    final s = context.s;
-    final info = botPlaying
-        ? s.online.botPlaying
-        : active
-        ? (player.isLocalHuman ? s.yourTurn : s.playing)
-        : s.inCenter(finished);
-    final mascot = player.avatar;
-    final avatar = AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      width: 42,
-      height: 42,
-      decoration: BoxDecoration(
-        color: palette.surface,
-        shape: BoxShape.circle,
-        border: Border.all(color: color, width: 3),
-        boxShadow: [
-          if (active)
-            BoxShadow(
-              color: color.withValues(alpha: 0.6),
-              blurRadius: 14,
-              spreadRadius: 2,
-            ),
-        ],
-      ),
-      child: mascot != null && !botPlaying
-          ? Padding(
-              padding: const EdgeInsets.all(2),
-              child: ProfileAvatar(color: mascot, size: 32),
-            )
-          : Icon(
-              seatIcon(human ? SeatType.human : SeatType.bot),
-              size: 20,
-              color: palette.ink,
-              semanticLabel: human ? s.human : s.bot,
-            ),
-    );
-    final crowned = Crowned(show: leading, child: avatar);
-    final texts = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: right
-          ? CrossAxisAlignment.end
-          : CrossAxisAlignment.start,
-      children: [
-        Text(
-          playerLabel(context, player),
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-        ),
-        Text(
-          info,
-          style: TextStyle(
-            fontSize: 12,
-            color: active ? color : palette.mutedInk,
-            fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-          ),
-        ),
-      ],
-    );
-    return Container(
-      padding: EdgeInsets.fromLTRB(right ? 14 : 5, 5, right ? 5 : 14, 5),
-      decoration: BoxDecoration(
-        color: palette.surface.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(30),
-        boxShadow: [BoxShadow(color: palette.shadow, blurRadius: 8)],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: right
-            ? [texts, const SizedBox(width: 10), crowned]
-            : [crowned, const SizedBox(width: 10), texts],
-      ),
     );
   }
 }
