@@ -64,12 +64,11 @@ void main() {
   });
 
   for (final (name, size, leader, theme, text) in const [
-    ('em-pe', Size(392, 844), PlayerColor.red, 'dark', 'medium'),
-    ('sem-coroa', Size(827, 386), null, 'dark', 'medium'),
-    ('coroa-voce', Size(827, 386), PlayerColor.red, 'dark', 'medium'),
-    ('coroa-azul', Size(827, 386), PlayerColor.blue, 'light', 'medium'),
-    ('pequeno', Size(640, 360), PlayerColor.green, 'light', 'large'),
-    ('tablet', Size(1280, 800), PlayerColor.yellow, 'light', 'medium'),
+    ('sem-coroa', Size(392, 844), null, 'dark', 'medium'),
+    ('coroa-voce', Size(392, 844), PlayerColor.red, 'dark', 'medium'),
+    ('coroa-azul', Size(392, 844), PlayerColor.blue, 'light', 'medium'),
+    ('pequeno', Size(360, 640), PlayerColor.green, 'light', 'large'),
+    ('deitado', Size(827, 386), PlayerColor.red, 'dark', 'medium'),
   ]) {
     testWidgets(name, (tester) async {
       tester.view.devicePixelRatio = 2;
@@ -96,7 +95,7 @@ void main() {
 
   testWidgets('online', (tester) async {
     tester.view.devicePixelRatio = 2;
-    tester.view.physicalSize = const Size(827, 386) * 2;
+    tester.view.physicalSize = const Size(392, 844) * 2;
     addTearDown(tester.view.reset);
     final table = await FriendsRoom.open(
       tester,

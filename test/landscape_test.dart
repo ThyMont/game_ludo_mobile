@@ -56,42 +56,45 @@ void main() {
     expect(dice.dx, greaterThan(700));
   });
 
-  testWidgets('deitado, os cartões têm o mesmo desenho do modo em pé', (
+  testWidgets('em pé, os cartões têm o mesmo desenho do modo deitado', (
     tester,
   ) async {
     useLandscape(tester);
     await startGame(tester);
-    Finder card(String name) => find.ancestor(
-      of: find.text(name),
-      matching: find.byType(AnimatedContainer),
-    );
-    Future<List<Size>> sizes() async {
+    // Tamanho do círculo e posição dele em relação ao nome, por jogador.
+    Future<List<(Size, Offset)>> look() async {
       await tester.pumpAndSettle();
+      expect(find.byType(Crowned), findsNWidgets(4));
       return [
         for (final name in ['Verde', 'Amarelo', 'Azul'])
-          tester.getSize(card(name).first),
+          () {
+            final circle = find.descendant(
+              of: find
+                  .ancestor(of: find.text(name), matching: find.byType(Row))
+                  .first,
+              matching: find.byType(Crowned),
+            );
+            return (
+              tester.getSize(circle),
+              // Em pé, o nome aparece de novo na base do tabuleiro.
+              tester.getCenter(circle) -
+                  tester.getCenter(find.text(name).first),
+            );
+          }(),
       ];
     }
 
-    final landscape = await sizes();
-    // À esquerda e à direita, a bolinha vem antes do nome.
-    for (final name in ['Verde', 'Amarelo', 'Azul']) {
-      final dot = find.descendant(
-        of: card(name).first,
-        matching: find.byType(Crowned),
-      );
-      expect(
-        tester.getCenter(dot).dx,
-        lessThan(tester.getTopLeft(find.text(name)).dx),
-      );
-    }
-
+    final landscape = await look();
     tester.view.physicalSize = const Size(412, 900) * 2.625;
-    final portrait = await sizes();
-    for (final (i, size) in landscape.indexed) {
-      expect(size.height, moreOrLessEquals(portrait[i].height, epsilon: 1));
-      expect(size.width, moreOrLessEquals(portrait[i].width, epsilon: 8));
+    final portrait = await look();
+    for (final (i, (size, offset)) in portrait.indexed) {
+      expect(size, landscape[i].$1);
+      expect(offset.dx, moreOrLessEquals(landscape[i].$2.dx, epsilon: 2));
+      expect(offset.dy, moreOrLessEquals(landscape[i].$2.dy, epsilon: 2));
     }
+    // O círculo fica do lado de fora: à esquerda no Verde, à direita no Azul.
+    expect(portrait[0].$2.dx, isNegative);
+    expect(portrait[2].$2.dx, isPositive);
   });
 
   testWidgets('tocar no dado rola, como o botão', (tester) async {

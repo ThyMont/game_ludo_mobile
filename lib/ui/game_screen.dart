@@ -783,31 +783,33 @@ class _PlayersRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = controller.state;
-    final chips = [
-      for (final player in controller.players)
-        _PlayerChip(
-          player: player,
-          botPlaying: _botPlaying(online, player),
-          active: !state.isFinished && state.currentPlayer == player.color,
-          leading: controller.leader == player.color,
-          finished: state.pieces[player.color]!
-              .where((p) => p == finishedProgress)
-              .length,
-        ),
-    ];
     // Cada cartão no mesmo canto da sua base no tabuleiro (em cima à
-    // esquerda, em cima à direita, embaixo à esquerda, embaixo à direita).
+    // esquerda, em cima à direita, embaixo à direita, embaixo à esquerda).
     final byCorner = <int, Widget>{
-      for (final (i, player) in controller.players.indexed)
-        BoardGeometry.cornerOf(player.color, quarterTurns): chips[i],
+      for (final player in controller.players)
+        BoardGeometry.cornerOf(player.color, quarterTurns): _chipFor(
+          controller,
+          online,
+          player,
+          right: const [
+            1,
+            2,
+          ].contains(BoardGeometry.cornerOf(player.color, quarterTurns)),
+        ),
     };
-    Widget slot(int corner) =>
-        Expanded(child: byCorner[corner] ?? const SizedBox());
+    Widget slot(int corner, Alignment side) => Expanded(
+      child: Align(alignment: side, child: byCorner[corner]),
+    );
     final rows = [
       for (final (left, right) in [(0, 1), (3, 2)])
         if (byCorner.containsKey(left) || byCorner.containsKey(right))
-          Row(children: [slot(left), const SizedBox(width: 10), slot(right)]),
+          Row(
+            children: [
+              slot(left, Alignment.centerLeft),
+              const SizedBox(width: 10),
+              slot(right, Alignment.centerRight),
+            ],
+          ),
     ];
     return Column(
       children: [
@@ -816,122 +818,6 @@ class _PlayersRow extends StatelessWidget {
           row,
         ],
       ],
-    );
-  }
-}
-
-class _PlayerChip extends StatelessWidget {
-  const _PlayerChip({
-    required this.player,
-    required this.active,
-    required this.finished,
-    required this.leading,
-    this.botPlaying = false,
-    this.showInfo,
-  });
-
-  /// Mostra a situação embaixo do nome. Sem valor, só quando a tela é alta.
-  final bool? showInfo;
-
-  /// Em 1º lugar agora: usa a coroa.
-  final bool leading;
-
-  final Player player;
-  final bool active;
-  final int finished;
-
-  /// Partida online: a máquina joga no lugar dele agora.
-  final bool botPlaying;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final s = context.s;
-    final info = botPlaying
-        ? s.online.botPlaying
-        : active
-        ? (player.isLocalHuman ? s.yourTurn : s.playing)
-        : s.inCenter(finished);
-    final avatar = player.avatar;
-    final human = _looksHuman(player, botPlaying);
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: active
-              ? context.playerColor(player.color)
-              : Colors.transparent,
-          width: 2,
-        ),
-      ),
-      child: Row(
-        children: [
-          Crowned(
-            show: leading,
-            child: avatar != null
-                ? Container(
-                    width: 30,
-                    height: 30,
-                    padding: const EdgeInsets.all(1.5),
-                    decoration: BoxDecoration(
-                      color: palette.surface,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: context.playerColor(player.color),
-                        width: 2.5,
-                      ),
-                    ),
-                    child: ProfileAvatar(color: avatar, size: 24),
-                  )
-                : Container(
-                    width: 20,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      color: context.playerColor(player.color),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: palette.pieceBorder, width: 3),
-                      boxShadow: [
-                        BoxShadow(color: palette.shadow, spreadRadius: 1),
-                      ],
-                    ),
-                  ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  playerLabel(context, player),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (showInfo ?? MediaQuery.sizeOf(context).height >= 760)
-                  Text(
-                    info,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: palette.mutedInk),
-                  ),
-              ],
-            ),
-          ),
-          Icon(
-            seatIcon(human ? SeatType.human : SeatType.bot),
-            size: 18,
-            color: palette.mutedInk,
-            semanticLabel: human ? s.human : s.bot,
-          ),
-        ],
-      ),
     );
   }
 }
@@ -1301,9 +1187,6 @@ class _LandscapeLayout extends StatelessWidget {
   static const _textWidth = 136.0;
   static const _buttonWidth = 120.0;
 
-  /// Largura do cartão do jogador: a do modo em pé num celular de 412.
-  static const _chipWidth = 184.0;
-
   /// Espaço que as pontas do tabuleiro deixam de cada lado: só o do dado. O
   /// resto da lateral fica acima ou abaixo delas, onde o losango estreita.
   /// A base não chega até a ponta, daí a folga negativa.
@@ -1342,33 +1225,20 @@ class _LandscapeLayout extends StatelessWidget {
       ],
     );
     Widget? topLeft;
-    Widget? bottomLeft;
     Widget? corner(PlayerColor color) {
       final alignment = alignments[BoardGeometry.cornerOf(color, quarterTurns)];
       final player = controller.players
           .where((p) => p.color == color)
           .firstOrNull;
       if (player == null) return null;
-      // O mesmo cartão do modo em pé.
-      final chip = SizedBox(
-        width: _chipWidth,
-        child: _PlayerChip(
-          player: player,
-          botPlaying: _botPlaying(this.online, player),
-          active: !state.isFinished && state.currentPlayer == color,
-          leading: controller.leader == color,
-          finished: state.pieces[color]!
-              .where((p) => p == finishedProgress)
-              .length,
-          showInfo: true,
-        ),
+      final chip = _chipFor(
+        controller,
+        this.online,
+        player,
+        right: alignment.x > 0,
       );
       if (alignment == Alignment.topLeft) {
         topLeft = chip;
-        return null;
-      }
-      if (alignment == Alignment.bottomLeft) {
-        bottomLeft = chip;
         return null;
       }
       return Align(alignment: alignment, child: chip);
@@ -1428,43 +1298,34 @@ class _LandscapeLayout extends StatelessWidget {
               ),
             ),
           // O aviso fica logo acima do jogador de baixo à esquerda.
-          Align(
-            alignment: Alignment.bottomLeft,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 8,
-              children: [
-                SizedBox(
-                  width: _textWidth,
-                  child: Semantics(
-                    liveRegion: true,
-                    child: AnimatedOpacity(
-                      opacity: text.isEmpty ? 0 : 1,
-                      duration: const Duration(milliseconds: 150),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: palette.surface.withValues(alpha: 0.85),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Text(
-                            text.isEmpty ? ' ' : text,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 13, height: 1.35),
-                          ),
-                        ),
-                      ),
+          Positioned(
+            left: 0,
+            bottom: 60,
+            width: _textWidth,
+            child: Semantics(
+              liveRegion: true,
+              child: AnimatedOpacity(
+                opacity: text.isEmpty ? 0 : 1,
+                duration: const Duration(milliseconds: 150),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: palette.surface.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      text.isEmpty ? ' ' : text,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 13, height: 1.35),
                     ),
                   ),
                 ),
-                ?bottomLeft,
-              ],
+              ),
             ),
           ),
           // O dado fica na altura da ponta do tabuleiro, e o botão embaixo.
@@ -1507,6 +1368,132 @@ class _RoundButton extends StatelessWidget {
         boxShadow: [BoxShadow(color: palette.shadow, blurRadius: 6)],
       ),
       child: child,
+    );
+  }
+}
+
+/// O cartão de [player] como está a partida agora, igual em pé e deitado.
+_PlayerChip _chipFor(
+  GameController controller,
+  OnlineMatch? online,
+  Player player, {
+  required bool right,
+}) {
+  final state = controller.state;
+  return _PlayerChip(
+    player: player,
+    botPlaying: _botPlaying(online, player),
+    active: !state.isFinished && state.currentPlayer == player.color,
+    leading: controller.leader == player.color,
+    finished: state.pieces[player.color]!
+        .where((p) => p == finishedProgress)
+        .length,
+    right: right,
+  );
+}
+
+/// Jogador ao lado da sua base, em pé e deitado: ícone num círculo com a
+/// cor dele (brilhando na vez), nome e situação.
+class _PlayerChip extends StatelessWidget {
+  const _PlayerChip({
+    required this.player,
+    required this.active,
+    required this.finished,
+    required this.right,
+    required this.leading,
+    this.botPlaying = false,
+  });
+
+  /// Em 1º lugar agora: usa a coroa.
+  final bool leading;
+
+  final Player player;
+  final bool botPlaying;
+  final bool active;
+  final int finished;
+
+  /// Do lado direito: o círculo fica à direita do texto.
+  final bool right;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final color = context.playerColor(player.color);
+    final human = _looksHuman(player, botPlaying);
+    final s = context.s;
+    final info = botPlaying
+        ? s.online.botPlaying
+        : active
+        ? (player.isLocalHuman ? s.yourTurn : s.playing)
+        : s.inCenter(finished);
+    final mascot = player.avatar;
+    final avatar = AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      width: 42,
+      height: 42,
+      decoration: BoxDecoration(
+        color: palette.surface,
+        shape: BoxShape.circle,
+        border: Border.all(color: color, width: 3),
+        boxShadow: [
+          if (active)
+            BoxShadow(
+              color: color.withValues(alpha: 0.6),
+              blurRadius: 14,
+              spreadRadius: 2,
+            ),
+        ],
+      ),
+      child: mascot != null && !botPlaying
+          ? Padding(
+              padding: const EdgeInsets.all(2),
+              child: ProfileAvatar(color: mascot, size: 32),
+            )
+          : Icon(
+              seatIcon(human ? SeatType.human : SeatType.bot),
+              size: 20,
+              color: palette.ink,
+              semanticLabel: human ? s.human : s.bot,
+            ),
+    );
+    final crowned = Crowned(show: leading, child: avatar);
+    final texts = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: right
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
+      children: [
+        Text(
+          playerLabel(context, player),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        ),
+        Text(
+          info,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12,
+            color: active ? color : palette.mutedInk,
+            fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+          ),
+        ),
+      ],
+    );
+    return Container(
+      padding: EdgeInsets.fromLTRB(right ? 14 : 5, 5, right ? 5 : 14, 5),
+      decoration: BoxDecoration(
+        color: palette.surface.withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: [BoxShadow(color: palette.shadow, blurRadius: 8)],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: right
+            ? [Flexible(child: texts), const SizedBox(width: 10), crowned]
+            : [crowned, const SizedBox(width: 10), Flexible(child: texts)],
+      ),
     );
   }
 }
