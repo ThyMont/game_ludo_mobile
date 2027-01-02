@@ -21,6 +21,17 @@ class StringsPt extends Strings {
   @override
   String get backToMenu => 'Voltar ao menu';
   @override
+  String get testInvite =>
+      'Teste o app antes de todos e fique com 3 temas especiais.';
+  @override
+  String get testInviteYes => 'Quero testar';
+  @override
+  String get storeInvite => 'Gostou? No app você joga até sem internet.';
+  @override
+  String get storeInviteYes => 'Baixar o app';
+  @override
+  String get notNow => 'Agora não';
+  @override
   String get settings => 'Configurações';
   @override
   String get loading => 'Carregando';

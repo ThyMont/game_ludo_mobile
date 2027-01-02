@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_info.dart';
+import 'app_invite/app_invite.dart';
+import 'app_invite/platform_app_invite.dart';
 import 'app_version.dart';
 import 'audio/music.dart';
 import 'audio/platform_sound_player.dart';
@@ -58,6 +60,7 @@ Future<void> main() async {
       serverProbe: (url) => probeServer(url, build: build),
       invites: invites,
       testEnvironment: isTestEnvironment,
+      appInvite: createAppInvite(),
     ),
   );
 }
@@ -91,10 +94,14 @@ class LudoApp extends StatefulWidget {
     this.phase = AppInfo.phase,
     this.invites,
     this.testEnvironment = false,
+    this.appInvite,
   });
 
   /// Mostra a faixa "Ambiente de testes" em todas as telas.
   final bool testEnvironment;
+
+  /// Convite para baixar o app, no navegador do Android.
+  final AppInvite? appInvite;
 
   /// Convites que chegam por link. Sem ele, a tela cria o seu.
   final Invites? invites;
@@ -253,6 +260,7 @@ class _LudoAppState extends State<LudoApp> {
       version: widget.version,
       build: widget.build,
       invites: _invites,
+      appInvite: widget.appInvite,
       child: ListenableBuilder(
         listenable: _settings,
         builder: (context, _) => MaterialApp(

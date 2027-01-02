@@ -21,6 +21,18 @@ class StringsEn extends Strings {
   @override
   String get backToMenu => 'Back to menu';
   @override
+  String get testInvite =>
+      'Try the app before everyone else and keep 3 special themes.';
+  @override
+  String get testInviteYes => 'I’m in';
+  @override
+  String get storeInvite =>
+      'Enjoying it? With the app you can play even offline.';
+  @override
+  String get storeInviteYes => 'Get the app';
+  @override
+  String get notNow => 'Not now';
+  @override
   String get settings => 'Settings';
   @override
   String get loading => 'Loading';

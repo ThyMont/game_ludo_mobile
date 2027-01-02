@@ -54,7 +54,8 @@ Handler buildHandler(
       ? createStaticHandler(appDir, defaultDocument: 'index.html')
       : null;
   final publicHost = Uri.parse(invite.publicUrl).authority;
-  late final playIndex = app == null ? null : _playIndex(appDir!);
+  late final appIndex = _appIndex(appDir!, '/app/', invite);
+  late final playIndex = _appIndex(appDir!, '/play/', invite);
   final landing = landingDir != null && Directory(landingDir).existsSync()
       ? createStaticHandler(landingDir, defaultDocument: 'index.html')
       : null;
@@ -88,6 +89,7 @@ Handler buildHandler(
         return Response.found('/play/$query');
       }
       if (path == 'app') return Response.movedPermanently('/app/');
+      if (page) return _html(appIndex);
       return app(request.change(path: 'app'));
     }
     if (app != null && (path == 'play' || path.startsWith('play/'))) {
@@ -96,13 +98,7 @@ Handler buildHandler(
         return Response.movedPermanently('/play/$query');
       }
       if (path == 'play/' || path == 'play/index.html') {
-        return Response.ok(
-          playIndex,
-          headers: {
-            'content-type': 'text/html; charset=utf-8',
-            'cache-control': 'no-cache',
-          },
-        );
+        return _html(playIndex);
       }
       return app(request.change(path: 'play'));
     }
@@ -138,12 +134,32 @@ Handler buildHandler(
           .change(headers: {'x-robots-tag': 'noindex, nofollow'});
 }
 
-/// A página do app para `/play/`. O build é feito para `/app/`, e a base da
-/// página decide o endereço que o navegador mostra e o dos arquivos.
-String _playIndex(String appDir) =>
-    File('$appDir/index.html')
-        .readAsStringSync()
-        .replaceFirst('<base href="/app/">', '<base href="/play/">');
+/// A página do app em [base]. O build é feito para `/app/`, e a base da página
+/// decide o endereço que o navegador mostra e o dos arquivos.
+///
+/// Leva também o que o convite para baixar o app precisa saber
+/// (`web/convite/convite.js`): o pacote e, depois do lançamento, a loja.
+String _appIndex(String appDir, String base, InviteConfig invite) {
+  final html = File('$appDir/index.html')
+      .readAsStringSync()
+      .replaceFirst('<base href="/app/">', '<base href="$base">');
+  final package = invite.androidPackage;
+  if (package == null) return html;
+  const escape = HtmlEscape(HtmlEscapeMode.attribute);
+  return html.replaceFirst(
+    '</head>',
+    '<meta name="vludo-app" data-pacote="${escape.convert(package)}" '
+        'data-loja="${escape.convert(invite.storeUrl ?? '')}">\n</head>',
+  );
+}
+
+Response _html(String page) => Response.ok(
+  page,
+  headers: {
+    'content-type': 'text/html; charset=utf-8',
+    'cache-control': 'no-cache',
+  },
+);
 
 /// Pasta do build web do app (`build/web` na raiz do projeto), ou a da
 /// variável VLUDO_WEB.

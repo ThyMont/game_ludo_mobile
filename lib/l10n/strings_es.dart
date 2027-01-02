@@ -21,6 +21,17 @@ class StringsEs extends Strings {
   @override
   String get backToMenu => 'Volver al menú';
   @override
+  String get testInvite =>
+      'Prueba la app antes que nadie y quédate con 3 temas especiales.';
+  @override
+  String get testInviteYes => 'Quiero probarla';
+  @override
+  String get storeInvite => '¿Te gusta? En la app juegas incluso sin internet.';
+  @override
+  String get storeInviteYes => 'Descargar la app';
+  @override
+  String get notNow => 'Ahora no';
+  @override
   String get settings => 'Ajustes';
   @override
   String get loading => 'Cargando';
