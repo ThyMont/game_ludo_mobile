@@ -46,8 +46,6 @@ class _OnlineScreenState extends State<OnlineScreen>
   late KeyValueStore _store;
   bool _inGame = false;
 
-  /// Quem criou a sala quer a máquina nos lugares vazios.
-  bool _fillBots = false;
   bool _forfeitRecorded = false;
   final _code = TextEditingController();
 
@@ -598,10 +596,53 @@ class _OnlineScreenState extends State<OnlineScreen>
     );
   }
 
+  /// A chave que põe a máquina nos lugares vazios; acesa quando ligada.
+  Widget _fillBotsCard(BuildContext context, bool on) {
+    final o = context.s.online;
+    final palette = context.palette;
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: on ? scheme.primaryContainer : palette.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(
+          color: on ? scheme.primary : palette.gridLine,
+          width: 2,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: SwitchListTile(
+        value: on,
+        onChanged: client.setFillBots,
+        secondary: Icon(
+          Icons.smart_toy_outlined,
+          size: 30,
+          color: on ? scheme.primary : palette.mutedInk,
+        ),
+        title: Text(
+          o.fillWithBots,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          o.fillWithBotsInfo,
+          style: TextStyle(
+            color: on ? scheme.onPrimaryContainer : palette.mutedInk,
+            fontSize: 13,
+          ),
+        ),
+        contentPadding: const EdgeInsets.fromLTRB(16, 2, 12, 2),
+      ),
+    );
+  }
+
   Widget _lobby(BuildContext context, OnlineRoom room) {
     final o = context.s.online;
     final palette = context.palette;
     final isHost = room.host != null && room.host == client.me;
+    final scheme = Theme.of(context).colorScheme;
+    final bots = room.fillBots ?? false;
+    final ready = room.readySeats.length;
+    final empty = room.capacity - ready;
     final code = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -713,23 +754,22 @@ class _OnlineScreenState extends State<OnlineScreen>
                 height: 42,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: palette.gridLine, width: 2),
+                  color: bots ? scheme.primaryContainer : null,
+                  border: Border.all(
+                    color: bots ? scheme.primary : palette.gridLine,
+                    width: 2,
+                  ),
                 ),
+                child: bots
+                    ? Icon(Icons.smart_toy_outlined, color: scheme.primary)
+                    : null,
               ),
               const SizedBox(width: 12),
-              Text('…', style: TextStyle(color: palette.mutedInk)),
+              if (bots)
+                const Text('Bot', style: TextStyle(fontWeight: FontWeight.w600))
+              else
+                Text('…', style: TextStyle(color: palette.mutedInk)),
             ],
-          ),
-        ),
-      if (isHost && room.canFillBots)
-        Material(
-          type: MaterialType.transparency,
-          child: CheckboxListTile(
-            value: _fillBots,
-            onChanged: (v) => setState(() => _fillBots = v ?? false),
-            title: Text(o.fillWithBots),
-            controlAffinity: ListTileControlAffinity.leading,
-            contentPadding: EdgeInsets.zero,
           ),
         ),
     ]);
@@ -737,20 +777,23 @@ class _OnlineScreenState extends State<OnlineScreen>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          o.onlyHostStarts,
+          bots && ready < 2 ? o.needOneFriend : o.onlyHostStarts,
           textAlign: TextAlign.center,
           style: TextStyle(color: palette.mutedInk, fontSize: 13),
         ),
         const SizedBox(height: 12),
+        if (isHost && room.fillBots != null && empty > 0) ...[
+          _fillBotsCard(context, bots),
+          const SizedBox(height: 12),
+        ],
         if (isHost)
           SizedBox(
             height: 52,
             child: FilledButton(
-              onPressed: room.readySeats.length >= 2
-                  ? () =>
-                        client.startNow(fillBots: _fillBots && room.canFillBots)
-                  : null,
-              child: Text(o.startNow),
+              onPressed: ready >= 2 ? client.startNow : null,
+              child: Text(
+                bots && empty > 0 ? o.startWithBots(empty) : o.startNow,
+              ),
             ),
           ),
         const SizedBox(height: 10),

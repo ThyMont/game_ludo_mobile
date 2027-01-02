@@ -32,8 +32,9 @@ int minBuildFrom(Map<String, String> env) =>
 /// * `{"type":"quick","name":"Ana"}`: entra na fila da partida rápida, de
 ///   4 jogadores. Se não lotar em [Lobby.queueFill], a máquina completa;
 /// * `{"type":"resume","code":"K7QX","token":"..."}`: volta depois de cair;
-/// * `{"type":"start","fillBots":true}`: quem criou a sala privada começa
-///   sem esperar lotar. Com `fillBots`, a máquina ocupa os lugares vazios;
+/// * `{"type":"start"}`: quem criou a sala privada começa sem esperar lotar;
+/// * `{"type":"fillBots","value":true}`: quem criou a sala privada escolhe se
+///   a máquina ocupa os lugares vazios quando a partida começar;
 /// * `{"type":"roll"}` e `{"type":"move","piece":2}`: jogadas;
 /// * `{"type":"back"}`: retoma o controle quando a máquina joga no lugar;
 /// * `{"type":"rematch","code":"K7QX","token":"...","name":"Ana"}`: depois
@@ -353,7 +354,10 @@ class Session {
         );
       case 'start':
         final (room, seat) = _requireRoom();
-        _start(room, seat, fillBots: msg['fillBots'] as bool? ?? false);
+        _start(room, seat);
+      case 'fillBots':
+        final (room, seat) = _requireRoom();
+        room.setFillBots(seat, msg['value'] as bool);
       case 'roll':
         final (room, seat) = _requireRoom();
         room.roll(seat);
@@ -402,15 +406,15 @@ class Session {
       _peer.send(snapshot);
     } else if (autoStart && room.isReady) {
       // Lotou ou todos voltaram para a revanche: começa sozinha.
-      _start(room, room.host!, fillBots: room.filledWithBots);
+      _start(room, room.host!);
     }
   }
 
   /// Entre amigos, o nome já diz quem é a máquina.
-  void _start(Room room, Seat by, {required bool fillBots}) => room.start(
+  void _start(Room room, Seat by) => room.start(
     by,
     bots: [
-      if (fillBots)
+      if (room.fillBots)
         for (final n in _lobby._botNames(const [])) 'Bot $n',
     ],
   );

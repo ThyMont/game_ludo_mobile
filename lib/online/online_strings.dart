@@ -27,6 +27,9 @@ abstract class OnlineStrings {
   String waitingPlayers(int n, int capacity);
   String get startNow;
   String get fillWithBots;
+  String get fillWithBotsInfo;
+  String startWithBots(int n);
+  String get needOneFriend;
   String get onlyHostStarts;
   String get leaveRoom;
   String get playingAs;
@@ -139,6 +142,14 @@ class _Pt extends OnlineStrings {
   String get startNow => 'Começar agora';
   @override
   String get fillWithBots => 'Completar com bots';
+  @override
+  String get fillWithBotsInfo => 'Os lugares vazios ficam com a máquina';
+  @override
+  String startWithBots(int n) =>
+      n == 1 ? 'Começar com 1 bot' : 'Começar com $n bots';
+  @override
+  String get needOneFriend =>
+      'Falta pelo menos 1 amigo entrar para a partida começar.';
   @override
   String get onlyHostStarts =>
       'A partida começa quando lotar ou quando quem criou a sala tocar em Começar.';
@@ -291,6 +302,14 @@ class _En extends OnlineStrings {
   @override
   String get fillWithBots => 'Fill with bots';
   @override
+  String get fillWithBotsInfo => 'The computer takes the empty seats';
+  @override
+  String startWithBots(int n) =>
+      n == 1 ? 'Start with 1 bot' : 'Start with $n bots';
+  @override
+  String get needOneFriend =>
+      'At least 1 friend needs to join before the match can start.';
+  @override
   String get onlyHostStarts =>
       'The match starts when the room is full or when the host taps Start.';
   @override
@@ -442,6 +461,14 @@ class _Es extends OnlineStrings {
   @override
   String get fillWithBots => 'Completar con bots';
   @override
+  String get fillWithBotsInfo => 'La máquina ocupa los lugares vacíos';
+  @override
+  String startWithBots(int n) =>
+      n == 1 ? 'Empezar con 1 bot' : 'Empezar con $n bots';
+  @override
+  String get needOneFriend =>
+      'Falta que entre al menos 1 amigo para empezar la partida.';
+  @override
   String get onlyHostStarts =>
       'La partida empieza cuando la sala se llena o cuando quien la creó toca Empezar.';
   @override
@@ -591,6 +618,14 @@ class _Fr extends OnlineStrings {
   String get startNow => 'Commencer';
   @override
   String get fillWithBots => 'Compléter avec des bots';
+  @override
+  String get fillWithBotsInfo => 'La machine prend les places libres';
+  @override
+  String startWithBots(int n) =>
+      n == 1 ? 'Commencer avec 1 bot' : 'Commencer avec $n bots';
+  @override
+  String get needOneFriend =>
+      'Il faut au moins 1 ami dans la salle pour commencer.';
   @override
   String get onlyHostStarts =>
       'La partie commence quand la salle est pleine ou quand son créateur appuie sur Commencer.';

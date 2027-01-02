@@ -15,7 +15,7 @@ import '../game_screen_test.dart' show usePhone;
 const fillLabel = 'Completar com bots';
 
 /// Cria a sala pela tela, Bia entra com o código e a partida começa, com ou
-/// sem a caixinha marcada. [onScreen] é chamado em cada tela.
+/// sem a chave ligada. [onScreen] é chamado em cada tela.
 Future<Room> playRoom(
   WidgetTester tester, {
   required bool fill,
@@ -66,14 +66,31 @@ Future<Room> playRoom(
   final room = lobby.rooms.values.single;
   expect(room.capacity, 4);
 
+  if (fill) {
+    // Sozinho, avisa que falta um amigo.
+    await wait(() => find.text(fillLabel).evaluate().isNotEmpty);
+    await tap(find.text(fillLabel));
+    await wait(
+      () => find.textContaining('Falta pelo menos 1').evaluate().isNotEmpty,
+    );
+    await tap(find.text(fillLabel));
+    await wait(() => find.text('Bot').evaluate().isEmpty);
+  }
+
   final bia = OnlineClient(url: url, store: MemoryStore());
   await tester.runAsync(bia.connect);
   bia.joinRoom(code: room.code, name: 'Bia', avatar: PlayerColor.green);
   await wait(() => find.text('Bia').evaluate().isNotEmpty);
-  if (fill) await tap(find.text(fillLabel));
-  await tester.pump(const Duration(milliseconds: 400));
-  await onScreen?.call('sala');
-  await tap(find.text('Começar agora'));
+  await tester.pump(const Duration(seconds: 1));
+  await onScreen?.call('desligada');
+  if (fill) {
+    await tap(find.text(fillLabel));
+    await wait(() => find.text('Bot').evaluate().length == 2);
+    await wait(() => bia.room!.fillBots!); // os convidados também veem
+  }
+  await tester.pump(const Duration(seconds: 1));
+  await onScreen?.call(fill ? 'ligada' : 'sala');
+  await tap(find.text(fill ? 'Começar com 2 bots' : 'Começar agora'));
   await wait(() => find.byType(GameScreen).evaluate().isNotEmpty);
   await tester.pump(const Duration(seconds: 1));
   await onScreen?.call('partida');
@@ -91,7 +108,7 @@ Future<Room> playRoom(
 
 void main() {
   for (final (fill, players) in [(true, 4), (false, 2)]) {
-    testWidgets('sala com 2 pessoas, caixinha $fill: $players jogam', (
+    testWidgets('sala com 2 pessoas, chave $fill: $players jogam', (
       tester,
     ) async {
       usePhone(tester);
@@ -100,8 +117,8 @@ void main() {
     });
   }
 
-  test('servidor antigo não anuncia os bots: a caixinha não aparece', () {
+  test('servidor antigo não anuncia os bots: a chave não aparece', () {
     final json = Room('K7QX', 4).toJson()..remove('fillBots');
-    expect(OnlineRoom.fromJson(json).canFillBots, isFalse);
+    expect(OnlineRoom.fromJson(json).fillBots, isNull);
   });
 }

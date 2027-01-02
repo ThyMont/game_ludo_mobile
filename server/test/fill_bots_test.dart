@@ -22,7 +22,9 @@ void main() {
   test('a máquina ocupa os lugares vazios quando pedem', () {
     for (final people in [2, 3]) {
       final (all, room) = waiting(people);
-      all.first.say({'type': 'start', 'fillBots': true});
+      all.first
+        ..say({'type': 'fillBots', 'value': true})
+        ..say({'type': 'start'});
       expect(all.first.error, isNull);
       expect(room.phase, RoomPhase.playing);
       expect(room.state!.players, hasLength(4));
@@ -42,19 +44,25 @@ void main() {
 
   test('continua precisando de 2 pessoas e de quem criou a sala', () {
     final (one, _) = waiting(1);
-    one.first.say({'type': 'start', 'fillBots': true});
+    one.first
+      ..say({'type': 'fillBots', 'value': true})
+      ..say({'type': 'start'});
     expect(one.first.error, 'not_enough_players');
 
     final (all, room) = waiting(2);
-    all.last.say({'type': 'start', 'fillBots': true});
+    all.last.say({'type': 'fillBots', 'value': true});
     expect(all.last.error, 'not_host');
-    expect(room.seats, hasLength(2));
+    expect(room.fillBots, isFalse);
+    all.first.say({'type': 'fillBots', 'value': true});
+    expect((all.last.peer.last('room')['room'] as Map)['fillBots'], isTrue);
   });
 
   for (final fill in [true, false]) {
     test('a revanche começa quando todos voltam, com bots: $fill', () {
       final (all, room) = waiting(2);
-      all.first.say({'type': 'start', 'fillBots': fill});
+      all.first
+        ..say({'type': 'fillBots', 'value': fill})
+        ..say({'type': 'start'});
       room.phase = RoomPhase.finished;
       void again(Player p) => p.say({
         'type': 'rematch',

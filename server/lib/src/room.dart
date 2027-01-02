@@ -206,9 +206,22 @@ class Room {
   /// Pessoas na última partida desta sala (0 antes da primeira).
   int _people = 0;
 
-  /// A máquina completou a última partida: a revanche repete.
-  bool get filledWithBots => _filledWithBots;
-  bool _filledWithBots = false;
+  /// A máquina ocupa os lugares vazios quando a partida começar. Vale também
+  /// para a revanche.
+  bool get fillBots => _fillBots;
+  bool _fillBots = false;
+
+  /// Quem comanda a sala liga ou desliga [fillBots] na espera.
+  void setFillBots(Seat by, bool value) {
+    if (phase != RoomPhase.lobby) {
+      throw RoomError('already_started', 'A partida já começou.');
+    }
+    if (by != host) {
+      throw RoomError('not_host', 'Só quem criou a sala pode mudar isso.');
+    }
+    _fillBots = value;
+    _broadcastRoom();
+  }
 
   /// Ninguém de verdade está conectado (só a máquina, ou ninguém).
   bool get isEmpty =>
@@ -410,7 +423,6 @@ class Room {
     ];
     seats.removeWhere(out.contains);
     _people = seats.length;
-    _filledWithBots = bots.isNotEmpty;
     bots.take(capacity - seats.length).forEach(addBot);
     // Ordem dos turnos no sentido horário, começando por alguém sorteado.
     final order = [
@@ -476,8 +488,9 @@ class Room {
     'phase': phase.name,
     // Este servidor aceita pedidos de revanche.
     'rematch': kind == RoomKind.private,
-    // Este servidor completa a sala com a máquina, se pedirem no `start`.
-    'fillBots': kind == RoomKind.private,
+    // Os lugares vazios serão da máquina. Presente, mostra que este servidor
+    // conhece o pedido `fillBots`.
+    if (kind == RoomKind.private) 'fillBots': fillBots,
     // Este servidor tem a página do convite, neste endereço (vazio: no do
     // próprio servidor).
     if (kind == RoomKind.private) 'inviteUrl': inviteUrl,
