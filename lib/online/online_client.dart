@@ -382,6 +382,20 @@ class OnlineClient extends ChangeNotifier {
     }
   }
 
+  /// Partida com amigos de que a pessoa saiu sem desistir, com o número de
+  /// jogadores. Enquanto ela não escolher entre [returnToMatch] e [giveUp],
+  /// o app não volta sozinho para a partida e a máquina joga por ela.
+  ({String code, int players})? get pausedMatch {
+    final saved = savedSession;
+    if (saved == null) return null;
+    final players = (jsonDecode(store.read(_sessionKey)!) as Map)['left'];
+    return players is int ? (code: saved.code, players: players) : null;
+  }
+
+  /// Pediu para voltar a uma partida guardada e espera a resposta.
+  bool get returning => _returning;
+  bool _returning = false;
+
   /// Há uma partida online para continuar neste aparelho?
   static bool hasSavedSession(KeyValueStore store) =>
       store.read(_sessionKey) != null;
@@ -425,7 +439,7 @@ class OnlineClient extends ChangeNotifier {
     final saved = savedSession;
     if (_rematch case final request?) {
       send(request);
-    } else if (saved != null) {
+    } else if (saved != null && pausedMatch == null) {
       send({'type': 'resume', 'code': saved.code, 'token': saved.token});
     }
     _notify();
@@ -509,6 +523,36 @@ class OnlineClient extends ChangeNotifier {
 
   void move(int piece) => send({'type': 'move', 'piece': piece});
 
+  /// Sai da partida com amigos sem desistir: o lugar fica guardado.
+  ///
+  /// Cai a conexão em vez de mandar `leave`: se o 1º lugar acabou de sair, o
+  /// `leave` tiraria a pessoa da partida de vez.
+  void pauseMatch() {
+    final saved = savedSession, players = game?.state.players.length;
+    _clearRoom();
+    if (saved != null && players != null) {
+      _saveSession(saved.code, saved.token, left: players);
+    }
+    _drop();
+    unawaited(connect());
+    _notify();
+  }
+
+  /// Volta à partida de que a pessoa tinha saído.
+  void returnToMatch() {
+    final saved = savedSession;
+    if (saved == null) return;
+    error = null;
+    _returning = true;
+    _saveSession(saved.code, saved.token);
+    send({'type': 'resume', 'code': saved.code, 'token': saved.token});
+    _notify();
+  }
+
+  /// Desiste da partida de que a pessoa tinha saído. A máquina já joga no
+  /// lugar dela, e sem o segredo do lugar não dá mais para voltar.
+  void giveUp() => _forgetRoom();
+
   /// Sai da sala ou da fila. Na partida rápida, conta como derrota.
   void leave() {
     send({'type': 'leave'});
@@ -528,7 +572,20 @@ class OnlineClient extends ChangeNotifier {
     _notify();
   }
 
+  void _saveSession(String code, String token, {int? left}) => unawaited(
+    store.write(
+      _sessionKey,
+      jsonEncode({'url': url, 'code': code, 'token': token, 'left': ?left}),
+    ),
+  );
+
   void _forgetRoom() {
+    _clearRoom();
+    unawaited(store.remove(_sessionKey));
+    _notify();
+  }
+
+  void _clearRoom() {
     room = null;
     _rawRoom = null;
     _colors = RelativeColors.none;
@@ -540,8 +597,7 @@ class OnlineClient extends ChangeNotifier {
     turnDeadline = null;
     forfeited = false;
     matchLost = false;
-    unawaited(store.remove(_sessionKey));
-    _notify();
+    _returning = false;
   }
 
   void _onData(Object? data) {
@@ -561,6 +617,7 @@ class OnlineClient extends ChangeNotifier {
       case 'joined':
         queueWaiting = null;
         _rematch = null;
+        _returning = false;
         _token = msg['token'] as String?;
         forfeited = false;
         _rejoined = true;
@@ -569,16 +626,7 @@ class OnlineClient extends ChangeNotifier {
         me = _colors.color(seat);
         // O servidor pode descrever a sala antes de dizer qual é o lugar.
         if (_rawRoom case final raw?) room = OnlineRoom.fromJson(raw, _colors);
-        unawaited(
-          store.write(
-            _sessionKey,
-            jsonEncode({
-              'url': url,
-              'code': msg['code'],
-              'token': msg['token'],
-            }),
-          ),
-        );
+        _saveSession(msg['code'] as String, msg['token'] as String);
       case 'room':
         final raw = _rawRoom = msg['room'] as Map;
         room = OnlineRoom.fromJson(raw, _colors);
@@ -600,6 +648,8 @@ class OnlineClient extends ChangeNotifier {
         final code = msg['code'] as String?;
         // Servidor antigo, que não conhece `ping` ou `back`.
         if (code == 'bad_message') return;
+        final wasReturning = _returning;
+        _returning = false;
         // O pedido para entrar na fila foi recusado.
         if (code != 'in_queue') queueWaiting = null;
         if (code == 'update_required') {
@@ -634,6 +684,8 @@ class OnlineClient extends ChangeNotifier {
         }
         // Demorou demais para voltar à sala de espera: o lugar foi liberado.
         error = code == 'bad_token' ? 'seat_lost' : code;
+        // A partida acabou enquanto a pessoa estava fora.
+        if (wasReturning && gone) error = 'room_gone';
         // Lugar guardado que já não existe: esquece.
         if (code == 'bad_token' ||
             code == 'forfeited' ||
@@ -647,14 +699,19 @@ class OnlineClient extends ChangeNotifier {
   void _close(WebSocketChannel channel) =>
       unawaited(channel.sink.close().then((_) {}, onError: (Object _) {}));
 
-  void _onClosed() {
+  /// Larga a conexão atual.
+  void _drop() {
     _pulse?.cancel();
     _sub?.cancel();
     _sub = null;
     if (_channel case final channel?) _close(channel);
     _channel = null;
-    if (_disposed) return;
     _status = OnlineStatus.offline;
+  }
+
+  void _onClosed() {
+    _drop();
+    if (_disposed) return;
     // Na fila, a vaga se perde; na sala, tenta voltar.
     queueWaiting = null;
     _scheduleRetry();

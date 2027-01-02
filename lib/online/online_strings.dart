@@ -37,6 +37,13 @@ abstract class OnlineStrings {
   String get leaveQuestion;
   String get leaveQuickBody;
   String get leavePrivateBody;
+
+  /// Saiu da partida com amigos: voltar ou desistir.
+  String get pausedTitle;
+  String get pausedBody;
+  String get returnToMatch;
+  String get giveUpAndNew;
+  String get returning;
   String get leave;
 
   /// Depois do 1º lugar, enquanto os outros disputam o 2º.
@@ -166,7 +173,17 @@ class _Pt extends OnlineStrings {
       'Na partida rápida, sair conta como derrota e você não ganha pontos.';
   @override
   String get leavePrivateBody =>
-      'A máquina joga por você até você voltar para a sala.';
+      'A máquina joga no seu lugar. Na próxima tela você escolhe entre voltar à partida ou desistir.';
+  @override
+  String get pausedTitle => 'Você saiu da partida';
+  @override
+  String get pausedBody => 'A máquina está jogando por você. Se desistir, conta como derrota e não dá para voltar.';
+  @override
+  String get returnToMatch => 'Voltar à partida';
+  @override
+  String get giveUpAndNew => 'Desistir e iniciar uma nova';
+  @override
+  String get returning => 'Voltando à partida…';
   @override
   String get leave => 'Sair';
   @override
@@ -317,7 +334,17 @@ class _En extends OnlineStrings {
       'In a quick match, leaving counts as a loss and you earn no points.';
   @override
   String get leavePrivateBody =>
-      'The computer plays for you until you come back to the room.';
+      'The computer plays in your place. On the next screen you can return to the match or give up.';
+  @override
+  String get pausedTitle => 'You left the match';
+  @override
+  String get pausedBody => 'The computer is playing for you. Giving up counts as a loss and you can’t come back.';
+  @override
+  String get returnToMatch => 'Return to match';
+  @override
+  String get giveUpAndNew => 'Give up and start a new one';
+  @override
+  String get returning => 'Returning to the match…';
   @override
   String get leave => 'Leave';
   @override
@@ -468,7 +495,17 @@ class _Es extends OnlineStrings {
       'En la partida rápida, salir cuenta como derrota y no ganas puntos.';
   @override
   String get leavePrivateBody =>
-      'La máquina juega por ti hasta que vuelvas a la sala.';
+      'La máquina juega en tu lugar. En la siguiente pantalla eliges entre volver a la partida o abandonar.';
+  @override
+  String get pausedTitle => 'Saliste de la partida';
+  @override
+  String get pausedBody => 'La máquina está jugando por ti. Si abandonas, cuenta como derrota y no podrás volver.';
+  @override
+  String get returnToMatch => 'Volver a la partida';
+  @override
+  String get giveUpAndNew => 'Abandonar y empezar otra';
+  @override
+  String get returning => 'Volviendo a la partida…';
   @override
   String get leave => 'Salir';
   @override
@@ -618,7 +655,17 @@ class _Fr extends OnlineStrings {
       'En partie rapide, quitter compte comme une défaite et ne rapporte aucun point.';
   @override
   String get leavePrivateBody =>
-      'La machine joue pour vous jusqu’à votre retour dans la salle.';
+      'La machine joue à votre place. Sur l’écran suivant, vous choisissez entre reprendre la partie ou abandonner.';
+  @override
+  String get pausedTitle => 'Vous avez quitté la partie';
+  @override
+  String get pausedBody => 'La machine joue pour vous. Abandonner compte comme une défaite et vous ne pourrez pas revenir.';
+  @override
+  String get returnToMatch => 'Reprendre la partie';
+  @override
+  String get giveUpAndNew => 'Abandonner et en commencer une autre';
+  @override
+  String get returning => 'Retour à la partie…';
   @override
   String get leave => 'Quitter';
   @override

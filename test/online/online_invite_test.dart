@@ -20,14 +20,14 @@ import '../game_screen_test.dart' show usePhone;
 import 'online_rematch_test.dart' show finish;
 
 /// Uma sala da Ana no servidor, e o app de quem recebeu o convite.
-class _Scene {
-  _Scene(this.tester, this.lobby, this.server, this.ana);
+class InviteScene {
+  InviteScene(this.tester, this.lobby, this.server, this.ana);
   final WidgetTester tester;
   final Lobby lobby;
   final HttpServer server;
   final OnlineClient ana;
 
-  static Future<_Scene> open(WidgetTester tester, {int players = 3}) async {
+  static Future<InviteScene> open(WidgetTester tester, {int players = 3}) async {
     usePhone(tester);
     final lobby = Lobby(
       random: Random(3),
@@ -40,7 +40,7 @@ class _Scene {
       url: 'ws://127.0.0.1:${server.port}/ws',
       store: MemoryStore(),
     );
-    final scene = _Scene(tester, lobby, server, ana);
+    final scene = InviteScene(tester, lobby, server, ana);
     await tester.runAsync(ana.connect);
     ana.createRoom(name: 'Ana', avatar: PlayerColor.red, players: players);
     await scene.wait(() => ana.room != null);
@@ -125,7 +125,7 @@ void main() {
   });
 
   testWidgets('aberto pelo convite, entra direto na sala', (tester) async {
-    final s = await _Scene.open(tester);
+    final s = await InviteScene.open(tester);
     await tester.pumpWidget(
       LudoApp(store: s.store(), invites: s.invites(s.room.code)),
     );
@@ -144,7 +144,7 @@ void main() {
   testWidgets('link que chega antes da primeira tela não se perde', (
     tester,
   ) async {
-    final s = await _Scene.open(tester);
+    final s = await InviteScene.open(tester);
     final invites = s.invites()..listen();
     await s.tapLink(s.room.code);
     await tester.pumpWidget(LudoApp(store: s.store(), invites: invites));
@@ -155,7 +155,7 @@ void main() {
   testWidgets('primeira vez: cor e nome antes, sem perder o convite', (
     tester,
   ) async {
-    final s = await _Scene.open(tester);
+    final s = await InviteScene.open(tester);
     await tester.pumpWidget(
       LudoApp(
         store: MemoryStore({'ludo.online.server': s.ana.url}),
@@ -180,7 +180,7 @@ void main() {
   });
 
   testWidgets('no meio de uma partida local, vai para a sala', (tester) async {
-    final s = await _Scene.open(tester);
+    final s = await InviteScene.open(tester);
     final store = s.store();
     await tester.pumpWidget(LudoApp(store: store));
     await tester.tap(find.text('Jogo local'));
@@ -197,7 +197,7 @@ void main() {
   });
 
   testWidgets('em outra sala avisa; no placar, troca de sala', (tester) async {
-    final s = await _Scene.open(tester);
+    final s = await InviteScene.open(tester);
     final code = s.room.code;
     await tester.pumpWidget(LudoApp(store: s.store()));
     await tester.tap(find.text('Online'));
@@ -231,7 +231,7 @@ void main() {
   testWidgets('sala encerrada: avisa e deixa no menu do Online', (
     tester,
   ) async {
-    final s = await _Scene.open(tester);
+    final s = await InviteScene.open(tester);
     await tester.pumpWidget(
       LudoApp(store: s.store(), invites: s.invites('ZZZZ')),
     );
