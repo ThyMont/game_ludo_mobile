@@ -140,8 +140,8 @@ class HowToPlayScreen extends StatelessWidget {
         ),
       );
       // Terminou e quer jogar: volta para onde estava antes desta tela (o
-      // início ou, pelas configurações, a partida em andamento).
-      if (completed == true && context.mounted) navigator.pop();
+      // início ou a partida em andamento; as configurações também fecham).
+      if (completed == true && context.mounted) navigator.pop(true);
     }
 
     final rules = Material(

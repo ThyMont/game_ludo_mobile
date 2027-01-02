@@ -97,16 +97,16 @@ void main() {
     expect(find.text('Efeitos sonoros'), findsOneWidget);
 
     // Claro ou escuro fica em Personalizar, junto dos temas.
-    await tester.tap(find.textContaining('claro ou escuro'));
+    await tester.tap(find.text('Personalizar').last);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Escuro'));
     await tester.tap(find.text('Escuro'));
     await tester.pumpAndSettle();
+    // O voltar cai nas configurações, que continuam abertas.
     await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
+    expect(find.text('Configurações'), findsOneWidget);
     expect(brightness(), Brightness.dark);
-    await tester.tap(find.byTooltip('Configurações'));
-    await tester.pumpAndSettle();
     expect(store.read('ludo.themeMode'), 'dark');
 
     // Volumes de 0 a 10: efeitos começam em 8 e a música em 5.
@@ -115,22 +115,22 @@ void main() {
     await tester.tap(find.byTooltip('Diminuir efeitos sonoros'));
     await tester.pumpAndSettle();
     expect(store.read('ludo.soundVolume'), '7');
-    expect(find.byIcon(Icons.volume_up_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.volume_up_rounded), findsOneWidget);
 
     // No zero, o ícone da música fica riscado e o "–" desabilita.
-    expect(find.byIcon(Icons.music_off_outlined), findsNothing);
+    expect(find.byIcon(Icons.music_off_rounded), findsNothing);
     for (var i = 0; i < 5; i++) {
       await tester.tap(find.byTooltip('Diminuir música'));
       await tester.pump();
     }
     await tester.pumpAndSettle();
     expect(store.read('ludo.musicVolume'), '0');
-    expect(find.byIcon(Icons.music_off_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.music_off_rounded), findsOneWidget);
     expect(
       tester
           .widget<IconButton>(
             find.ancestor(
-              of: find.byIcon(Icons.remove).first,
+              of: find.byIcon(Icons.remove_rounded).first,
               matching: find.byType(IconButton),
             ),
           )
@@ -138,17 +138,27 @@ void main() {
       isNull,
     );
 
-    expect(find.text('Versão 1.2.3 (45) · Regras e créditos'), findsOneWidget);
+    // O ícone traz o volume de volta; outro toque tira o som.
+    await tester.tap(find.byTooltip('Ligar música'));
+    await tester.pumpAndSettle();
+    expect(store.read('ludo.musicVolume'), '5');
+    await tester.tap(find.byTooltip('Silenciar efeitos sonoros'));
+    await tester.pumpAndSettle();
+    expect(store.read('ludo.soundVolume'), '0');
+    await tester.tap(find.byTooltip('Ligar efeitos sonoros'));
+    await tester.pumpAndSettle();
+    expect(store.read('ludo.soundVolume'), '7');
 
     // A tela "Sobre" abre a partir das configurações.
-    await tester.ensureVisible(find.text('Sobre o V-Ludo'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Sobre o V-Ludo'));
+    await tester.tap(find.text('Sobre'));
     await tester.pumpAndSettle();
     expect(find.text('Como jogar'.toUpperCase()), findsOneWidget);
     expect(find.text('Versão 1.2.3 (45)'), findsOneWidget);
     await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Fechar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Configurações'), findsNothing);
     expect(find.text('Jogo local'), findsOneWidget);
 
     // Abrindo o app de novo, continua escuro.
@@ -172,7 +182,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Configurações'));
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('claro ou escuro'));
+    await tester.tap(find.text('Personalizar').last);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Escuro'));
     await tester.tap(find.text('Escuro'));
@@ -184,6 +194,8 @@ void main() {
 
     // Volta e a partida continua ali.
     await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Fechar'));
     await tester.pumpAndSettle();
     expect(find.text('Rolar dado'), findsOneWidget);
     await saveAndLeave(tester);

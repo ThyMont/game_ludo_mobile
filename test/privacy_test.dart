@@ -38,12 +38,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Configurações'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Sobre o V-Ludo'),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.tap(find.text('Sobre o V-Ludo'));
+    await tester.tap(find.text('Sobre'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Política de privacidade'),

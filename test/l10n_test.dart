@@ -67,17 +67,13 @@ void main() {
 
     await tester.tap(find.byTooltip('Configurações'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Automático (Português)'),
-      100,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.tap(find.text('Automático (Português)'));
+    await tester.tap(find.text('Idioma'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
     // O nome no botão da tela inicial e no título da janela.
     expect(find.text('Settings'), findsNWidgets(2));
+    expect(find.text('English'), findsOneWidget);
     expect(store.read('ludo.language'), 'en');
 
     Navigator.of(tester.element(find.text('Settings').last)).pop();

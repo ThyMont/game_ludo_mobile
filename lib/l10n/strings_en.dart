@@ -198,6 +198,33 @@ class StringsEn extends Strings {
   String get homeSettings => 'Settings';
 
   @override
+  String get settingsText => 'Text';
+
+  @override
+  String get settingsRotation => 'Rotation';
+
+  @override
+  String get vibrationOn => 'On';
+
+  @override
+  String get vibrationOff => 'Off';
+
+  @override
+  String get settingsTutorial => 'Tutorial';
+
+  @override
+  String get previousTheme => 'Previous theme';
+
+  @override
+  String get nextTheme => 'Next theme';
+
+  @override
+  String mute(String what) => 'Mute ${what.toLowerCase()}';
+
+  @override
+  String unmute(String what) => 'Unmute ${what.toLowerCase()}';
+
+  @override
   String get characters => 'Characters';
 
   @override

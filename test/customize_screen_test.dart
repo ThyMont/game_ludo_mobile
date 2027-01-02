@@ -82,7 +82,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(store.read('ludo.boardStyle'), id.name);
       expect(find.text('Usar'), findsNothing);
-      expect(find.text('Em uso'), findsNWidgets(2));
+      expect(find.text('Em uso'), findsOneWidget);
     }
   });
 
@@ -98,7 +98,7 @@ void main() {
     await _tapTheme(tester, 'Elementos');
     expect(find.text('Fogo, terra, ar e água'), findsOneWidget);
     expect(find.text('Usar'), findsNothing);
-    expect(find.text('Em breve'), findsNWidgets(4));
+    expect(find.text('Em breve'), findsOneWidget);
     expect(store.read('ludo.boardStyle'), isNull);
   });
 
@@ -122,11 +122,35 @@ void main() {
     await tester.pumpAndSettle();
     // Claro e escuro ficam junto dos temas.
     expect(find.text('Escuro'), findsNothing);
-    await tester.tap(find.textContaining('claro ou escuro'));
+    await tester.tap(find.text('Personalizar').last);
     await tester.pumpAndSettle();
-    expect(find.text('Temas especiais'), findsOneWidget);
+    expect(find.textContaining('Um presente para quem testa'), findsOneWidget);
     expect(find.text('Configurações'), findsNothing);
     expect(find.text('Escuro'), findsOneWidget);
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Configurações'), findsOneWidget);
+  });
+
+  testWidgets('setas e arrastar passam por todos os temas, em volta', (
+    tester,
+  ) async {
+    usePhone(tester);
+    await _open(tester, MemoryStore(), _beta);
+    // O nome aparece na prévia e na lista; a descrição, só na prévia.
+    await tester.tap(find.byTooltip('Tema anterior'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fogo, terra, ar e água'), findsOneWidget);
+    await tester.tap(find.byTooltip('Próximo tema'));
+    await tester.pumpAndSettle();
+    expect(find.text('O ludo de sempre, com relevo'), findsOneWidget);
+    await tester.fling(
+      find.text('O ludo de sempre, com relevo'),
+      const Offset(-150, 0),
+      800,
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Tabuleiro entalhado'), findsOneWidget);
   });
 
   // Texto grande, nos 4 idiomas: nada pode estourar.

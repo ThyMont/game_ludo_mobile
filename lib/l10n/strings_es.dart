@@ -206,6 +206,33 @@ class StringsEs extends Strings {
   String get homeSettings => 'Ajustes';
 
   @override
+  String get settingsText => 'Texto';
+
+  @override
+  String get settingsRotation => 'Rotación';
+
+  @override
+  String get vibrationOn => 'Activada';
+
+  @override
+  String get vibrationOff => 'Desactivada';
+
+  @override
+  String get settingsTutorial => 'Tutorial';
+
+  @override
+  String get previousTheme => 'Tema anterior';
+
+  @override
+  String get nextTheme => 'Tema siguiente';
+
+  @override
+  String mute(String what) => 'Silenciar ${what.toLowerCase()}';
+
+  @override
+  String unmute(String what) => 'Activar ${what.toLowerCase()}';
+
+  @override
   String get characters => 'Personajes';
 
   @override

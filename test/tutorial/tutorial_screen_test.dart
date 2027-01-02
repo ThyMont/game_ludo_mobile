@@ -7,6 +7,7 @@ import 'package:ludo/ui/board_view.dart';
 import 'package:ludo/ui/dice_view.dart';
 import 'package:ludo/ui/game_screen.dart';
 import 'package:ludo/ui/style/board_style.dart';
+import 'package:ludo/ui/settings_panel.dart';
 import 'package:ludo/ui/tutorial_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -151,6 +152,7 @@ void main() {
     await tester.tap(find.text('Vamos jogar'));
     await tester.pumpAndSettle();
     expect(find.byType(HowToPlayScreen), findsNothing);
+    expect(find.byType(SettingsPanel), findsNothing);
     expect(find.byType(GameScreen), findsOneWidget);
   });
 

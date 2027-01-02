@@ -16,7 +16,7 @@ import '../online/invites.dart';
 import '../online/online_client.dart';
 import '../online/online_strings.dart';
 import 'local_setup_sheet.dart';
-import 'settings_sheet.dart';
+import 'settings_panel.dart';
 import 'stats_screen.dart';
 import 'profile_widgets.dart';
 import 'progress_widgets.dart';
@@ -259,7 +259,7 @@ class _HomeMenuState extends State<_HomeMenu> {
         label: s.homeSettings,
         tooltip: s.settings,
         icon: Icons.settings_rounded,
-        onTap: () => showSettingsSheet(context, scope.settings),
+        onTap: () => showSettingsPanel(context, scope.settings),
       ),
     ];
     final version = scope.version == null

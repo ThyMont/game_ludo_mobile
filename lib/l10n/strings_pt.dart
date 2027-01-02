@@ -199,6 +199,33 @@ class StringsPt extends Strings {
   String get homeSettings => 'Ajustes';
 
   @override
+  String get settingsText => 'Texto';
+
+  @override
+  String get settingsRotation => 'Rotação';
+
+  @override
+  String get vibrationOn => 'Ligada';
+
+  @override
+  String get vibrationOff => 'Desligada';
+
+  @override
+  String get settingsTutorial => 'Tutorial';
+
+  @override
+  String get previousTheme => 'Tema anterior';
+
+  @override
+  String get nextTheme => 'Próximo tema';
+
+  @override
+  String mute(String what) => 'Silenciar ${what.toLowerCase()}';
+
+  @override
+  String unmute(String what) => 'Ligar ${what.toLowerCase()}';
+
+  @override
   String get characters => 'Personagens';
 
   @override

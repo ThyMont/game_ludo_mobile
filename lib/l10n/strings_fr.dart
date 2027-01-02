@@ -201,6 +201,33 @@ class StringsFr extends Strings {
   String get homeSettings => 'Réglages';
 
   @override
+  String get settingsText => 'Texte';
+
+  @override
+  String get settingsRotation => 'Rotation';
+
+  @override
+  String get vibrationOn => 'Activée';
+
+  @override
+  String get vibrationOff => 'Désactivée';
+
+  @override
+  String get settingsTutorial => 'Tutoriel';
+
+  @override
+  String get previousTheme => 'Thème précédent';
+
+  @override
+  String get nextTheme => 'Thème suivant';
+
+  @override
+  String mute(String what) => 'Couper ${what.toLowerCase()}';
+
+  @override
+  String unmute(String what) => 'Activer ${what.toLowerCase()}';
+
+  @override
   String get characters => 'Personnages';
 
   @override

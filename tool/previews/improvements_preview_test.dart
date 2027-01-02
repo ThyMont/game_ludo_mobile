@@ -89,8 +89,8 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
         await _shot(tester, 'config-$name-$mode-$language');
-        await tester.ensureVisible(find.byIcon(Icons.palette_outlined).last);
-        await tester.tap(find.byIcon(Icons.palette_outlined).last);
+
+        await tester.tap(find.byIcon(Icons.palette_rounded).last);
         await tester.pump(const Duration(milliseconds: 100));
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));

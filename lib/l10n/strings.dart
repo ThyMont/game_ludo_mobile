@@ -143,6 +143,21 @@ abstract class Strings {
   String get homeProgress;
   String get homeFeedback;
   String get homeSettings;
+
+  /// Nomes curtos e situações dos botões das Configurações.
+  String get settingsText;
+  String get settingsRotation;
+  String get vibrationOn;
+  String get vibrationOff;
+  String get settingsTutorial;
+
+  /// Setas da tela Personalizar.
+  String get previousTheme;
+  String get nextTheme;
+
+  /// Toque no ícone do volume: tira o som e traz de volta.
+  String mute(String what);
+  String unmute(String what);
   String get characters;
   String get shop;
   String get credits;

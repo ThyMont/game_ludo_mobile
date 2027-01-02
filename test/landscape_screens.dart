@@ -73,9 +73,11 @@ Future<void> visitMenus(
 
   await tap(find.byTooltip('Configurações'));
   await onScreen('configuracoes');
-  await tap(find.text('Sobre o V-Ludo'));
+  await tap(find.text('Sobre'));
   await onScreen('sobre');
+  // O voltar cai nas configurações, que ficaram abertas.
   await back();
+  await close();
 
   await tap(find.byTooltip('Como jogar'));
   await onScreen('como-jogar');

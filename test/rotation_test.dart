@@ -41,9 +41,8 @@ void main() {
 
     await tester.tap(find.byTooltip('Configurações'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Paisagem'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Paisagem'));
+    // Cada toque passa para a próxima: automática, paisagem, retrato.
+    await tester.tap(find.text('Rotação'));
     await tester.pumpAndSettle();
     expect(store.read('ludo.rotation'), 'landscape');
     expect(last('SystemChrome.setPreferredOrientations'), [
@@ -51,16 +50,16 @@ void main() {
       'DeviceOrientation.landscapeRight',
     ]);
 
-    // O celular gira com a janela aberta: ela continua, agora com o X.
+    // O celular gira com a janela aberta: ela continua.
     tester.view.physicalSize = const Size(900, 412) * 2;
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('ROTAÇÃO DA TELA'), findsOneWidget);
+    expect(find.text('Rotação'), findsOneWidget);
     expect(last('SystemChrome.setEnabledSystemUIOverlays'), [
       'SystemUiOverlay.bottom',
     ]);
 
-    await tester.tap(find.text('Retrato'));
+    await tester.tap(find.text('Rotação'));
     await tester.pumpAndSettle();
     expect(last('SystemChrome.setPreferredOrientations'), [
       'DeviceOrientation.portraitUp',
@@ -68,9 +67,9 @@ void main() {
     tester.view.physicalSize = const Size(412, 900) * 2;
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('ROTAÇÃO DA TELA'), findsOneWidget);
+    expect(find.text('Rotação'), findsOneWidget);
     await tester.tapAt(const Offset(206, 10));
     await tester.pumpAndSettle();
-    expect(find.text('ROTAÇÃO DA TELA'), findsNothing);
+    expect(find.text('Rotação'), findsNothing);
   });
 }

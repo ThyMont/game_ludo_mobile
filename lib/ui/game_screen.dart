@@ -24,7 +24,7 @@ import 'end_screen.dart';
 import 'haptics.dart';
 import 'keep_awake.dart';
 import 'local_setup_sheet.dart' show seatIcon;
-import 'settings_sheet.dart';
+import 'settings_panel.dart';
 import 'style/style_backdrop.dart';
 import 'style/style_colors.dart';
 import 'fonts.dart';

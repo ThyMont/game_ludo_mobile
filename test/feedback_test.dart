@@ -30,9 +30,8 @@ void main() {
     await tester.pumpWidget(LudoApp(store: MemoryStore()));
     await tester.tap(find.byTooltip('Configurações'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Enviar opinião'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Enviar opinião'));
+    // O primeiro é o da tela inicial, atrás do painel.
+    await tester.tap(find.text('Opinião').last);
     for (var i = 0; i < 50; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 10)),

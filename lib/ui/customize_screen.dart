@@ -10,15 +10,22 @@ import 'board_painter.dart';
 import 'board_view.dart';
 import 'colors.dart';
 import 'fit_page.dart';
-import 'fonts.dart';
+import 'game_panel.dart';
+import 'home_art.dart';
 import 'still_paint.dart';
 import 'style/board_style.dart';
-import 'style/style_backdrop.dart';
 import 'style/style_colors.dart';
 
-/// Personalizar: em cima, o tema em tamanho grande; embaixo, claro ou
-/// escuro e a lista.
-/// Tocar num tema mostra a prévia; o botão da prévia passa a usá-lo.
+/// Os temas na ordem em que aparecem: primeiro os grátis.
+final _themes = [
+  ...BoardStyleId.values.where((id) => !id.special),
+  ...BoardStyleId.values.where((id) => id.special),
+];
+
+/// Personalizar: o tema em tamanho grande, com setas para passar de um para
+/// outro, a lista de todos e claro ou escuro.
+///
+/// Passar os temas só mostra a prévia; o botão embaixo dela passa a usá-lo.
 class CustomizeScreen extends StatefulWidget {
   const CustomizeScreen({super.key});
 
@@ -39,266 +46,63 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
   Widget build(BuildContext context) {
     final settings = AppScope.of(context).settings;
     return Scaffold(
-      body: StyleBackdrop(
-        child: SafeArea(
+      body: HomeBackdrop(
+        child: ColoredBox(
+          color: panelVeil,
           child: ListenableBuilder(
             listenable: settings,
-            builder: (context, _) {
-              final shown = _peek ?? settings.boardStyle;
-              final preview = _ThemePreview(
-                id: shown,
-                inUse: shown == settings.boardStyle,
-                locked: !settings.canUse(shown),
-                onUse: () => _use(settings, shown),
-              );
-              final list = _ThemeList(
-                settings: settings,
-                shown: shown,
-                onTap: (id) => setState(() => _peek = id),
-              );
-              return Column(
-                children: [
-                  // Deitada, claro e escuro ficam na barra do título, e os
-                  // temas ganham a altura.
-                  _Header(
-                    title: context.s.customize,
-                    trailing: isLandscape(context)
-                        ? _ModePicker(settings: settings)
-                        : null,
-                  ),
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, c) => c.maxWidth > c.maxHeight * 1.15
-                          ? Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Expanded(
-                                  child: Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      16,
-                                      4,
-                                      8,
-                                      16,
-                                    ),
-                                    child: preview,
-                                  ),
-                                ),
-                                Expanded(
-                                  child: FitPage(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      8,
-                                      4,
-                                      16,
-                                      16,
-                                    ),
-                                    child: list,
-                                  ),
-                                ),
-                              ],
-                            )
-                          : Column(
-                              children: [
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    4,
-                                    16,
-                                    12,
-                                  ),
-                                  child: SizedBox(
-                                    height: (c.maxHeight * 0.44).clamp(
-                                      200,
-                                      400,
-                                    ),
-                                    child: preview,
-                                  ),
-                                ),
-                                Expanded(
-                                  child: SingleChildScrollView(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      16,
-                                      0,
-                                      16,
-                                      20,
-                                    ),
-                                    child: list,
-                                  ),
-                                ),
-                              ],
-                            ),
-                    ),
-                  ),
-                ],
-              );
-            },
+            builder: (context, _) => _panel(context, settings),
           ),
         ),
       ),
     );
   }
-}
 
-class _Header extends StatelessWidget {
-  const _Header({required this.title, this.trailing});
-
-  final String title;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontFamily: AppFonts.title,
-              fontSize: 17,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: IconButton(
-              tooltip: context.s.back,
-              onPressed: () => Navigator.of(context).maybePop(),
-              icon: const Icon(Icons.chevron_left),
-            ),
-          ),
-          if (trailing case final trailing?)
-            Positioned.fill(
-              right: 12,
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: FractionallySizedBox(
-                  widthFactor: 0.38,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: trailing,
-                  ),
-                ),
-              ),
-            ),
-        ],
+  Widget _panel(BuildContext context, AppSettings settings) {
+    final wide = isLandscape(context);
+    final shown = _peek ?? settings.boardStyle;
+    final preview = _ThemePreview(
+      id: shown,
+      size: wide ? 146 : 196,
+      inUse: shown == settings.boardStyle,
+      locked: !settings.canUse(shown),
+      onUse: () => _use(settings, shown),
+      onStep: (step) => setState(
+        () => _peek = _themes[(_themes.indexOf(shown) + step) % _themes.length],
       ),
     );
-  }
-}
-
-/// Moldura da prévia, com a faixa de nome embaixo.
-class _PreviewFrame extends StatelessWidget {
-  const _PreviewFrame({
-    required this.scene,
-    required this.title,
-    required this.subtitle,
-    required this.status,
-  });
-
-  final Widget scene;
-  final String title;
-  final String subtitle;
-  final Widget status;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    return DecoratedBox(
-      position: DecorationPosition.foreground,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: palette.gridLine),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: scene),
-            Container(
-              color: palette.surface,
-              padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
-              child: LayoutBuilder(
-                builder: (context, c) => Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontFamily: AppFonts.title,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w600,
-                              height: 1.15,
-                            ),
-                          ),
-                          Text(
-                            subtitle,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              color: palette.mutedInk,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    // Com letra grande, a situação encolhe em vez de espremer
-                    // o nome.
-                    ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: c.maxWidth * 0.42),
-                      child: FittedBox(fit: BoxFit.scaleDown, child: status),
-                    ),
-                  ],
-                ),
-              ),
+    final list = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 10,
+      children: [
+        PanelGrid([
+          for (final id in _themes)
+            _ThemeTile(
+              id: id,
+              inUse: id == settings.boardStyle,
+              locked: !settings.canUse(id),
+              shown: id == shown,
+              onTap: () => setState(() => _peek = id),
             ),
-          ],
-        ),
-      ),
+        ]),
+        _SpecialNote(settings: settings),
+        _ModePicker(settings: settings),
+      ],
     );
-  }
-}
-
-class _Status extends StatelessWidget {
-  const _Status(this.icon, this.text);
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final fg = palette.ink;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
-      decoration: ShapeDecoration(
-        shape: const StadiumBorder(),
-        color: palette.baseSlot,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: fg),
-          const SizedBox(width: 5),
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: fg,
+    return GamePanel(
+      title: context.s.customize,
+      corner: PanelCorner.back,
+      child: wide
+          ? SideBySide(
+              flex: const [5, 6],
+              gap: 26,
+              align: CrossAxisAlignment.center,
+              [preview, list],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [preview, const PanelDivider(space: 10), list],
             ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -326,18 +130,26 @@ final _scene = GameState(
   phase: TurnPhase.awaitingRoll,
 );
 
+/// O tabuleiro do tema com uma partida no meio, entre as setas, e embaixo o
+/// nome e o botão de usar. Arrastar para o lado também passa o tema.
 class _ThemePreview extends StatefulWidget {
   const _ThemePreview({
     required this.id,
+    required this.size,
     required this.inUse,
     required this.locked,
     required this.onUse,
+    required this.onStep,
   });
 
   final BoardStyleId id;
+  final double size;
   final bool inUse;
   final bool locked;
   final VoidCallback onUse;
+
+  /// 1 mostra o próximo tema; -1, o anterior.
+  final ValueChanged<int> onStep;
 
   @override
   State<_ThemePreview> createState() => _ThemePreviewState();
@@ -354,49 +166,81 @@ class _ThemePreviewState extends State<_ThemePreview> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+    final s = context.s;
+    final id = widget.id;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onHorizontalDragEnd: (drag) {
+        final speed = drag.primaryVelocity ?? 0;
+        if (speed.abs() > 100) widget.onStep(speed < 0 ? 1 : -1);
+      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 12,
+            children: [
+              PanelRoundButton(
+                tooltip: s.previousTheme,
+                icon: Icons.chevron_left_rounded,
+                onTap: () => widget.onStep(-1),
+              ),
+              _board(context),
+              PanelRoundButton(
+                tooltip: s.nextTheme,
+                icon: Icons.chevron_right_rounded,
+                onTap: () => widget.onStep(1),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Semantics(
+            liveRegion: true,
+            child: PanelLabel(s.styleLabel(id), size: 21, title: true),
+          ),
+          PanelLabel(s.styleAbout(id), size: 14, color: palette.mutedInk),
+          const SizedBox(height: 8),
+          _status(context),
+        ],
+      ),
+    );
+  }
+
+  Widget _board(BuildContext context) {
     final app = AppScope.of(context);
     final palette = context.palette;
-    final id = widget.id;
-    return _PreviewFrame(
-      title: context.s.styleLabel(id),
-      subtitle: context.s.styleAbout(id),
-      status: widget.inUse
-          ? _Status(Icons.check, context.s.inUse)
-          : !widget.locked
-          ? FilledButton(
-              onPressed: widget.onUse,
-              style: FilledButton.styleFrom(
-                backgroundColor: palette.accent,
-                foregroundColor: Colors.white,
-                minimumSize: const Size(88, 44),
-              ),
-              child: Text(context.s.useTheme),
-            )
-          : _Status(Icons.lock_outline, context.s.comingSoon),
-      scene: AnimatedSwitcher(
+    return Container(
+      width: widget.size,
+      height: widget.size,
+      decoration: BoxDecoration(
+        color: palette.background,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: panelRim(context), width: 4),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x590F143C),
+            blurRadius: 12,
+            offset: Offset(0, 5),
+          ),
+        ],
+      ),
+      child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 260),
         child: AppScope(
-          key: ValueKey(id),
+          key: ValueKey(widget.id),
           settings: _settings,
           saves: app.saves,
           sounds: app.sounds,
           child: BoardStyleScope(
             settings: _settings,
-            child: ColoredBox(
-              color: palette.background,
-              child: StyleBackdrop(
-                child: ExcludeSemantics(
-                  child: IgnorePointer(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
-                      child: BoardView(
-                        state: _scene,
-                        selectableMoves: const [],
-                        onPick: (_) {},
-                        isometric: isLandscape(context),
-                      ),
-                    ),
-                  ),
+            child: ExcludeSemantics(
+              child: IgnorePointer(
+                child: BoardView(
+                  state: _scene,
+                  selectableMoves: const [],
+                  onPick: (_) {},
                 ),
               ),
             ),
@@ -405,58 +249,117 @@ class _ThemePreviewState extends State<_ThemePreview> {
       ),
     );
   }
+
+  Widget _status(BuildContext context) {
+    final s = context.s;
+    final usable = !widget.inUse && !widget.locked;
+    final green = PlayerColor.green;
+    final ink = usable ? context.onPlayerColor(green) : panelOnTint(context);
+    final box = Container(
+      width: 190,
+      height: 48,
+      padding: EdgeInsets.fromLTRB(12, 0, 12, usable ? 5 : 0),
+      decoration: usable
+          ? homeButtonBox(
+              context.playerColor(green),
+              radius: 17,
+              rim: panelRim(context),
+            )
+          : BoxDecoration(
+              color: panelTint(context),
+              borderRadius: BorderRadius.circular(17),
+            ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: 7,
+        children: [
+          if (!usable)
+            Icon(
+              widget.inUse ? Icons.check_rounded : Icons.lock_outline_rounded,
+              size: 21,
+              color: ink,
+            ),
+          Flexible(
+            child: PanelLabel(
+              widget.inUse
+                  ? s.inUse
+                  : usable
+                  ? s.useTheme
+                  : s.comingSoon,
+              size: 18,
+              title: true,
+              color: ink,
+            ),
+          ),
+        ],
+      ),
+    );
+    return usable
+        ? HomeTap(
+            label: s.useTheme,
+            radius: 17,
+            onTap: widget.onUse,
+            child: box,
+          )
+        : box;
+  }
 }
 
-class _ThemeList extends StatelessWidget {
-  const _ThemeList({
-    required this.settings,
-    required this.shown,
-    required this.onTap,
-  });
+/// Por que os temas com estrela são diferentes.
+class _SpecialNote extends StatelessWidget {
+  const _SpecialNote({required this.settings});
 
   final AppSettings settings;
-  final BoardStyleId shown;
-  final ValueChanged<BoardStyleId> onTap;
 
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    const all = BoardStyleId.values;
-    // Deitada, os três temas de cada grupo cabem numa linha.
-    final wide = isLandscape(context);
-    Widget grid(Iterable<BoardStyleId> ids) => _Grid(columns: wide ? 3 : 2, [
-      for (final id in ids)
-        _ThemeTile(
-          id: id,
-          inUse: id == settings.boardStyle,
-          locked: !settings.canUse(id),
-          shown: id == shown,
-          stacked: wide,
-          onTap: () => onTap(id),
-        ),
-    ]);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      spacing: 7,
       children: [
-        if (!wide) ...[
-          _ModePicker(settings: settings),
-          const SizedBox(height: 14),
-        ],
-        grid(all.where((id) => !id.special)),
-        const SizedBox(height: 16),
-        _SectionNote(
-          title: s.specialThemes,
-          note: settings.phase == ReleasePhase.beta
-              ? s.specialThemesBeta
-              : settings.isTester
-              ? s.specialThemesTester
-              : s.specialThemesLocked,
+        const _Badge(Icons.star_rounded),
+        Flexible(
+          child: Text(
+            settings.phase == ReleasePhase.beta
+                ? s.specialThemesBeta
+                : settings.isTester
+                ? s.specialThemesTester
+                : s.specialThemesLocked,
+            style: TextStyle(
+              fontSize: 12.5,
+              height: 1.25,
+              color: context.palette.mutedInk,
+            ),
+          ),
         ),
-        const SizedBox(height: 8),
-        grid(all.where((id) => id.special)),
       ],
     );
   }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge(
+    this.icon, {
+    this.color = const Color(0xFFFFC93C),
+    this.ink = const Color(0xFF4A3200),
+  });
+
+  final IconData icon;
+  final Color color;
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 22,
+    height: 22,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: color,
+      border: Border.all(color: panelRim(context), width: 2),
+    ),
+    child: Icon(icon, size: 14, color: ink),
+  );
 }
 
 /// Claro, escuro ou como o celular estiver. A prévia muda na hora.
@@ -467,211 +370,59 @@ class _ModePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final s = context.s;
     return Semantics(
       container: true,
       label: s.theme,
-      child: SegmentedButton<ThemeMode>(
-        style: SegmentedButton.styleFrom(
-          backgroundColor: context.palette.surface.withValues(alpha: 0.92),
+      child: Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: palette.disabledButton,
+          borderRadius: BorderRadius.circular(15),
         ),
-        segments: [
-          for (final mode in ThemeMode.values)
-            ButtonSegment(
-              value: mode,
-              icon: Icon(mode.icon),
-              label: Text(
-                s.themeLabel(mode),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-        ],
-        selected: {settings.themeMode},
-        showSelectedIcon: false,
-        onSelectionChanged: (s) => settings.themeMode = s.first,
+        child: Row(
+          children: [
+            for (final mode in ThemeMode.values)
+              Expanded(child: _mode(context, mode)),
+          ],
+        ),
       ),
     );
   }
-}
 
-class _SectionNote extends StatelessWidget {
-  const _SectionNote({required this.title, required this.note});
-
-  final String title;
-  final String note;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _mode(BuildContext context, ThemeMode mode) {
     final palette = context.palette;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-      decoration: BoxDecoration(
-        color: palette.surface.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.auto_awesome, size: 20, color: palette.ink),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontFamily: AppFonts.title,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  note,
-                  style: TextStyle(fontSize: 13, color: palette.mutedInk),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Grid extends StatelessWidget {
-  const _Grid(this.children, {required this.columns});
-
-  final List<Widget> children;
-  final int columns;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        for (var i = 0; i < children.length; i += columns) ...[
-          if (i > 0) const SizedBox(height: 10),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var k = i; k < i + columns; k++) ...[
-                  if (k > i) const SizedBox(width: 10),
-                  Expanded(
-                    child: k < children.length ? children[k] : const SizedBox(),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Item da lista: miniatura, nome e situação.
-class _Tile extends StatelessWidget {
-  const _Tile({
-    required this.thumb,
-    required this.label,
-    required this.status,
-    required this.selected,
-    required this.outlined,
-    this.locked = false,
-    this.stacked = false,
-    this.onTap,
-  });
-
-  /// Miniatura em cima do nome, em vez de ao lado.
-  final bool stacked;
-
-  final Widget thumb;
-  final String label;
-  final String status;
-  final bool selected;
-
-  /// Está na prévia (o em uso também está, menos quando se espia outro).
-  final bool outlined;
-  final bool locked;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final picture = SizedBox.square(
-      dimension: 60,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Opacity(opacity: locked ? 0.55 : 1, child: thumb),
-          if (locked)
-            const Center(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0xD91B1F2A),
-                ),
-                child: Padding(
-                  padding: EdgeInsets.all(6),
-                  child: Icon(Icons.lock, size: 18, color: Colors.white),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-    final texts = Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: stacked
-          ? CrossAxisAlignment.center
-          : CrossAxisAlignment.start,
-      children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            label,
-            style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
-          ),
-        ),
-        Text(
-          status,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: selected ? FontWeight.w700 : null,
-            color: palette.mutedInk,
-          ),
-        ),
-      ],
-    );
+    final label = context.s.themeLabel(mode);
+    final on = settings.themeMode == mode;
+    final ink = on ? Colors.white : palette.disabledText;
     return Semantics(
-      button: true,
-      selected: selected,
-      label: '$label, $status',
-      excludeSemantics: true,
-      child: Material(
-        color: palette.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: outlined ? palette.accent : palette.gridLine,
-            width: outlined ? 2.5 : 1,
+      selected: on,
+      child: HomeTap(
+        label: label,
+        radius: 12,
+        onTap: () => settings.themeMode = mode,
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          decoration: BoxDecoration(
+            color: on ? palette.accent : null,
+            borderRadius: BorderRadius.circular(12),
           ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: stacked
-                ? Column(children: [picture, const SizedBox(height: 6), texts])
-                : Row(
-                    children: [
-                      picture,
-                      const SizedBox(width: 10),
-                      Expanded(child: texts),
-                    ],
-                  ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 6,
+            children: [
+              Icon(mode.icon, size: 20, color: ink),
+              Flexible(
+                child: PanelLabel(
+                  label,
+                  size: 14,
+                  weight: FontWeight.w800,
+                  color: ink,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -679,19 +430,20 @@ class _Tile extends StatelessWidget {
   }
 }
 
+/// Item da lista: miniatura e nome, com a situação num selo.
 class _ThemeTile extends StatelessWidget {
   const _ThemeTile({
     required this.id,
     required this.inUse,
     required this.shown,
     required this.locked,
-    required this.stacked,
     required this.onTap,
   });
 
   final BoardStyleId id;
-  final bool stacked;
   final bool inUse;
+
+  /// Está na prévia (o em uso também está, menos quando se espia outro).
   final bool shown;
   final bool locked;
   final VoidCallback onTap;
@@ -699,26 +451,87 @@ class _ThemeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    return _Tile(
-      label: s.styleLabel(id),
-      status: inUse
-          ? s.inUse
-          : locked
-          ? s.comingSoon
-          : id.special
-          ? s.specialTheme
-          : s.freeTheme,
+    final palette = context.palette;
+    final name = s.styleLabel(id);
+    final status = inUse
+        ? s.inUse
+        : locked
+        ? s.comingSoon
+        : id.special
+        ? s.specialTheme
+        : s.freeTheme;
+    return Semantics(
       selected: inUse,
-      outlined: shown,
-      locked: locked,
-      stacked: stacked,
-      onTap: onTap,
-      thumb: ClipRRect(
-        borderRadius: BorderRadius.circular(10),
-        child: RepaintBoundary(
-          child: StillPaint(
-            painter: BoardPainter(boardStyleFor(id), context.palette),
-          ),
+      child: HomeTap(
+        label: '$name, $status',
+        radius: 18,
+        onTap: onTap,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 5,
+          children: [
+            SizedBox(
+              width: 76,
+              height: 72,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Container(
+                    width: 68,
+                    height: 68,
+                    decoration: BoxDecoration(
+                      color: palette.surface,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: shown ? palette.accent : panelRim(context),
+                        width: 3,
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x400F143C),
+                          blurRadius: 6,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(15),
+                      child: Opacity(
+                        opacity: locked ? 0.55 : 1,
+                        child: RepaintBoundary(
+                          child: StillPaint(
+                            painter: BoardPainter(boardStyleFor(id), palette),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (locked)
+                    const CircleAvatar(
+                      radius: 15,
+                      backgroundColor: Color(0xD91B1F2A),
+                      child: Icon(Icons.lock, size: 17, color: Colors.white),
+                    ),
+                  if (id.special)
+                    const Positioned(
+                      right: 0,
+                      top: 0,
+                      child: _Badge(Icons.star_rounded),
+                    ),
+                  if (inUse)
+                    const Positioned(
+                      bottom: 0,
+                      child: _Badge(
+                        Icons.check_rounded,
+                        color: Color(0xFF268350),
+                        ink: Colors.white,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            PanelLabel(name, size: 14, weight: FontWeight.w800),
+          ],
         ),
       ),
     );

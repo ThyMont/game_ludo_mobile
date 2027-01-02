@@ -49,7 +49,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Configurações'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Grande'));
+    await tester.tap(find.text('Médio'));
     await tester.pumpAndSettle();
     expect(store.read('ludo.textSize'), 'large');
     expect(scale(), closeTo(medium * 1.2, 1e-6));
@@ -79,13 +79,9 @@ void main() {
       // Configurações, até o fim.
       await tester.tap(find.byTooltip('Configurações'));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('Sobre o V-Ludo'),
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
+      await tester.ensureVisible(find.text('Sobre'));
       await tester.pumpAndSettle();
-      Navigator.of(tester.element(find.text('Sobre o V-Ludo'))).pop();
+      Navigator.of(tester.element(find.text('Sobre'))).pop();
       await tester.pumpAndSettle();
 
       // Perfil.
