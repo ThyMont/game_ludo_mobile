@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -60,8 +61,9 @@ class _FirstScreenState extends State<FirstScreen> {
   );
 }
 
-/// "Qual é a cor do seu peão?", com uma cor já marcada: quem não quer
-/// escolher só toca no botão. A resposta é a cor preferida do perfil.
+/// "Qual é a cor do seu peão?", com uma cor sorteada já marcada: quem não
+/// quer escolher só toca no botão, e nem todo mundo começa com a mesma. A
+/// resposta é a cor preferida do perfil.
 class FirstColorScreen extends StatefulWidget {
   const FirstColorScreen({super.key, required this.onDone});
 
@@ -72,8 +74,8 @@ class FirstColorScreen extends StatefulWidget {
 }
 
 class _FirstColorScreenState extends State<FirstColorScreen> {
-  /// A cor tocada; sem toque, vale a que está no perfil.
-  PlayerColor? _picked;
+  PlayerColor _picked =
+      PlayerColor.values[Random().nextInt(PlayerColor.values.length)];
 
   void _done(ProfileStore profile) {
     final store = AppScope.of(context).store;
@@ -100,7 +102,7 @@ class _FirstColorScreenState extends State<FirstColorScreen> {
   Widget _content(BuildContext context, ProfileStore profile) {
     final s = context.s;
     final palette = context.palette;
-    final color = _picked ?? profile.profile.avatar;
+    final color = _picked;
     final wide = isLandscape(context);
     final pawn = Center(
       child: AnimatedSwitcher(
