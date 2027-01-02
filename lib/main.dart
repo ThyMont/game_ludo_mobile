@@ -24,6 +24,7 @@ import 'ui/app_scope.dart';
 import 'ui/app_settings.dart';
 import 'ui/style/style_colors.dart';
 import 'ui/colors.dart';
+import 'ui/desktop_header.dart';
 import 'ui/fonts.dart';
 import 'ui/first_color_screen.dart';
 import 'ui/home_screen.dart';
@@ -240,6 +241,12 @@ class _LudoAppState extends State<LudoApp> {
     super.dispose();
   }
 
+  /// No navegador do computador, com o cabeçalho.
+  Widget _framed(Widget child) => switch (widget.appInvite?.header) {
+    null => child,
+    final invite => DesktopHeaderFrame(invite: invite, child: child),
+  };
+
   Route<void> get _firstRoute => MaterialPageRoute<void>(
     settings: const RouteSettings(name: Navigator.defaultRouteName),
     builder: (_) => widget.showSplash
@@ -294,8 +301,8 @@ class _LudoAppState extends State<LudoApp> {
                     child: BoardStyleScope(
                       settings: _settings,
                       child: widget.testEnvironment
-                          ? TestEnvironmentFrame(child: child!)
-                          : child!,
+                          ? TestEnvironmentFrame(child: _framed(child!))
+                          : _framed(child!),
                     ),
                   ),
                 ),

@@ -10,6 +10,10 @@ enum AppInviteKind {
   homeScreen,
 }
 
+/// O convite do cabeçalho, no computador: [kind] e o endereço que o celular
+/// abre ([link]), que mostra os passos do teste ou o botão da loja.
+typedef HeaderInvite = ({AppInviteKind kind, Uri link});
+
 /// Convite para baixar o app, feito a quem joga no navegador do Android, ou
 /// para salvar o jogo na tela de início, no iPhone e no iPad.
 ///
@@ -20,6 +24,9 @@ abstract interface class AppInvite {
 
   /// O convite a mostrar na tela inicial (null: nenhum, ou já dispensado).
   AppInviteKind? get homeCard;
+
+  /// O convite do cabeçalho (null: não é um computador).
+  HeaderInvite? get header;
 
   /// A pessoa quer o app.
   void accept();

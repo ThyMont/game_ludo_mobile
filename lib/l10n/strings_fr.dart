@@ -35,6 +35,22 @@ class StringsFr extends Strings {
   @override
   String get homeScreenInviteYes => 'Voir comment';
   @override
+  String get headerTest => 'Tester sur Android';
+  @override
+  String get headerTestTitle => 'Testez l’appli sur votre Android';
+  @override
+  String get headerTestText => 'Les testeurs gardent 3 thèmes spéciaux.';
+  @override
+  String get headerStoreTitle => 'Emportez V-Ludo sur votre Android';
+  @override
+  String get headerStoreText => 'Dans l’appli, jouez même sans internet.';
+  @override
+  String get headerScan => 'Visez avec l’appareil photo du téléphone';
+  @override
+  String get copyLink => 'Copier le lien';
+  @override
+  String get linkCopied => 'Lien copié !';
+  @override
   String get notNow => 'Pas maintenant';
   @override
   String get settings => 'Réglages';

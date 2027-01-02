@@ -34,6 +34,23 @@ class StringsEs extends Strings {
   @override
   String get homeScreenInviteYes => 'Ver cómo';
   @override
+  String get headerTest => 'Probar en Android';
+  @override
+  String get headerTestTitle => 'Prueba la app en tu Android';
+  @override
+  String get headerTestText =>
+      'Quien la prueba se queda con 3 temas especiales.';
+  @override
+  String get headerStoreTitle => 'Lleva V-Ludo en tu Android';
+  @override
+  String get headerStoreText => 'En la app juegas incluso sin internet.';
+  @override
+  String get headerScan => 'Apunta con la cámara del móvil';
+  @override
+  String get copyLink => 'Copiar el enlace';
+  @override
+  String get linkCopied => '¡Enlace copiado!';
+  @override
   String get notNow => 'Ahora no';
   @override
   String get settings => 'Ajustes';

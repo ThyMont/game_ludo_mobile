@@ -136,6 +136,8 @@
   // O iPad se apresenta como Mac, mas tem tela de toque.
   var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
     (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  // Com mouse: um notebook com tela de toque também conta.
+  var computador = !android && !ios && matchMedia('(any-pointer: fine)').matches;
   // O navegador de dentro de outro app não salva na tela de início.
   var dentroDeApp = ios && (!/safari\//i.test(navigator.userAgent) ||
     /FBAN|FBAV|Instagram|WhatsApp|Line\/|GSA\//i.test(navigator.userAgent));
@@ -304,6 +306,8 @@
       var qual = ios ? (icone ? '' : 'inicio') : window.vludoConvite.cartao();
       return ler('inicial') !== qual ? qual : '';
     },
+    // O botão do cabeçalho, no computador: não dá para dispensar.
+    cabecalho: function () { return dados && computador ? tipo : ''; },
     aceitar: function () {
       if (ios) {
         if (!document.getElementById('convite')) mostrarInicio();
@@ -321,10 +325,11 @@
     recusarInicial: function () { guardar('inicial', ios ? 'inicio' : tipo); },
   };
 
-  // Quem chega por convite de sala, ou já escolheu o navegador, vai direto.
+  // Quem chega por convite de sala, ou já escolheu o navegador, vai direto;
+  // quem leu o QR code do computador (?convite) sempre vê o convite.
   var direto = busca.has('sala') || busca.has('navegador') ||
     icone ||
-    (ler('tela') === tipo && !semApp);
+    (ler('tela') === tipo && !semApp && !busca.has('convite'));
   if (!dados || !android || direto) {
     iniciar();
     return;

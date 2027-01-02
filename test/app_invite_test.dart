@@ -31,6 +31,9 @@ class FakeInvite implements AppInvite {
   void dismiss() => card = homeCard = null;
 
   @override
+  HeaderInvite? header;
+
+  @override
   AppInviteKind? homeCard;
 
   @override
