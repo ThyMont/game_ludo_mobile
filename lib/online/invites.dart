@@ -49,7 +49,7 @@ class Invites extends ChangeNotifier with WidgetsBindingObserver {
       link.queryParameters.containsKey('sala');
 
   /// Código da sala em `https://servidor/sala/K7QX` ou, no navegador, em
-  /// `/app/?sala=K7QX`.
+  /// `/play/?sala=K7QX`.
   static String? codeIn(Uri link) {
     final segments = link.pathSegments;
     final raw = segments.length == 2 && segments.first == 'sala'

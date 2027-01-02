@@ -55,7 +55,7 @@ void main() {
         'package=com.thymont.ludo.dev;',
       ),
     );
-    expect(html, contains('href="/app/?sala=$code"'));
+    expect(html, contains('href="/play/?sala=$code"'));
     expect(html, contains('content="https://vludo.example/app/icons/'));
     expect(html, isNot(contains('class="note"')));
     expect(html, isNot(contains('Play Store')));
@@ -65,7 +65,7 @@ void main() {
     final (_, code) = create(2);
     final (_, html) = await open('/sala/$code', agent: iphone);
     expect(html, isNot(contains('intent://')));
-    expect(html, contains('/app/?sala=$code'));
+    expect(html, contains('/play/?sala=$code'));
   });
 
   test('voltou sem achar o app: explica em vez de tentar de novo', () async {
