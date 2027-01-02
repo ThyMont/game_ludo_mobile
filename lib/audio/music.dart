@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../ui/app_settings.dart';
 import '../ui/style/board_style.dart';
 import 'sound_effects.dart' show volumeGain;
@@ -34,8 +36,36 @@ class SilentMusicPlayer implements MusicPlayer {
   void resume() {}
 }
 
-/// Caminho da música de [style], dentro de `assets/`.
-String musicAsset(BoardStyleId style) => 'music/${style.name}.wav';
+/// Caminho da música de [style], dentro de `assets/`. No Android é Vorbis, que
+/// repete sem silêncio na emenda; no navegador e no iOS é MP3, porque o Safari
+/// de iPhones antigos não toca Vorbis. Os arquivos são feitos por
+/// `tool/music/compress_music.py`.
+String musicAsset(BoardStyleId style) =>
+    kIsWeb || defaultTargetPlatform == TargetPlatform.iOS
+    ? 'music/mp3/${style.name}.mp3'
+    : 'music/${style.name}.ogg';
+
+/// Os MP3 têm, antes da música, os últimos [musicLoopLead] segundos dela e,
+/// depois, os primeiros. Assim um trecho de [musicLoopSeconds] emenda sem
+/// falha mesmo que o navegador deixe o silêncio que o MP3 põe no começo.
+const musicLoopLead = 0.2;
+
+/// Amostras por segundo das músicas.
+const musicSampleRate = 22050;
+
+/// Duração exata de uma volta da música de [style].
+double musicLoopSeconds(BoardStyleId style) =>
+    musicLoopSamples(style) / musicSampleRate;
+
+/// Amostras de uma volta da música de [style].
+int musicLoopSamples(BoardStyleId style) => switch (style) {
+  BoardStyleId.classic => 814154,
+  BoardStyleId.wood => 920348,
+  BoardStyleId.neon => 756000,
+  BoardStyleId.candy => 705600,
+  BoardStyleId.elements => 882000,
+  BoardStyleId.dogs => 756000,
+};
 
 /// A música no máximo fica um pouco abaixo dos efeitos, para não cobrir os
 /// sons do jogo.
