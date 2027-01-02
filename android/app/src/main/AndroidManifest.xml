@@ -28,7 +28,8 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
             <!-- Convite para uma sala: https://servidor/sala/CODIGO. O
-                 servidor autoriza o app em /.well-known/assetlinks.json. -->
+                 servidor autoriza o app em /.well-known/assetlinks.json.
+                 E o link do jogo, https://servidor/play. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -37,6 +38,8 @@
                     android:scheme="https"
                     android:host="${inviteHost}"
                     android:pathPrefix="/sala/"/>
+                <data android:path="/play"/>
+                <data android:path="/play/"/>
             </intent-filter>
         </activity>
         <!-- ID do app no AdMob, vindo do android/local.properties (fora do

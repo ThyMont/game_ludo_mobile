@@ -39,12 +39,16 @@ class _SocketPeer implements Peer {
 /// * `/play/`: o app (build web), se [appDir] existir;
 /// * `/app/`: o mesmo app, no endereço antigo; no endereço público do
 ///   convite, leva para `/play/`.
+///
+/// Com [hideFromSearch] (servidor de testes), pede aos buscadores para não
+/// listar nenhuma página.
 Handler buildHandler(
   Lobby lobby, {
   String? testPage,
   String? appDir,
   String? landingDir,
   InviteConfig invite = const InviteConfig(),
+  bool hideFromSearch = false,
 }) {
   final app = appDir != null && Directory(appDir).existsSync()
       ? createStaticHandler(appDir, defaultDocument: 'index.html')
@@ -67,7 +71,7 @@ Handler buildHandler(
     );
   }, pingInterval: const Duration(seconds: 20));
 
-  return (Request request) async {
+  Future<Response> handle(Request request) async {
     final path = request.url.path;
     // O Android não aceita redirecionamento no assetlinks.json.
     if (path != '.well-known/assetlinks.json') {
@@ -76,8 +80,10 @@ Handler buildHandler(
     if (app != null && (path == 'app' || path.startsWith('app/'))) {
       // No endereço público só existe o /play: é o mesmo site, e o que o
       // navegador guardou continua lá. Os arquivos seguem em /app/.
+      // Com `?navegador=1` fica aqui: no Android, o /play abre o app.
       final page = path == 'app' || path == 'app/' || path == 'app/index.html';
-      if (page && request.headers['host'] == publicHost) {
+      final stay = request.url.queryParameters.containsKey('navegador');
+      if (page && !stay && request.headers['host'] == publicHost) {
         final query = request.url.hasQuery ? '?${request.url.query}' : '';
         return Response.found('/play/$query');
       }
@@ -124,7 +130,12 @@ Handler buildHandler(
     // O navegador confere a versão a cada visita, para não misturar arquivos
     // de publicações diferentes.
     return response.change(headers: {'cache-control': 'no-cache'});
-  };
+  }
+
+  if (!hideFromSearch) return handle;
+  return (request) async =>
+      (await handle(request))
+          .change(headers: {'x-robots-tag': 'noindex, nofollow'});
 }
 
 /// A página do app para `/play/`. O build é feito para `/app/`, e a base da

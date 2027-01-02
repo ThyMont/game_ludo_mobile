@@ -71,6 +71,17 @@ void main() {
     }
     expect((await open('vludo.example', '/app/main.dart.js')).statusCode, 200);
     expect((await open('antigo.example', '/app/')).statusCode, 200);
+    final stay = await open('vludo.example', '/app/?sala=K7QX&navegador=1');
+    expect(stay.statusCode, 200);
+  });
+
+  test('o servidor de testes pede para ficar fora dos buscadores', () async {
+    final h = buildHandler(lobby, appDir: dir.path, hideFromSearch: true);
+    for (final path in ['/play/', '/play/main.dart.js', '/health', '/nada']) {
+      final res = await h(Request('GET', Uri.parse('http://localhost$path')));
+      expect(res.headers['x-robots-tag'], 'noindex, nofollow', reason: path);
+    }
+    expect((await get('/play/')).headers['x-robots-tag'], isNull);
   });
 
   test('sem build, /app/ não existe', () async {

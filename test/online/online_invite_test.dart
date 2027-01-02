@@ -10,6 +10,7 @@ import 'package:ludo/online/online_client.dart';
 import 'package:ludo/storage/key_value_store.dart';
 import 'package:ludo/ui/first_color_screen.dart';
 import 'package:ludo/ui/game_screen.dart';
+import 'package:ludo/ui/home_screen.dart';
 import 'package:ludo/ui/online_screen.dart';
 import 'package:ludo/ui/splash_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,7 +28,10 @@ class InviteScene {
   final HttpServer server;
   final OnlineClient ana;
 
-  static Future<InviteScene> open(WidgetTester tester, {int players = 3}) async {
+  static Future<InviteScene> open(
+    WidgetTester tester, {
+    int players = 3,
+  }) async {
     usePhone(tester);
     final lobby = Lobby(
       random: Random(3),
@@ -75,12 +79,14 @@ class InviteScene {
   bool shows(String text) => find.text(text).evaluate().isNotEmpty;
 
   /// O Android entrega o link com o app já aberto.
-  Future<void> tapLink(String code) async {
+  Future<void> tapLink(String code) => tapPath('sala/$code');
+
+  Future<void> tapPath(String path) async {
     await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
       SystemChannels.navigation.name,
       SystemChannels.navigation.codec.encodeMethodCall(
         MethodCall('pushRouteInformation', {
-          'location': 'https://vludo.com.br/sala/$code',
+          'location': 'https://vludo.com.br/$path',
           'state': null,
         }),
       ),
@@ -122,6 +128,24 @@ void main() {
       '${Invites.link('ws://192.168.1.16:8080/ws', 'K7QX')}',
       'http://192.168.1.16:8080/sala/K7QX',
     );
+  });
+
+  testWidgets('o link /play mantém a tela em que o app estava', (tester) async {
+    final s = await InviteScene.open(tester);
+    await tester.pumpWidget(LudoApp(store: s.store()));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byTooltip('Configurações'));
+    await tester.pump(const Duration(seconds: 1));
+    final before = tester.state<NavigatorState>(find.byType(Navigator).first);
+    final routes = find.byType(HomeScreen, skipOffstage: false);
+    expect(routes, findsOneWidget);
+    for (final path in ['play', 'play/']) {
+      await s.tapPath(path);
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(routes, findsOneWidget);
+    expect(before.canPop(), isTrue);
+    await s.close();
   });
 
   testWidgets('aberto pelo convite, entra direto na sala', (tester) async {
