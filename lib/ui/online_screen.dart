@@ -334,17 +334,36 @@ class _OnlineScreenState extends State<OnlineScreen>
                     if (isLandscape(context)) {
                       return FitPage(
                         minWidth: 700,
-                        maxWidth: 820,
+                        maxWidth: _inLobby ? 920 : 820,
                         padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
                         child: body,
                       );
                     }
-                    return SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-                      child: Center(
+                    if (_inLobby) {
+                      return FitPage(
+                        minWidth: 320,
+                        maxWidth: 480,
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                        child: body,
+                      );
+                    }
+                    // No meio da tela; se não couber, rola.
+                    return LayoutBuilder(
+                      builder: (context, c) => SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                         child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 420),
-                          child: body,
+                          constraints: BoxConstraints(
+                            minHeight: (c.maxHeight - 36).clamp(
+                              0,
+                              double.infinity,
+                            ),
+                          ),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 420),
+                              child: body,
+                            ),
+                          ),
                         ),
                       ),
                     );
@@ -358,9 +377,11 @@ class _OnlineScreenState extends State<OnlineScreen>
     );
   }
 
-  /// Em pé, os avisos descem um pouco; deitados, já ficam no meio da tela.
-  Widget _topSpace(BuildContext context) =>
-      SizedBox(height: isLandscape(context) ? 0 : 60);
+  /// Mostrando a sala de espera, que cabe inteira na tela, sem rolar.
+  bool get _inLobby =>
+      !client.updateRequired &&
+      !client.rematching &&
+      (client.room?.waiting ?? false);
 
   Widget _body(BuildContext context) {
     final room = client.room;
@@ -385,7 +406,7 @@ class _OnlineScreenState extends State<OnlineScreen>
     final o = context.s.online;
     final room = client.room;
     if (client.updateRequired && !_inGame) {
-      return Column(children: [_topSpace(context), const UpdateNotice()]);
+      return const UpdateNotice();
     }
     if (client.status != OnlineStatus.online && room == null) {
       return client.unreachable ? _unreachable(context) : _busy(o.connecting);
@@ -418,7 +439,6 @@ class _OnlineScreenState extends State<OnlineScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _topSpace(context),
         Icon(Icons.cloud_off, size: 48, color: palette.mutedInk),
         const SizedBox(height: 14),
         Text(
@@ -603,14 +623,10 @@ class _OnlineScreenState extends State<OnlineScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _topSpace(context),
         _card(context, [
           _heading(o.pausedTitle),
           const SizedBox(height: 6),
-          Text(
-            o.pausedBody,
-            style: TextStyle(color: context.palette.mutedInk),
-          ),
+          Text(o.pausedBody, style: TextStyle(color: context.palette.mutedInk)),
           const SizedBox(height: 16),
           FilledButton.icon(
             style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
@@ -640,7 +656,6 @@ class _OnlineScreenState extends State<OnlineScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _topSpace(context),
         const Center(child: CircularProgressIndicator()),
         const SizedBox(height: 20),
         Text(
@@ -709,168 +724,263 @@ class _OnlineScreenState extends State<OnlineScreen>
     final bots = room.fillBots ?? false;
     final ready = room.readySeats.length;
     final empty = room.capacity - ready;
-    final code = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _error(context),
-        _card(context, [
-          Text(
-            o.shareCode,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: palette.mutedInk),
-          ),
-          const SizedBox(height: 6),
-          SelectableText(
-            room.code,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontFamily: AppFonts.title,
-              fontSize: 44,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 8,
+    final wide = isLandscape(context);
+    final code = _card(context, [
+      Text(
+        o.shareCode,
+        textAlign: TextAlign.center,
+        style: TextStyle(color: palette.mutedInk),
+      ),
+      Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const SizedBox(width: 48), // o código fica no meio
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SelectableText(
+                room.code,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: AppFonts.title,
+                  fontSize: 42,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 8,
+                ),
+              ),
             ),
           ),
-          const SizedBox(height: 6),
-          SizedBox(
-            height: 48,
-            child: FilledButton.tonalIcon(
-              onPressed: () => unawaited(_invite(room.code)),
-              icon: const Icon(Icons.chat_outlined, size: 20),
-              label: Text(o.inviteWhatsApp),
-            ),
+          IconButton(
+            tooltip: o.copyCode,
+            color: scheme.primary,
+            onPressed: () => Clipboard.setData(ClipboardData(text: room.code)),
+            icon: const Icon(Icons.copy, size: 22),
           ),
-          Center(
-            child: TextButton.icon(
-              onPressed: () =>
-                  Clipboard.setData(ClipboardData(text: room.code)),
-              icon: const Icon(Icons.copy, size: 18),
-              label: Text(o.copyCode),
-            ),
-          ),
-        ]),
-      ],
-    );
+        ],
+      ),
+      const SizedBox(height: 4),
+      SizedBox(
+        height: 46,
+        child: FilledButton.tonalIcon(
+          onPressed: () => unawaited(_invite(room.code)),
+          icon: const Icon(Icons.chat_outlined, size: 20),
+          label: Text(o.inviteWhatsApp),
+        ),
+      ),
+    ]);
+    final tiles = [
+      for (final seat in room.seats) _seatTile(context, room, seat),
+      for (var i = room.seats.length; i < room.capacity; i++)
+        _emptySeatTile(context, bots),
+    ];
     final seats = _card(context, [
       Text(
-        o.waitingPlayers(room.readySeats.length, room.capacity),
+        o.waitingPlayers(ready, room.capacity),
         style: const TextStyle(fontWeight: FontWeight.w700),
       ),
-      const SizedBox(height: 10),
-      for (final seat in room.seats)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
+      const SizedBox(height: 6),
+      if (wide)
+        for (var i = 0; i < tiles.length; i += 2)
+          Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: context.playerColor(seat.color),
-                    width: 3,
-                  ),
-                ),
-                child: ProfileAvatar(color: seat.avatar, size: 34),
-              ),
+              Expanded(child: tiles[i]),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      seat.color == client.me
-                          ? '${seat.name} (${context.s.you})'
-                          : seat.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    if (!seat.ready)
-                      Text(
-                        o.seatDeciding,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: palette.mutedInk),
-                      ),
-                  ],
-                ),
+                child: i + 1 < tiles.length ? tiles[i + 1] : const SizedBox(),
               ),
-              if (!seat.connected)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: Icon(
-                    Icons.cloud_off,
-                    size: 18,
-                    color: palette.mutedInk,
-                    semanticLabel: o.seatAway,
-                  ),
-                ),
-              if (seat.color == room.host)
-                Icon(Icons.star, size: 18, color: palette.mutedInk),
             ],
-          ),
-        ),
-      for (var i = room.seats.length; i < room.capacity; i++)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: bots ? scheme.primaryContainer : null,
-                  border: Border.all(
-                    color: bots ? scheme.primary : palette.gridLine,
-                    width: 2,
-                  ),
-                ),
-                child: bots
-                    ? Icon(Icons.smart_toy_outlined, color: scheme.primary)
-                    : null,
-              ),
-              const SizedBox(width: 12),
-              if (bots)
-                const Text('Bot', style: TextStyle(fontWeight: FontWeight.w600))
-              else
-                Text('…', style: TextStyle(color: palette.mutedInk)),
-            ],
-          ),
-        ),
+          )
+      else
+        ...tiles,
     ]);
-    final actions = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          bots && ready < 2 ? o.needOneFriend : o.onlyHostStarts,
-          textAlign: TextAlign.center,
-          style: TextStyle(color: palette.mutedInk, fontSize: 13),
-        ),
-        const SizedBox(height: 12),
-        if (isHost && room.fillBots != null && empty > 0) ...[
-          _fillBotsCard(context, bots),
-          const SizedBox(height: 12),
-        ],
-        if (isHost)
-          SizedBox(
+    final hint = Text(
+      bots && ready < 2 ? o.needOneFriend : o.onlyHostStarts,
+      textAlign: TextAlign.center,
+      style: TextStyle(color: palette.mutedInk, fontSize: 13),
+    );
+    final fill = isHost && room.fillBots != null && empty > 0
+        ? _fillBotsCard(context, bots)
+        : null;
+    final start = isHost
+        ? SizedBox(
             height: 52,
             child: FilledButton(
               onPressed: ready >= 2 ? client.startNow : null,
-              child: Text(
-                bots && empty > 0 ? o.startWithBots(empty) : o.startNow,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  bots && empty > 0 ? o.startWithBots(empty) : o.startNow,
+                ),
               ),
             ),
+          )
+        : null;
+    final leave = SizedBox(
+      height: wide ? 52 : 44,
+      child: OutlinedButton(
+        onPressed: client.leave,
+        child: FittedBox(fit: BoxFit.scaleDown, child: Text(o.leaveRoom)),
+      ),
+    );
+    const gap = SizedBox(height: 12);
+    if (!wide) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _error(context),
+          code,
+          gap,
+          seats,
+          gap,
+          hint,
+          const SizedBox(height: 10),
+          if (fill != null) ...[fill, gap],
+          if (start != null) ...[start, const SizedBox(height: 8)],
+          leave,
+        ],
+      );
+    }
+    // Deitada: convite e lugares em cima, o que decide o início embaixo.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _error(context),
+        IntrinsicHeight(
+          child: SideBySide(
+            [code, seats],
+            gap: 16,
+            flex: const [5, 6],
+            align: CrossAxisAlignment.stretch,
           ),
+        ),
+        gap,
+        hint,
         const SizedBox(height: 10),
-        OutlinedButton(onPressed: client.leave, child: Text(o.leaveRoom)),
+        SideBySide(
+          [
+            ?fill,
+            if (start == null)
+              leave
+            else
+              SideBySide([leave, start], gap: 12, flex: const [2, 3]),
+          ],
+          gap: 16,
+          flex: const [5, 6],
+          align: CrossAxisAlignment.center,
+        ),
       ],
     );
-    const gap = SizedBox(height: 16);
-    return isLandscape(context)
-        ? _columns(context, Column(children: [code, gap, actions]), seats)
-        : Column(children: [code, gap, seats, gap, actions]);
   }
+
+  /// Quem já entrou na sala. Com a tela deitada, os lugares ficam dois a
+  /// dois, e o "Você" desce para a linha de baixo.
+  Widget _seatTile(BuildContext context, OnlineRoom room, OnlineSeat seat) {
+    final s = context.s;
+    final o = s.online;
+    final palette = context.palette;
+    final wide = isLandscape(context);
+    final mine = seat.color == client.me;
+    final host = seat.color == room.host;
+    // Deitada, a estrela desce para sobrar largura para o apelido.
+    final star = Icon(
+      Icons.star,
+      size: wide ? 14 : 18,
+      color: palette.mutedInk,
+    );
+    final note = !seat.ready
+        ? o.seatDeciding
+        : wide && mine
+        ? s.you
+        : null;
+    return _seatRow(
+      border: context.playerColor(seat.color),
+      picture: ProfileAvatar(color: seat.avatar, size: 32),
+      label: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            mine && !wide ? '${seat.name} (${s.you})' : seat.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          if (note != null || (wide && host))
+            Row(
+              children: [
+                if (note != null)
+                  Flexible(
+                    child: Text(
+                      note,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: palette.mutedInk),
+                    ),
+                  ),
+                if (wide && host) ...[
+                  if (note != null) const SizedBox(width: 4),
+                  star,
+                ],
+              ],
+            ),
+        ],
+      ),
+      icons: [
+        if (!seat.connected)
+          Icon(
+            Icons.cloud_off,
+            size: 18,
+            color: palette.mutedInk,
+            semanticLabel: o.seatAway,
+          ),
+        if (host && !wide) star,
+      ],
+    );
+  }
+
+  /// Lugar vazio, ou da máquina se ela for completar a sala.
+  Widget _emptySeatTile(BuildContext context, bool bot) {
+    final palette = context.palette;
+    final scheme = Theme.of(context).colorScheme;
+    return _seatRow(
+      border: bot ? scheme.primary : palette.gridLine,
+      fill: bot ? scheme.primaryContainer : null,
+      picture: bot
+          ? Icon(Icons.smart_toy_outlined, size: 22, color: scheme.primary)
+          : null,
+      label: bot
+          ? const Text('Bot', style: TextStyle(fontWeight: FontWeight.w600))
+          : Text('…', style: TextStyle(color: palette.mutedInk)),
+    );
+  }
+
+  Widget _seatRow({
+    required Color border,
+    required Widget label,
+    Color? fill,
+    Widget? picture,
+    List<Widget> icons = const [],
+  }) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      children: [
+        Container(
+          width: 38,
+          height: 38,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: fill,
+            border: Border.all(color: border, width: 2),
+          ),
+          child: picture,
+        ),
+        const SizedBox(width: 10),
+        Expanded(child: label),
+        for (final icon in icons) ...[const SizedBox(width: 4), icon],
+      ],
+    ),
+  );
 }
 
 /// "Como quer ser chamado?", com o apelido já preenchido.

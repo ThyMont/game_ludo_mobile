@@ -218,17 +218,16 @@ class StringsEs extends Strings {
   String get startGame => 'Empezar partida';
 
   @override
-  String get resignQuestion => '¿Abandonar la partida?';
-  @override
   String get resignBody =>
-      'La partida terminará y no se podrá continuar. '
-      'Para solo pausar, usa la flecha de volver.';
+      'La partida queda guardada para continuar después. Si abandonas, termina y cuenta como derrota.';
   @override
   String get keepPlaying => 'Seguir jugando';
   @override
   String get resign => 'Abandonar';
   @override
-  String get resignTooltip => 'Abandonar la partida';
+  String get leaveGame => 'Salir de la partida';
+  @override
+  String get saveAndLeave => 'Guardar y salir';
   @override
   String get yourTurn => 'Tu turno';
   @override
@@ -304,9 +303,8 @@ class StringsEs extends Strings {
   @override
   String get seeResults => 'Ver resultados';
   @override
-  String get endNowQuestion => '¿Terminar la partida?';
-  @override
-  String get endNowBody => 'Cuenta tu posición actual.';
+  String get endNowBody =>
+      'La partida queda guardada para continuar después. Si la terminas, vale tu posición actual.';
   @override
   String get endNow => 'Terminar';
 

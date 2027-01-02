@@ -92,6 +92,10 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
   Widget build(BuildContext context) {
     final s = context.s;
     final palette = context.palette;
+    // Num celular baixo, em pé, o tabuleiro diminui para o Salvar aparecer.
+    final board = isLandscape(context)
+        ? 212.0
+        : (MediaQuery.sizeOf(context).height - 490).clamp(140.0, 212.0);
     return FitSheet(
       title: s.editProfile,
       gap: 18,
@@ -148,7 +152,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
           children: [
             Center(
               child: SizedBox.square(
-                dimension: 212,
+                dimension: board,
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 220),
                   child: BoardView(

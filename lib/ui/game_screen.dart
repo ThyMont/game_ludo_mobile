@@ -458,36 +458,41 @@ class _GameScreenState extends State<GameScreen> {
     Navigator.of(context).pop(OnlineExit.leave);
   }
 
-  /// Desistir: pergunta antes; confirmando, encerra a partida, apaga o
-  /// salvamento e volta ao menu.
-  Future<void> _resign() async {
+  /// Sair: a partida local fica salva para continuar depois, a não ser que a
+  /// pessoa escolha desistir, o que a encerra e apaga o salvamento.
+  Future<void> _leave() async {
     if (widget.online != null) return _leaveOnline();
     // Depois do 1º lugar, parar não é desistir: vale a colocação de agora.
     final second = _controller.playingForSecond;
-    final sure = await showDialog<bool>(
+    final resign = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(
-          second ? context.s.endNowQuestion : context.s.resignQuestion,
-        ),
+        title: Text(context.s.online.leaveQuestion),
         content: Text(second ? context.s.endNowBody : context.s.resignBody),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
+            onPressed: () => Navigator.of(context).pop(),
             child: Text(context.s.keepPlaying),
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Theme.of(context).colorScheme.onError,
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
             ),
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(second ? context.s.endNow : context.s.resign),
           ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(context.s.saveAndLeave),
+          ),
         ],
       ),
     );
-    if (sure != true || !mounted) return;
+    if (resign == null || !mounted) return;
+    if (!resign) {
+      Navigator.of(context).pop();
+      return;
+    }
     if (_controller.playingForSecond) {
       _controller.finish();
       return;
@@ -539,7 +544,7 @@ class _GameScreenState extends State<GameScreen> {
     return PopScope<Object?>(
       canPop: widget.online == null,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_resign());
+        if (!didPop) unawaited(_leave());
       },
       child: ListenableBuilder(
         listenable: _controller,
@@ -620,8 +625,7 @@ class _GameScreenState extends State<GameScreen> {
                       MediaQuery.orientationOf(context) == Orientation.landscape
                       ? _LandscapeLayout(
                           controller: _controller,
-                          onResign: _resign,
-                          onBack: widget.online == null ? null : _resign,
+                          onLeave: _leave,
                           quarterTurns: _turns,
                           online: widget.online,
                         )
@@ -633,8 +637,7 @@ class _GameScreenState extends State<GameScreen> {
                                 title: widget.online == null
                                     ? context.s.localGame
                                     : context.s.online.title,
-                                onResign: _resign,
-                                onBack: widget.online == null ? null : _resign,
+                                onLeave: _leave,
                               ),
                               const SizedBox(height: 8),
                               _PlayersRow(
@@ -663,7 +666,7 @@ class _GameScreenState extends State<GameScreen> {
                               const SizedBox(height: 16),
                               _DiceRow(
                                 controller: _controller,
-                                onLeave: _resign,
+                                onLeave: _leave,
                                 online: widget.online,
                               ),
                             ],
@@ -721,13 +724,10 @@ class _NoRoll extends StatelessWidget {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.title, required this.onResign, this.onBack});
+  const _TopBar({required this.title, required this.onLeave});
 
   final String title;
-  final VoidCallback onResign;
-
-  /// No lugar de só voltar (partida online pergunta antes).
-  final VoidCallback? onBack;
+  final VoidCallback onLeave;
 
   @override
   Widget build(BuildContext context) {
@@ -749,16 +749,11 @@ class _TopBar extends StatelessWidget {
           Row(
             children: [
               IconButton(
-                tooltip: context.s.backToMenu,
-                onPressed: onBack ?? () => Navigator.of(context).maybePop(),
-                icon: const Icon(Icons.chevron_left),
+                tooltip: context.s.leaveGame,
+                onPressed: onLeave,
+                icon: const Icon(Icons.logout),
               ),
               const Spacer(),
-              IconButton(
-                tooltip: context.s.resignTooltip,
-                onPressed: onResign,
-                icon: const Icon(Icons.flag_outlined),
-              ),
               const SettingsButton(),
             ],
           ),
@@ -1171,15 +1166,13 @@ class _TakeBackButton extends StatelessWidget {
 class _LandscapeLayout extends StatelessWidget {
   const _LandscapeLayout({
     required this.controller,
-    required this.onResign,
-    this.onBack,
+    required this.onLeave,
     this.quarterTurns = 0,
     this.online,
   });
 
   final GameController controller;
-  final VoidCallback onResign;
-  final VoidCallback? onBack;
+  final VoidCallback onLeave;
   final int quarterTurns;
   final OnlineMatch? online;
 
@@ -1207,17 +1200,9 @@ class _LandscapeLayout extends StatelessWidget {
       children: [
         _RoundButton(
           child: IconButton(
-            tooltip: context.s.backToMenu,
-            onPressed: onBack ?? () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.chevron_left),
-          ),
-        ),
-        const SizedBox(width: 8),
-        _RoundButton(
-          child: IconButton(
-            tooltip: context.s.resignTooltip,
-            onPressed: onResign,
-            icon: const Icon(Icons.flag_outlined),
+            tooltip: context.s.leaveGame,
+            onPressed: onLeave,
+            icon: const Icon(Icons.logout),
           ),
         ),
         const SizedBox(width: 8),
@@ -1339,7 +1324,7 @@ class _LandscapeLayout extends StatelessWidget {
                 width: _buttonWidth,
                 child: _DiceRow(
                   controller: controller,
-                  onLeave: onResign,
+                  onLeave: onLeave,
                   online: online,
                   vertical: true,
                 ),
