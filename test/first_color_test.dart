@@ -9,6 +9,7 @@ import 'package:ludo/main.dart';
 import 'package:ludo/progress/profile.dart';
 import 'package:ludo/storage/key_value_store.dart';
 import 'package:ludo/ui/brand/logo.dart';
+import 'package:ludo/ui/profile_widgets.dart';
 import 'package:ludo/ui/splash_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,6 +21,12 @@ Future<void> _open(WidgetTester tester, KeyValueStore store) async {
   await tester.pump(SplashScreen.duration);
   await tester.pumpAndSettle();
 }
+
+/// A cor marcada na pergunta.
+PlayerColor _marked(WidgetTester tester) => tester
+    .widgetList<PawnOption>(find.byType(PawnOption))
+    .singleWhere((option) => option.selected)
+    .color;
 
 PlayerColor _colorIn(KeyValueStore store) => ProfileStore(store).profile.avatar;
 
@@ -60,15 +67,26 @@ void main() {
     expect(find.text('Jogo local'), findsOneWidget);
   });
 
-  testWidgets('dá para seguir sem escolher', (tester) async {
+  testWidgets('dá para seguir com a cor já marcada', (tester) async {
     final store = MemoryStore();
     await _open(tester, store);
+    final marked = _marked(tester);
     await tester.tap(find.text('Começar'));
     await tester.pumpAndSettle();
     expect(find.text('Jogo local'), findsOneWidget);
-    expect(_colorIn(store), PlayerColor.red);
+    expect(_colorIn(store), marked);
     await _open(tester, store);
     expect(find.text(_question), findsNothing);
+  });
+
+  testWidgets('a cor já marcada é sorteada entre as quatro', (tester) async {
+    // Com 80 sorteios, a chance de faltar uma cor é de uma em bilhões.
+    final seen = <PlayerColor>{};
+    for (var i = 0; i < 80; i++) {
+      await _open(tester, MemoryStore());
+      seen.add(_marked(tester));
+    }
+    expect(seen, PlayerColor.values.toSet());
   });
 
   testWidgets('fechar o app sem responder pergunta de novo', (tester) async {
