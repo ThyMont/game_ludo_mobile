@@ -20,13 +20,16 @@ abstract class OnlineStrings {
   String get privateRoom;
   String get privateRoomInfo;
   String get createRoom;
-  String playersN(int n);
   String get roomCode;
   String get copyCode;
   String get join;
   String get shareCode;
   String waitingPlayers(int n, int capacity);
   String get startNow;
+  String get fillWithBots;
+  String get fillWithBotsInfo;
+  String startWithBots(int n);
+  String get needOneFriend;
   String get onlyHostStarts;
   String get leaveRoom;
   String get playingAs;
@@ -130,11 +133,9 @@ class _Pt extends OnlineStrings {
   String get privateRoom => 'Sala com amigos';
   @override
   String get privateRoomInfo =>
-      'Crie uma sala e passe o código. Se alguém cair, a máquina joga por ele até ele voltar.';
+      'Crie uma sala para até 4 jogadores e passe o código. Se alguém cair, a máquina joga por ele até ele voltar.';
   @override
   String get createRoom => 'Criar sala';
-  @override
-  String playersN(int n) => '$n jogadores';
   @override
   String get roomCode => 'Código da sala';
   @override
@@ -146,6 +147,16 @@ class _Pt extends OnlineStrings {
       'Esperando jogadores: $n de $capacity';
   @override
   String get startNow => 'Começar agora';
+  @override
+  String get fillWithBots => 'Completar com bots';
+  @override
+  String get fillWithBotsInfo => 'Os lugares vazios ficam com a máquina';
+  @override
+  String startWithBots(int n) =>
+      n == 1 ? 'Começar com 1 bot' : 'Começar com $n bots';
+  @override
+  String get needOneFriend =>
+      'Falta pelo menos 1 amigo entrar para a partida começar.';
   @override
   String get onlyHostStarts =>
       'A partida começa quando lotar ou quando quem criou a sala tocar em Começar.';
@@ -291,11 +302,9 @@ class _En extends OnlineStrings {
   String get privateRoom => 'Room with friends';
   @override
   String get privateRoomInfo =>
-      'Create a room and share the code. If someone drops, the computer plays for them until they return.';
+      'Create a room for up to 4 players and share the code. If someone drops, the computer plays for them until they return.';
   @override
   String get createRoom => 'Create room';
-  @override
-  String playersN(int n) => '$n players';
   @override
   String get roomCode => 'Room code';
   @override
@@ -307,6 +316,16 @@ class _En extends OnlineStrings {
       'Waiting for players: $n of $capacity';
   @override
   String get startNow => 'Start now';
+  @override
+  String get fillWithBots => 'Fill with bots';
+  @override
+  String get fillWithBotsInfo => 'The computer takes the empty seats';
+  @override
+  String startWithBots(int n) =>
+      n == 1 ? 'Start with 1 bot' : 'Start with $n bots';
+  @override
+  String get needOneFriend =>
+      'At least 1 friend needs to join before the match can start.';
   @override
   String get onlyHostStarts =>
       'The match starts when the room is full or when the host taps Start.';
@@ -452,11 +471,9 @@ class _Es extends OnlineStrings {
   String get privateRoom => 'Sala con amigos';
   @override
   String get privateRoomInfo =>
-      'Crea una sala y comparte el código. Si alguien se cae, la máquina juega por él hasta que vuelva.';
+      'Crea una sala para hasta 4 jugadores y comparte el código. Si alguien se cae, la máquina juega por él hasta que vuelva.';
   @override
   String get createRoom => 'Crear sala';
-  @override
-  String playersN(int n) => '$n jugadores';
   @override
   String get roomCode => 'Código de la sala';
   @override
@@ -468,6 +485,16 @@ class _Es extends OnlineStrings {
       'Esperando jugadores: $n de $capacity';
   @override
   String get startNow => 'Empezar ya';
+  @override
+  String get fillWithBots => 'Completar con bots';
+  @override
+  String get fillWithBotsInfo => 'La máquina ocupa los lugares vacíos';
+  @override
+  String startWithBots(int n) =>
+      n == 1 ? 'Empezar con 1 bot' : 'Empezar con $n bots';
+  @override
+  String get needOneFriend =>
+      'Falta que entre al menos 1 amigo para empezar la partida.';
   @override
   String get onlyHostStarts =>
       'La partida empieza cuando la sala se llena o cuando quien la creó toca Empezar.';
@@ -612,11 +639,9 @@ class _Fr extends OnlineStrings {
   String get privateRoom => 'Salle entre amis';
   @override
   String get privateRoomInfo =>
-      'Créez une salle et partagez le code. Si quelqu’un se déconnecte, la machine joue pour lui jusqu’à son retour.';
+      'Créez une salle pour 4 joueurs maximum et partagez le code. Si quelqu’un se déconnecte, la machine joue pour lui jusqu’à son retour.';
   @override
   String get createRoom => 'Créer une salle';
-  @override
-  String playersN(int n) => '$n joueurs';
   @override
   String get roomCode => 'Code de la salle';
   @override
@@ -628,6 +653,16 @@ class _Fr extends OnlineStrings {
       'En attente de joueurs : $n sur $capacity';
   @override
   String get startNow => 'Commencer';
+  @override
+  String get fillWithBots => 'Compléter avec des bots';
+  @override
+  String get fillWithBotsInfo => 'La machine prend les places libres';
+  @override
+  String startWithBots(int n) =>
+      n == 1 ? 'Commencer avec 1 bot' : 'Commencer avec $n bots';
+  @override
+  String get needOneFriend =>
+      'Il faut au moins 1 ami dans la salle pour commencer.';
   @override
   String get onlyHostStarts =>
       'La partie commence quand la salle est pleine ou quand son créateur appuie sur Commencer.';

@@ -114,6 +114,7 @@ class OnlineRoom {
     required this.host,
     required this.seats,
     this.canRematch = false,
+    this.fillBots,
     this.inviteUrl,
   });
 
@@ -134,6 +135,7 @@ class OnlineRoom {
         OnlineSeat.fromJson(s, colors),
     ],
     canRematch: json['rematch'] as bool? ?? false,
+    fillBots: json['fillBots'] as bool?,
     inviteUrl: json['inviteUrl'] as String?,
   );
 
@@ -150,6 +152,10 @@ class OnlineRoom {
 
   /// O servidor aceita revanche nesta sala (os antigos não conhecem).
   final bool canRematch;
+
+  /// A máquina vai ocupar os lugares vazios. Os servidores antigos não têm
+  /// a opção (null).
+  final bool? fillBots;
 
   bool get waiting => phase == 'lobby';
 
@@ -475,7 +481,7 @@ class OnlineClient extends ChangeNotifier {
   void createRoom({
     required String name,
     required PlayerColor avatar,
-    required int players,
+    int players = 4,
   }) => _ask({
     'type': 'create',
     'name': name,
@@ -500,6 +506,9 @@ class OnlineClient extends ChangeNotifier {
   }
 
   void startNow() => _ask({'type': 'start'});
+
+  /// Na sala de espera: a máquina ocupa ou não os lugares vazios.
+  void setFillBots(bool value) => _ask({'type': 'fillBots', 'value': value});
 
   /// Joga de novo com a mesma sala de amigos, depois do fim da partida.
   void rematch({required String name, required PlayerColor avatar}) {
