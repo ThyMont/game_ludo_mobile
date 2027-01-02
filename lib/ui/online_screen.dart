@@ -331,10 +331,13 @@ class _OnlineScreenState extends State<OnlineScreen>
                               (client.room?.waiting ?? false)),
                       child: _body(context),
                     );
+                    final tablet =
+                        MediaQuery.sizeOf(context).shortestSide >= 600;
                     if (isLandscape(context)) {
                       return FitPage(
                         minWidth: 700,
                         maxWidth: _inLobby ? 920 : 820,
+                        maxScale: _inLobby && tablet ? 1.5 : 1,
                         padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
                         child: body,
                       );
@@ -342,7 +345,8 @@ class _OnlineScreenState extends State<OnlineScreen>
                     if (_inLobby) {
                       return FitPage(
                         minWidth: 320,
-                        maxWidth: 420,
+                        maxWidth: 480,
+                        maxScale: tablet ? 1.65 : 1,
                         padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
                         child: body,
                       );

@@ -162,6 +162,36 @@ void main() {
     });
   }
 
+  // No tablet a sala cresce para aproveitar a tela, sem sair dela.
+  for (final size in const [Size(960, 1480), Size(1536, 904)]) {
+    testWidgets('a sala cresce no tablet: $size', (tester) async {
+      tester.view.devicePixelRatio = 1.5;
+      tester.view.physicalSize = size * 1.5;
+      addTearDown(tester.view.reset);
+      await playRoom(
+        tester,
+        fill: true,
+        onScreen: (screen) async {
+          if (screen != 'ligada') return;
+          final start = tester.getRect(
+            find.widgetWithText(FilledButton, 'Começar com 2 bots'),
+          );
+          expect(start.height, greaterThan(70));
+          expect(
+            (Offset.zero & size).contains(start.topLeft) &&
+                (Offset.zero & size).contains(start.bottomRight),
+            isTrue,
+          );
+          expect(find.text('Sair da sala').hitTestable(), findsOneWidget);
+          expect(
+            find.text('Convidar no WhatsApp').hitTestable(),
+            findsOneWidget,
+          );
+        },
+      );
+    });
+  }
+
   test('servidor antigo não anuncia os bots: a chave não aparece', () {
     final json = Room('K7QX', 4).toJson()..remove('fillBots');
     expect(OnlineRoom.fromJson(json).fillBots, isNull);

@@ -34,6 +34,8 @@ void main() {
     ('deitado', Size(823, 384)),
     ('celular-em-pe', Size(384, 724)),
     ('celular-deitado', Size(775, 366)),
+    ('tablet-em-pe', Size(960, 1480)),
+    ('tablet-deitado', Size(1536, 904)),
   ]) {
     testWidgets(name, (tester) async {
       tester.view.devicePixelRatio = 2;
