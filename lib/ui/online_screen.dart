@@ -45,7 +45,9 @@ class _OnlineScreenState extends State<OnlineScreen>
   OnlineClient? _client;
   late KeyValueStore _store;
   bool _inGame = false;
-  int _capacity = 4;
+
+  /// Quem criou a sala quer a máquina nos lugares vazios.
+  bool _fillBots = false;
   bool _forfeitRecorded = false;
   final _code = TextEditingController();
 
@@ -255,7 +257,7 @@ class _OnlineScreenState extends State<OnlineScreen>
 
   void _create() {
     final me = _me;
-    client.createRoom(name: me.name, avatar: me.avatar, players: _capacity);
+    client.createRoom(name: me.name, avatar: me.avatar);
   }
 
   void _join() {
@@ -530,21 +532,6 @@ class _OnlineScreenState extends State<OnlineScreen>
       const SizedBox(height: 6),
       Text(o.privateRoomInfo, style: TextStyle(color: palette.mutedInk)),
       const SizedBox(height: 14),
-      SegmentedButton<int>(
-        segments: [
-          for (final n in [2, 3, 4])
-            ButtonSegment(
-              value: n,
-              icon: const Icon(Icons.person_outline),
-              label: Text('$n'),
-              tooltip: o.playersN(n),
-            ),
-        ],
-        selected: {_capacity},
-        showSelectedIcon: false,
-        onSelectionChanged: (v) => setState(() => _capacity = v.first),
-      ),
-      const SizedBox(height: 10),
       SizedBox(
         height: 48,
         child: FilledButton.tonal(
@@ -734,6 +721,17 @@ class _OnlineScreenState extends State<OnlineScreen>
             ],
           ),
         ),
+      if (isHost && room.canFillBots)
+        Material(
+          type: MaterialType.transparency,
+          child: CheckboxListTile(
+            value: _fillBots,
+            onChanged: (v) => setState(() => _fillBots = v ?? false),
+            title: Text(o.fillWithBots),
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
+          ),
+        ),
     ]);
     final actions = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -748,7 +746,10 @@ class _OnlineScreenState extends State<OnlineScreen>
           SizedBox(
             height: 52,
             child: FilledButton(
-              onPressed: room.readySeats.length >= 2 ? client.startNow : null,
+              onPressed: room.readySeats.length >= 2
+                  ? () =>
+                        client.startNow(fillBots: _fillBots && room.canFillBots)
+                  : null,
               child: Text(o.startNow),
             ),
           ),

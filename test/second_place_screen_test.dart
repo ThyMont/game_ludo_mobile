@@ -119,9 +119,6 @@ class FriendsRoom {
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text('Online'));
     await table.until(find.text('Criar sala'));
-    await tester.ensureVisible(find.text('3').first);
-    await tester.tap(find.text('3').first);
-    await tester.pump();
     await tester.ensureVisible(find.text('Criar sala'));
     await tester.tap(find.text('Criar sala'));
     await table.until(find.text('Convidar no WhatsApp'));
@@ -135,6 +132,10 @@ class FriendsRoom {
       await table.wait(() => client.room != null);
       table.friends.add(client);
     }
+    await table.until(find.text('Caio'));
+    await tester.ensureVisible(find.text('Começar agora'));
+    await tester.pump();
+    await tester.tap(find.text('Começar agora'));
     await table.until(find.byType(GameScreen));
     await table.wait(() => table.friends.every((c) => c.game != null));
     return table;

@@ -32,7 +32,8 @@ int minBuildFrom(Map<String, String> env) =>
 /// * `{"type":"quick","name":"Ana"}`: entra na fila da partida rápida, de
 ///   4 jogadores. Se não lotar em [Lobby.queueFill], a máquina completa;
 /// * `{"type":"resume","code":"K7QX","token":"..."}`: volta depois de cair;
-/// * `{"type":"start"}`: quem criou a sala privada começa sem esperar lotar;
+/// * `{"type":"start","fillBots":true}`: quem criou a sala privada começa
+///   sem esperar lotar. Com `fillBots`, a máquina ocupa os lugares vazios;
 /// * `{"type":"roll"}` e `{"type":"move","piece":2}`: jogadas;
 /// * `{"type":"back"}`: retoma o controle quando a máquina joga no lugar;
 /// * `{"type":"rematch","code":"K7QX","token":"...","name":"Ana"}`: depois
@@ -206,11 +207,7 @@ class Lobby {
       for (final s in group) s,
       for (var i = group.length; i < quickPlayers; i++) null,
     ]..shuffle(_random);
-    final taken = {for (final s in group) s._queuedName.toLowerCase()};
-    final names = [
-      for (final n in botNames)
-        if (!taken.contains(n.toLowerCase())) n,
-    ]..shuffle(_random);
+    final names = _botNames({for (final s in group) s._queuedName});
     var nextName = 0;
     for (final s in slots) {
       if (s == null) {
@@ -234,6 +231,15 @@ class Lobby {
       _queueTimer = Timer(queueFill, _fillQueue);
       _queueChanged();
     }
+  }
+
+  /// Apelidos da máquina em ordem sorteada, sem repetir os das pessoas.
+  List<String> _botNames(Iterable<String> people) {
+    final taken = {for (final n in people) n.toLowerCase()};
+    return [
+      for (final n in botNames)
+        if (!taken.contains(n.toLowerCase())) n,
+    ]..shuffle(_random);
   }
 
   void _touched(Room room) {
@@ -347,7 +353,7 @@ class Session {
         );
       case 'start':
         final (room, seat) = _requireRoom();
-        room.start(seat);
+        _start(room, seat, fillBots: msg['fillBots'] as bool? ?? false);
       case 'roll':
         final (room, seat) = _requireRoom();
         room.roll(seat);
@@ -395,9 +401,19 @@ class Session {
     if (snapshot != null) {
       _peer.send(snapshot);
     } else if (autoStart && room.isReady) {
-      room.start(room.host!); // lotou: começa sozinha
+      // Lotou ou todos voltaram para a revanche: começa sozinha.
+      _start(room, room.host!, fillBots: room.filledWithBots);
     }
   }
+
+  /// Entre amigos, o nome já diz quem é a máquina.
+  void _start(Room room, Seat by, {required bool fillBots}) => room.start(
+    by,
+    bots: [
+      if (fillBots)
+        for (final n in _lobby._botNames(const [])) 'Bot $n',
+    ],
+  );
 
   void _forget(Room room) {
     this.room = null;

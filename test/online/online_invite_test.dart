@@ -202,8 +202,6 @@ void main() {
     await tester.pumpWidget(LudoApp(store: s.store()));
     await tester.tap(find.text('Online'));
     await s.wait(() => s.shows('Criar sala'));
-    await tester.ensureVisible(find.text('2').first);
-    await tester.tap(find.text('2').first);
     await tester.ensureVisible(find.text('Criar sala'));
     await tester.tap(find.text('Criar sala'));
     await s.wait(() => s.shows('Sair da sala'));
@@ -218,6 +216,10 @@ void main() {
     final bia = OnlineClient(url: s.ana.url, store: MemoryStore());
     await tester.runAsync(bia.connect);
     bia.joinRoom(code: mine.code, name: 'Bia', avatar: PlayerColor.green);
+    await s.wait(() => s.shows('Bia'));
+    await tester.ensureVisible(find.text('Começar agora'));
+    await tester.pump();
+    await tester.tap(find.text('Começar agora'));
     await s.wait(() => find.byType(GameScreen).evaluate().isNotEmpty);
     finish(mine, mine.seats.last.color);
     await s.wait(() => s.shows('Revanche'));
