@@ -83,7 +83,7 @@ class _EndOverlayState extends State<EndOverlay>
 
   void _acceptInvite() {
     AppScope.peek(context)?.appInvite?.accept();
-    // Os passos do teste abrem por cima do jogo; o cartão segue aqui.
+    // Os passos abrem por cima do jogo; o cartão segue aqui.
     if (_invite == AppInviteKind.store) setState(() => _invite = null);
   }
 
@@ -271,7 +271,8 @@ class _EndOverlayState extends State<EndOverlay>
   }
 }
 
-/// Convite para o app, para quem acabou de jogar no navegador do Android.
+/// Convite para o app ou para a tela de início, para quem acabou de jogar no
+/// navegador do celular.
 class _InviteCard extends StatelessWidget {
   const _InviteCard({
     required this.kind,
@@ -289,7 +290,27 @@ class _InviteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final test = kind == AppInviteKind.closedTest;
+    final s = context.s;
+    final (text, yes, icon, yesIcon) = switch (kind) {
+      AppInviteKind.closedTest => (
+        s.testInvite,
+        s.testInviteYes,
+        Icons.card_giftcard_rounded,
+        Icons.arrow_forward_rounded,
+      ),
+      AppInviteKind.store => (
+        s.storeInvite,
+        s.storeInviteYes,
+        Icons.wifi_off_rounded,
+        Icons.download_rounded,
+      ),
+      AppInviteKind.homeScreen => (
+        s.homeScreenInvite,
+        s.homeScreenInviteYes,
+        Icons.add_to_home_screen_rounded,
+        Icons.arrow_forward_rounded,
+      ),
+    };
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
       decoration: BoxDecoration(
@@ -302,15 +323,11 @@ class _InviteCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                test ? Icons.card_giftcard_rounded : Icons.wifi_off_rounded,
-                color: look.ink,
-                size: 28,
-              ),
+              Icon(icon, color: look.ink, size: 28),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  test ? context.s.testInvite : context.s.storeInvite,
+                  text,
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -330,16 +347,14 @@ class _InviteCard extends StatelessWidget {
                 TextButton(
                   onPressed: onDismiss,
                   style: TextButton.styleFrom(foregroundColor: look.muted),
-                  child: Text(context.s.notNow),
+                  child: Text(s.notNow),
                 ),
                 TextButton.icon(
                   onPressed: onAccept,
                   style: TextButton.styleFrom(foregroundColor: look.ink),
-                  icon: Icon(
-                    test ? Icons.arrow_forward_rounded : Icons.download_rounded,
-                  ),
+                  icon: Icon(yesIcon),
                   label: Text(
-                    test ? context.s.testInviteYes : context.s.storeInviteYes,
+                    yes,
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),

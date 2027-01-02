@@ -31,6 +31,10 @@ class StringsFr extends Strings {
   @override
   String get storeInviteYes => 'Installer l’appli';
   @override
+  String get homeScreenInvite => 'Gardez V-Ludo sur votre écran d’accueil.';
+  @override
+  String get homeScreenInviteYes => 'Voir comment';
+  @override
   String get notNow => 'Pas maintenant';
   @override
   String get settings => 'Réglages';

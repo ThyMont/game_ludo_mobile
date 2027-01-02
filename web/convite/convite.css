@@ -20,6 +20,12 @@
 #convite a, #convite button { -webkit-tap-highlight-color: transparent; }
 #convite .passo a { flex: none; min-height: 44px; display: flex; align-items: center; padding: 0 16px; border-radius: 22px; background: #ffffff38; color: #fff; font: 600 16px 'Convite Titulo', sans-serif; text-decoration: none; }
 #convite .passo.agora a { background: #ffc933; color: #2b2200; }
+#convite .passo small { display: block; margin-top: 2px; font-size: 13.5px; }
+#convite .passo i { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: #fff; }
+#convite .passo svg { stroke: #1d6ff2; stroke-width: 2; }
+#convite .icone { font-size: 14px; }
+#convite .icone img { width: 84px; margin-bottom: 5px !important; border-radius: 20px; box-shadow: 0 6px 18px #0005; }
+#convite button.baixar { width: 100%; margin-top: 18px; border: 0; cursor: pointer; }
 #convite .dica { margin-top: 10px; font-size: 13.5px; text-wrap: balance; }
 #convite ul { list-style: none; padding: 0; width: max-content; max-width: 100%; margin: 0 auto 22px; text-align: left; }
 #convite li { display: flex; gap: 12px; align-items: center; margin: 11px 0; }
@@ -36,6 +42,7 @@
   #convite .nome { height: 40px; margin-top: 6px !important; }
   #convite h1 { font-size: 20px; margin-top: 8px; }
   #convite .premio { margin-top: 6px; }
+  #convite .passo { padding: 8px 12px; margin-top: 8px; }
   #convite.loja .mascote { height: 130px; }
   #convite .temas img { max-width: 74px; }
   #convite ul { margin-bottom: 14px; }

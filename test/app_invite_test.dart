@@ -82,6 +82,17 @@ void main() {
     expect(find.text(pt.testInvite), findsOneWidget);
   });
 
+  testWidgets('iPhone: ensina a salvar na tela de início', (tester) async {
+    usePhone(tester);
+    final invite = FakeInvite(AppInviteKind.homeScreen);
+    await finish(tester, invite);
+    expect(find.text(pt.homeScreenInvite), findsOneWidget);
+    await tester.ensureVisible(find.text(pt.homeScreenInviteYes));
+    await tester.tap(find.text(pt.homeScreenInviteYes));
+    await tester.pump();
+    expect(invite.accepted, 1);
+  });
+
   testWidgets('loja: baixar fecha o cartão', (tester) async {
     usePhone(tester);
     final invite = FakeInvite(AppInviteKind.store);

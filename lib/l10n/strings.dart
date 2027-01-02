@@ -65,6 +65,9 @@ abstract class Strings {
   String get testInviteYes;
   String get storeInvite;
   String get storeInviteYes;
+  // O mesmo lugar, no navegador do iPhone e do iPad
+  String get homeScreenInvite;
+  String get homeScreenInviteYes;
   String get notNow;
 
   String get settings;

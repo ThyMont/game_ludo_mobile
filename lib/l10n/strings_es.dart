@@ -30,6 +30,10 @@ class StringsEs extends Strings {
   @override
   String get storeInviteYes => 'Descargar la app';
   @override
+  String get homeScreenInvite => 'Ten V-Ludo en tu pantalla de inicio.';
+  @override
+  String get homeScreenInviteYes => 'Ver cómo';
+  @override
   String get notNow => 'Ahora no';
   @override
   String get settings => 'Ajustes';

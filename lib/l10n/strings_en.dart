@@ -31,6 +31,10 @@ class StringsEn extends Strings {
   @override
   String get storeInviteYes => 'Get the app';
   @override
+  String get homeScreenInvite => 'Keep V-Ludo on your Home Screen.';
+  @override
+  String get homeScreenInviteYes => 'Show me how';
+  @override
   String get notNow => 'Not now';
   @override
   String get settings => 'Settings';
