@@ -84,6 +84,29 @@ void main() {
     expect((await get('/play/')).headers['x-robots-tag'], isNull);
   });
 
+  test('a página leva o pacote e a loja para o convite do app', () async {
+    File('${dir.path}/index.html')
+        .writeAsStringSync('<html><head><base href="/app/"></head>app</html>');
+    Future<String> page(String path, {String? store}) async {
+      final h = buildHandler(
+        lobby,
+        appDir: dir.path,
+        invite: InviteConfig(androidPackage: 'com.exemplo', storeUrl: store),
+      );
+      final res = await h(Request('GET', Uri.parse('http://localhost$path')));
+      return res.readAsString();
+    }
+
+    for (final path in ['/play/', '/app/']) {
+      final test = await page(path);
+      expect(test, contains('data-pacote="com.exemplo" data-loja=""'));
+      expect(test, contains('<base href="$path">'));
+      final store = await page(path, store: 'https://loja.example/?a=1&b=2');
+      expect(store, contains('data-loja="https://loja.example/?a=1&amp;b=2"'));
+    }
+    expect(await (await get('/play/')).readAsString(), isNot(contains('meta')));
+  });
+
   test('sem build, /app/ não existe', () async {
     final h = buildHandler(lobby, appDir: '${dir.path}/nada');
     final res = await h(Request('GET', Uri.parse('http://localhost/app/')));

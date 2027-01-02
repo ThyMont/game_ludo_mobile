@@ -106,6 +106,9 @@ dart test
   para o `/play` do domínio com o progresso salvo (`web/mudanca.js`).
   No Android com o app instalado, o `/play` abre o app; `/app/?navegador=1`
   fica sempre no navegador.
+  No navegador do Android, a página convida a baixar o app antes de abrir o
+  jogo e no fim da partida (`web/convite/`). Sem `VLUDO_STORE_URL`, o convite
+  é para o teste fechado; com ela, para a loja.
 - `GET /sala/CODIGO`: página do convite. No Android com o app instalado, o
   link abre direto na sala; sem ele, a página oferece jogar no navegador.
 - `GET /.well-known/assetlinks.json`: autoriza o app a abrir esses links. Usa

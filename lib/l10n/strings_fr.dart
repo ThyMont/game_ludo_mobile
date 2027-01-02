@@ -21,6 +21,18 @@ class StringsFr extends Strings {
   @override
   String get backToMenu => 'Retour au menu';
   @override
+  String get testInvite =>
+      'Testez l’appli avant tout le monde et gardez 3 thèmes spéciaux.';
+  @override
+  String get testInviteYes => 'Je veux tester';
+  @override
+  String get storeInvite =>
+      'Ça vous plaît ? Dans l’appli, jouez même sans internet.';
+  @override
+  String get storeInviteYes => 'Installer l’appli';
+  @override
+  String get notNow => 'Pas maintenant';
+  @override
   String get settings => 'Réglages';
   @override
   String get loading => 'Chargement';

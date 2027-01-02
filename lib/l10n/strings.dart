@@ -59,6 +59,14 @@ abstract class Strings {
   String get back;
   String get close;
   String get backToMenu;
+
+  // Convite para o app, no fim da partida (só no navegador do Android)
+  String get testInvite;
+  String get testInviteYes;
+  String get storeInvite;
+  String get storeInviteYes;
+  String get notNow;
+
   String get settings;
   String get loading;
   String get you;
