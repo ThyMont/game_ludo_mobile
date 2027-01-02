@@ -11,6 +11,7 @@ import 'app_scope.dart';
 import 'colors.dart';
 import 'crown.dart';
 import 'fit_page.dart';
+import 'home_invite_card.dart';
 import '../app_invite/app_invite.dart';
 import '../progress/progress.dart';
 import 'profile_widgets.dart' show playerLabel;
@@ -290,27 +291,7 @@ class _InviteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.s;
-    final (text, yes, icon, yesIcon) = switch (kind) {
-      AppInviteKind.closedTest => (
-        s.testInvite,
-        s.testInviteYes,
-        Icons.card_giftcard_rounded,
-        Icons.arrow_forward_rounded,
-      ),
-      AppInviteKind.store => (
-        s.storeInvite,
-        s.storeInviteYes,
-        Icons.wifi_off_rounded,
-        Icons.download_rounded,
-      ),
-      AppInviteKind.homeScreen => (
-        s.homeScreenInvite,
-        s.homeScreenInviteYes,
-        Icons.add_to_home_screen_rounded,
-        Icons.arrow_forward_rounded,
-      ),
-    };
+    final (:text, :yes, :icon, :yesIcon) = inviteLook(context, kind);
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
       decoration: BoxDecoration(
@@ -347,7 +328,7 @@ class _InviteCard extends StatelessWidget {
                 TextButton(
                   onPressed: onDismiss,
                   style: TextButton.styleFrom(foregroundColor: look.muted),
-                  child: Text(s.notNow),
+                  child: Text(context.s.notNow),
                 ),
                 TextButton.icon(
                   onPressed: onAccept,

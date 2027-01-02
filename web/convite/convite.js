@@ -1,11 +1,11 @@
 // Convite para o app, no navegador do Android, e início do jogo.
 // No iPhone e no iPad, que não têm o app, ensina a salvar o jogo na tela de
-// início: só pelo cartão do fim da partida.
+// início, pelos cartões do jogo.
 //
 // Até o lançamento (sem VLUDO_STORE_URL no servidor) chama para o teste
 // fechado; depois, para a loja. A tela aparece ao abrir o link, até a pessoa
-// escolher o navegador; o cartão do fim da partida é do jogo
-// (lib/app_invite), que pergunta aqui se deve mostrá-lo.
+// escolher o navegador; os cartões da tela inicial e do fim da partida são do
+// jogo (lib/app_invite), que pergunta aqui se deve mostrá-los.
 (function () {
   var GRUPO = 'https://groups.google.com/g/testadores-v-ludo';
   var TESTE = 'https://play.google.com/apps/testing/com.thymont.ludo';
@@ -299,6 +299,11 @@
       if (ios) return !icone && ler('cartao') !== 'inicio' ? 'inicio' : '';
       return dados && android && ler('cartao') !== tipo ? tipo : '';
     },
+    // O da tela inicial. Fica até ser dispensado, para quem só olhou os passos.
+    cartaoInicial: function () {
+      var qual = ios ? (icone ? '' : 'inicio') : window.vludoConvite.cartao();
+      return ler('inicial') !== qual ? qual : '';
+    },
     aceitar: function () {
       if (ios) {
         if (!document.getElementById('convite')) mostrarInicio();
@@ -309,7 +314,11 @@
         mostrar(function () {}, function (t) { return t.voltar; });
       }
     },
-    recusar: function () { guardar('cartao', ios ? 'inicio' : tipo); },
+    recusar: function () {
+      guardar('cartao', ios ? 'inicio' : tipo);
+      guardar('inicial', ios ? 'inicio' : tipo);
+    },
+    recusarInicial: function () { guardar('inicial', ios ? 'inicio' : tipo); },
   };
 
   // Quem chega por convite de sala, ou já escolheu o navegador, vai direto.

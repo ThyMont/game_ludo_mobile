@@ -8,8 +8,10 @@ external _Page? get _page;
 
 extension type _Page(JSObject _) implements JSObject {
   external String cartao();
+  external String cartaoInicial();
   external void aceitar();
   external void recusar();
+  external void recusarInicial();
 }
 
 AppInvite? createAppInvite() => switch (_page) {
@@ -22,7 +24,12 @@ class _WebAppInvite implements AppInvite {
   final _Page _page;
 
   @override
-  AppInviteKind? get card => switch (_page.cartao()) {
+  AppInviteKind? get card => _kind(_page.cartao());
+
+  @override
+  AppInviteKind? get homeCard => _kind(_page.cartaoInicial());
+
+  static AppInviteKind? _kind(String name) => switch (name) {
     'teste' => AppInviteKind.closedTest,
     'loja' => AppInviteKind.store,
     'inicio' => AppInviteKind.homeScreen,
@@ -34,4 +41,7 @@ class _WebAppInvite implements AppInvite {
 
   @override
   void dismiss() => _page.recusar();
+
+  @override
+  void dismissHome() => _page.recusarInicial();
 }

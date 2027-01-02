@@ -18,9 +18,15 @@ abstract interface class AppInvite {
   /// O convite a mostrar no fim da partida (null: nenhum, ou já recusado).
   AppInviteKind? get card;
 
+  /// O convite a mostrar na tela inicial (null: nenhum, ou já dispensado).
+  AppInviteKind? get homeCard;
+
   /// A pessoa quer o app.
   void accept();
 
-  /// "Agora não": o cartão não volta.
+  /// "Agora não" no fim da partida: o convite não volta, nem na tela inicial.
   void dismiss();
+
+  /// Dispensado na tela inicial: ainda aparece no fim da próxima partida.
+  void dismissHome();
 }
