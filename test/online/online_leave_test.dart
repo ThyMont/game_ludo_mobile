@@ -26,7 +26,7 @@ Future<MemoryStore> leaveMatch(
   await tester.pumpWidget(wrap?.call(app) ?? app);
   await s.wait(() => find.byType(GameScreen).evaluate().isNotEmpty);
   await tester.pump(const Duration(seconds: 1));
-  await tester.tap(find.byTooltip('Desistir da partida'));
+  await tester.tap(find.byTooltip('Sair da partida'));
   await tester.pump(const Duration(seconds: 1));
   expect(find.textContaining('voltar à partida ou desistir'), findsOneWidget);
   await tester.tap(find.text('Sair'));

@@ -211,9 +211,12 @@ void main() {
     expect(find.byType(EndOverlay), findsNothing);
     expect(GameSaves(store).load()!.state.winner, PlayerColor.yellow);
 
-    await tester.tap(find.byTooltip('Desistir da partida'));
+    await tester.tap(find.byTooltip('Sair da partida'));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Vale a sua colocação de agora.'), findsOneWidget);
+    expect(
+      find.textContaining('vale a sua colocação de agora'),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Encerrar'));
     // Se a máquina estava jogando, a pausa dela ainda termina.
     await tester.pump(const Duration(seconds: 5));

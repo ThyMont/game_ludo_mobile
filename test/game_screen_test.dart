@@ -39,6 +39,14 @@ void usePhone(WidgetTester tester) {
   calmAnimations(tester);
 }
 
+/// Sai da partida local pela porta, deixando ela salva.
+Future<void> saveAndLeave(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Sair da partida'));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+  await tester.tap(find.text('Salvar e sair'));
+}
+
 /// Desliga as animações repetidas (o pulso das peças jogáveis), como o
 /// "remover animações" do sistema, para o pumpAndSettle terminar.
 void calmAnimations(WidgetTester tester) {
@@ -98,7 +106,7 @@ void main() {
     final rival = tester.getCenter(find.text('Verde').first);
     expect(you.dx, greaterThan(rival.dx));
     expect(you.dy, greaterThan(rival.dy));
-    await tester.tap(find.byTooltip('Voltar ao menu'));
+    await saveAndLeave(tester);
     await tester.pumpAndSettle();
   });
 
@@ -251,11 +259,8 @@ void main() {
       // Nem o que erra por pouco os botões de cima.
       await tester.pump(const Duration(milliseconds: 500));
       await tester.tapAt(
-        Offset.lerp(
-          tester.getTopRight(find.byTooltip('Voltar ao menu')),
-          tester.getBottomLeft(find.byTooltip('Desistir da partida')),
-          0.5,
-        )!,
+        tester.getTopRight(find.byTooltip('Sair da partida')) +
+            const Offset(4, 20),
       );
       await tester.pump();
       expect(mine(), everyElement(inBase));

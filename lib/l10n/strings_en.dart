@@ -210,17 +210,16 @@ class StringsEn extends Strings {
   String get startGame => 'Start game';
 
   @override
-  String get resignQuestion => 'Give up this game?';
-  @override
   String get resignBody =>
-      'The game will end and can’t be resumed. '
-      'To just pause, use the back arrow.';
+      'Your game is saved so you can continue later. If you give up, it ends and counts as a loss.';
   @override
   String get keepPlaying => 'Keep playing';
   @override
   String get resign => 'Give up';
   @override
-  String get resignTooltip => 'Give up this game';
+  String get leaveGame => 'Leave the game';
+  @override
+  String get saveAndLeave => 'Save and leave';
   @override
   String get yourTurn => 'Your turn';
   @override
@@ -298,9 +297,8 @@ class StringsEn extends Strings {
   @override
   String get seeResults => 'See results';
   @override
-  String get endNowQuestion => 'End the game?';
-  @override
-  String get endNowBody => 'Your current placement will count.';
+  String get endNowBody =>
+      'Your game is saved so you can continue later. If you end it, your current place counts.';
   @override
   String get endNow => 'End game';
 

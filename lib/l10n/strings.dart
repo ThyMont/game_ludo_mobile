@@ -151,11 +151,11 @@ abstract class Strings {
   String get startGame;
 
   // Partida
-  String get resignQuestion;
   String get resignBody;
   String get keepPlaying;
   String get resign;
-  String get resignTooltip;
+  String get leaveGame;
+  String get saveAndLeave;
   String get yourTurn;
   String get playing;
   String inCenter(int n);
@@ -198,7 +198,6 @@ abstract class Strings {
   String get keepGoingQuestion;
   String get keepGoing;
   String get seeResults;
-  String get endNowQuestion;
   String get endNowBody;
   String get endNow;
 
