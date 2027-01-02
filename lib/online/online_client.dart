@@ -13,7 +13,7 @@ import 'relative_colors.dart';
 ///
 /// Ordem: o que a pessoa digitou na tela Online (guardado no aparelho), o
 /// valor passado no build (`--dart-define=VLUDO_SERVER=ws://...`) e, na web
-/// aberta pelo próprio servidor (em `/app/`), o mesmo endereço da página.
+/// aberta pelo próprio servidor (em `/play/` ou `/app/`), o mesmo endereço da página.
 /// Fora isso, o servidor na nuvem: o de testes no app "V-Ludo Dev"
 /// (`--flavor dev`) e o dos jogadores nos outros casos.
 abstract final class OnlineConfig {
@@ -39,7 +39,7 @@ abstract final class OnlineConfig {
       final base = Uri.base;
       final fromServer =
           (base.scheme == 'http' || base.scheme == 'https') &&
-          base.path.startsWith('/app/');
+          (base.path.startsWith('/play/') || base.path.startsWith('/app/'));
       if (fromServer) {
         final scheme = base.scheme == 'https' ? 'wss' : 'ws';
         return '$scheme://${base.authority}/ws';

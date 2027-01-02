@@ -36,8 +36,8 @@ class _SocketPeer implements Peer {
 ///   links direto;
 /// * `/`: página inicial do endereço, da pasta [landingDir];
 /// * `/teste`: página simples para testar salas pelo navegador;
-/// * `/app/`: o app (build web), se [appDir] existir, para testar pelo
-///   celular no mesmo Wi-Fi.
+/// * `/play/`: o app (build web), se [appDir] existir;
+/// * `/app/`: o mesmo app, no endereço antigo.
 Handler buildHandler(
   Lobby lobby, {
   String? testPage,
@@ -48,6 +48,7 @@ Handler buildHandler(
   final app = appDir != null && Directory(appDir).existsSync()
       ? createStaticHandler(appDir, defaultDocument: 'index.html')
       : null;
+  late final playIndex = app == null ? null : _playIndex(appDir!);
   final landing = landingDir != null && Directory(landingDir).existsSync()
       ? createStaticHandler(landingDir, defaultDocument: 'index.html')
       : null;
@@ -73,6 +74,22 @@ Handler buildHandler(
     if (app != null && (path == 'app' || path.startsWith('app/'))) {
       if (path == 'app') return Response.movedPermanently('/app/');
       return app(request.change(path: 'app'));
+    }
+    if (app != null && (path == 'play' || path.startsWith('play/'))) {
+      if (path == 'play') {
+        final query = request.url.hasQuery ? '?${request.url.query}' : '';
+        return Response.movedPermanently('/play/$query');
+      }
+      if (path == 'play/' || path == 'play/index.html') {
+        return Response.ok(
+          playIndex,
+          headers: {
+            'content-type': 'text/html; charset=utf-8',
+            'cache-control': 'no-cache',
+          },
+        );
+      }
+      return app(request.change(path: 'play'));
     }
     if (path.startsWith('sala/')) return invitePage(request, lobby, invite);
     switch (path) {
@@ -100,6 +117,13 @@ Handler buildHandler(
     return response.change(headers: {'cache-control': 'no-cache'});
   };
 }
+
+/// A página do app para `/play/`. O build é feito para `/app/`, e a base da
+/// página decide o endereço que o navegador mostra e o dos arquivos.
+String _playIndex(String appDir) =>
+    File('$appDir/index.html')
+        .readAsStringSync()
+        .replaceFirst('<base href="/app/">', '<base href="/play/">');
 
 /// Pasta do build web do app (`build/web` na raiz do projeto), ou a da
 /// variável VLUDO_WEB.
