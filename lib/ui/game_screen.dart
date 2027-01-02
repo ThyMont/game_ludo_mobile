@@ -783,31 +783,33 @@ class _PlayersRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = controller.state;
-    final chips = [
-      for (final player in controller.players)
-        _PlayerChip(
-          player: player,
-          botPlaying: _botPlaying(online, player),
-          active: !state.isFinished && state.currentPlayer == player.color,
-          leading: controller.leader == player.color,
-          finished: state.pieces[player.color]!
-              .where((p) => p == finishedProgress)
-              .length,
-        ),
-    ];
     // Cada cartão no mesmo canto da sua base no tabuleiro (em cima à
-    // esquerda, em cima à direita, embaixo à esquerda, embaixo à direita).
+    // esquerda, em cima à direita, embaixo à direita, embaixo à esquerda).
     final byCorner = <int, Widget>{
-      for (final (i, player) in controller.players.indexed)
-        BoardGeometry.cornerOf(player.color, quarterTurns): chips[i],
+      for (final player in controller.players)
+        BoardGeometry.cornerOf(player.color, quarterTurns): _chipFor(
+          controller,
+          online,
+          player,
+          right: const [
+            1,
+            2,
+          ].contains(BoardGeometry.cornerOf(player.color, quarterTurns)),
+        ),
     };
-    Widget slot(int corner) =>
-        Expanded(child: byCorner[corner] ?? const SizedBox());
+    Widget slot(int corner, Alignment side) => Expanded(
+      child: Align(alignment: side, child: byCorner[corner]),
+    );
     final rows = [
       for (final (left, right) in [(0, 1), (3, 2)])
         if (byCorner.containsKey(left) || byCorner.containsKey(right))
-          Row(children: [slot(left), const SizedBox(width: 10), slot(right)]),
+          Row(
+            children: [
+              slot(left, Alignment.centerLeft),
+              const SizedBox(width: 10),
+              slot(right, Alignment.centerRight),
+            ],
+          ),
     ];
     return Column(
       children: [
@@ -816,117 +818,6 @@ class _PlayersRow extends StatelessWidget {
           row,
         ],
       ],
-    );
-  }
-}
-
-class _PlayerChip extends StatelessWidget {
-  const _PlayerChip({
-    required this.player,
-    required this.active,
-    required this.finished,
-    required this.leading,
-    this.botPlaying = false,
-  });
-
-  /// Em 1º lugar agora: usa a coroa.
-  final bool leading;
-
-  final Player player;
-  final bool active;
-  final int finished;
-
-  /// Partida online: a máquina joga no lugar dele agora.
-  final bool botPlaying;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final s = context.s;
-    final info = botPlaying
-        ? s.online.botPlaying
-        : active
-        ? (player.isLocalHuman ? s.yourTurn : s.playing)
-        : s.inCenter(finished);
-    final avatar = player.avatar;
-    final human = _looksHuman(player, botPlaying);
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: active
-              ? context.playerColor(player.color)
-              : Colors.transparent,
-          width: 2,
-        ),
-      ),
-      child: Row(
-        children: [
-          Crowned(
-            show: leading,
-            child: avatar != null
-                ? Container(
-                    width: 30,
-                    height: 30,
-                    padding: const EdgeInsets.all(1.5),
-                    decoration: BoxDecoration(
-                      color: palette.surface,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: context.playerColor(player.color),
-                        width: 2.5,
-                      ),
-                    ),
-                    child: ProfileAvatar(color: avatar, size: 24),
-                  )
-                : Container(
-                    width: 20,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      color: context.playerColor(player.color),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: palette.pieceBorder, width: 3),
-                      boxShadow: [
-                        BoxShadow(color: palette.shadow, spreadRadius: 1),
-                      ],
-                    ),
-                  ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  playerLabel(context, player),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (MediaQuery.sizeOf(context).height >= 760)
-                  Text(
-                    info,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: palette.mutedInk),
-                  ),
-              ],
-            ),
-          ),
-          Icon(
-            seatIcon(human ? SeatType.human : SeatType.bot),
-            size: 18,
-            color: palette.mutedInk,
-            semanticLabel: human ? s.human : s.bot,
-          ),
-        ],
-      ),
     );
   }
 }
@@ -1340,14 +1231,10 @@ class _LandscapeLayout extends StatelessWidget {
           .where((p) => p.color == color)
           .firstOrNull;
       if (player == null) return null;
-      final chip = _CornerChip(
-        player: player,
-        botPlaying: _botPlaying(this.online, player),
-        active: !state.isFinished && state.currentPlayer == color,
-        leading: controller.leader == color,
-        finished: state.pieces[color]!
-            .where((p) => p == finishedProgress)
-            .length,
+      final chip = _chipFor(
+        controller,
+        this.online,
+        player,
         right: alignment.x > 0,
       );
       if (alignment == Alignment.topLeft) {
@@ -1485,10 +1372,30 @@ class _RoundButton extends StatelessWidget {
   }
 }
 
-/// Jogador no canto da tela, ao lado da sua base: ícone num círculo com a
+/// O cartão de [player] como está a partida agora, igual em pé e deitado.
+_PlayerChip _chipFor(
+  GameController controller,
+  OnlineMatch? online,
+  Player player, {
+  required bool right,
+}) {
+  final state = controller.state;
+  return _PlayerChip(
+    player: player,
+    botPlaying: _botPlaying(online, player),
+    active: !state.isFinished && state.currentPlayer == player.color,
+    leading: controller.leader == player.color,
+    finished: state.pieces[player.color]!
+        .where((p) => p == finishedProgress)
+        .length,
+    right: right,
+  );
+}
+
+/// Jogador ao lado da sua base, em pé e deitado: ícone num círculo com a
 /// cor dele (brilhando na vez), nome e situação.
-class _CornerChip extends StatelessWidget {
-  const _CornerChip({
+class _PlayerChip extends StatelessWidget {
+  const _PlayerChip({
     required this.player,
     required this.active,
     required this.finished,
@@ -1505,7 +1412,7 @@ class _CornerChip extends StatelessWidget {
   final bool active;
   final int finished;
 
-  /// No canto direito: o círculo fica à direita do texto.
+  /// Do lado direito: o círculo fica à direita do texto.
   final bool right;
 
   @override
@@ -1558,10 +1465,14 @@ class _CornerChip extends StatelessWidget {
       children: [
         Text(
           playerLabel(context, player),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         ),
         Text(
           info,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 12,
             color: active ? color : palette.mutedInk,
@@ -1580,8 +1491,8 @@ class _CornerChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: right
-            ? [texts, const SizedBox(width: 10), crowned]
-            : [crowned, const SizedBox(width: 10), texts],
+            ? [Flexible(child: texts), const SizedBox(width: 10), crowned]
+            : [crowned, const SizedBox(width: 10), Flexible(child: texts)],
       ),
     );
   }
