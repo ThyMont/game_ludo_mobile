@@ -22,6 +22,7 @@ import '../progress/progress.dart';
 import 'colors.dart';
 import 'customize_screen.dart';
 import 'fit_page.dart';
+import 'home_invite_card.dart';
 import 'style/style_backdrop.dart';
 import 'tutorial_screen.dart';
 import 'update_notice.dart';
@@ -194,6 +195,7 @@ class _MenuDeModosState extends State<_MenuDeModos> {
         : LocalGameSetup.solo(preferred, opponents: last.botCount.clamp(1, 3));
     final store = AppScope.of(context).store;
     final onlineSaved = store != null && OnlineClient.hasSavedSession(store);
+    final invite = AppScope.of(context).appInvite;
     final brand = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -268,6 +270,14 @@ class _MenuDeModosState extends State<_MenuDeModos> {
             label: Text(context.s.customize),
           ),
         ),
+        if (invite?.homeCard case final kind?) ...[
+          const SizedBox(height: 8),
+          HomeInviteCard(
+            kind: kind,
+            onAccept: () => setState(invite!.accept),
+            onDismiss: () => setState(invite!.dismissHome),
+          ),
+        ],
         if (AppScope.of(context).server?.down ?? false) ...[
           const SizedBox(height: 8),
           Row(
