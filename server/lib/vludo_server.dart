@@ -37,7 +37,8 @@ class _SocketPeer implements Peer {
 /// * `/`: página inicial do endereço, da pasta [landingDir];
 /// * `/teste`: página simples para testar salas pelo navegador;
 /// * `/play/`: o app (build web), se [appDir] existir;
-/// * `/app/`: o mesmo app, no endereço antigo.
+/// * `/app/`: o mesmo app, no endereço antigo; no endereço público do
+///   convite, leva para `/play/`.
 Handler buildHandler(
   Lobby lobby, {
   String? testPage,
@@ -48,6 +49,7 @@ Handler buildHandler(
   final app = appDir != null && Directory(appDir).existsSync()
       ? createStaticHandler(appDir, defaultDocument: 'index.html')
       : null;
+  final publicHost = Uri.parse(invite.publicUrl).authority;
   late final playIndex = app == null ? null : _playIndex(appDir!);
   final landing = landingDir != null && Directory(landingDir).existsSync()
       ? createStaticHandler(landingDir, defaultDocument: 'index.html')
@@ -72,6 +74,13 @@ Handler buildHandler(
       if (withoutWww(request) case final redirect?) return redirect;
     }
     if (app != null && (path == 'app' || path.startsWith('app/'))) {
+      // No endereço público só existe o /play: é o mesmo site, e o que o
+      // navegador guardou continua lá. Os arquivos seguem em /app/.
+      final page = path == 'app' || path == 'app/' || path == 'app/index.html';
+      if (page && request.headers['host'] == publicHost) {
+        final query = request.url.hasQuery ? '?${request.url.query}' : '';
+        return Response.found('/play/$query');
+      }
       if (path == 'app') return Response.movedPermanently('/app/');
       return app(request.change(path: 'app'));
     }

@@ -101,7 +101,8 @@ dart test
 - `GET /health`: responde `ok`.
 - `GET /play/`: o app (build web), se existir. É o endereço para mandar às
   pessoas: https://vludo.com.br/play.
-- `GET /app/`: o mesmo app, no endereço antigo. Em `*.fly.dev`, a página leva
+- `GET /app/`: o mesmo app, no endereço antigo. No domínio, redireciona para
+  `/play/`. Em `*.fly.dev`, a página leva
   para o `/play` do domínio com o progresso salvo (`web/mudanca.js`).
 - `GET /sala/CODIGO`: página do convite. No Android com o app instalado, o
   link abre direto na sala; sem ele, a página oferece jogar no navegador.

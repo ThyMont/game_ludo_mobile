@@ -55,6 +55,24 @@ void main() {
     expect(res.headers['location'], '/play/?sala=K7QX');
   });
 
+  test('no endereço público, /app leva para /play', () async {
+    final h = buildHandler(
+      lobby,
+      appDir: dir.path,
+      invite: const InviteConfig(publicUrl: 'https://vludo.example'),
+    );
+    Future<Response> open(String host, String path) async => await h(
+      Request('GET', Uri.parse('https://$host$path'), headers: {'host': host}),
+    );
+    for (final path in ['/app', '/app/']) {
+      final res = await open('vludo.example', '$path?sala=K7QX');
+      expect(res.statusCode, 302);
+      expect(res.headers['location'], '/play/?sala=K7QX');
+    }
+    expect((await open('vludo.example', '/app/main.dart.js')).statusCode, 200);
+    expect((await open('antigo.example', '/app/')).statusCode, 200);
+  });
+
   test('sem build, /app/ não existe', () async {
     final h = buildHandler(lobby, appDir: '${dir.path}/nada');
     final res = await h(Request('GET', Uri.parse('http://localhost/app/')));
