@@ -22,6 +22,7 @@ import '../progress/profile.dart';
 import '../progress/progress.dart';
 import 'colors.dart';
 import 'customize_screen.dart';
+import 'desktop_header.dart';
 import 'fit_page.dart';
 import 'home_invite_card.dart';
 import 'style/style_backdrop.dart';
@@ -89,18 +90,24 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-              const Positioned(top: 4, right: 4, child: SettingsButton()),
+              const Positioned(
+                top: 4,
+                right: 4,
+                child: HomeCorner(child: SettingsButton()),
+              ),
               Positioned(
                 top: 4,
                 left: 4,
-                child: IconButton(
-                  tooltip: context.s.howToPlay,
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const HowToPlayScreen(),
+                child: HomeCorner(
+                  child: IconButton(
+                    tooltip: context.s.howToPlay,
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const HowToPlayScreen(),
+                      ),
                     ),
+                    icon: const Icon(Icons.help_outline),
                   ),
-                  icon: const Icon(Icons.help_outline),
                 ),
               ),
             ],

@@ -35,6 +35,22 @@ class StringsEn extends Strings {
   @override
   String get homeScreenInviteYes => 'Show me how';
   @override
+  String get headerTest => 'Try it on Android';
+  @override
+  String get headerTestTitle => 'Try the app on your Android phone';
+  @override
+  String get headerTestText => 'Testers keep 3 special themes.';
+  @override
+  String get headerStoreTitle => 'Get V-Ludo on your Android phone';
+  @override
+  String get headerStoreText => 'With the app you can play even offline.';
+  @override
+  String get headerScan => 'Point your phone’s camera here';
+  @override
+  String get copyLink => 'Copy the link';
+  @override
+  String get linkCopied => 'Link copied!';
+  @override
   String get notNow => 'Not now';
   @override
   String get settings => 'Settings';

@@ -35,6 +35,22 @@ class StringsPt extends Strings {
   @override
   String get homeScreenInviteYes => 'Ver como';
   @override
+  String get headerTest => 'Testar no Android';
+  @override
+  String get headerTestTitle => 'Teste o app no seu Android';
+  @override
+  String get headerTestText => 'Quem testa fica com 3 temas especiais.';
+  @override
+  String get headerStoreTitle => 'Leve o V-Ludo no seu Android';
+  @override
+  String get headerStoreText => 'No app você joga até sem internet.';
+  @override
+  String get headerScan => 'Aponte a câmera do celular';
+  @override
+  String get copyLink => 'Copiar o link';
+  @override
+  String get linkCopied => 'Link copiado!';
+  @override
   String get notNow => 'Agora não';
   @override
   String get settings => 'Configurações';

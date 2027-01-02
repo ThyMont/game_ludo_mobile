@@ -68,6 +68,17 @@ abstract class Strings {
   // O mesmo lugar, no navegador do iPhone e do iPad
   String get homeScreenInvite;
   String get homeScreenInviteYes;
+
+  // Cabeçalho, no navegador do computador
+  String get headerTest;
+  String get headerTestTitle;
+  String get headerTestText;
+  String get headerStoreTitle;
+  String get headerStoreText;
+  String get headerScan;
+  String get copyLink;
+  String get linkCopied;
+
   String get notNow;
 
   String get settings;

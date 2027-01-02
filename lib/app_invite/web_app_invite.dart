@@ -9,6 +9,7 @@ external _Page? get _page;
 extension type _Page(JSObject _) implements JSObject {
   external String cartao();
   external String cartaoInicial();
+  external String cabecalho();
   external void aceitar();
   external void recusar();
   external void recusarInicial();
@@ -28,6 +29,12 @@ class _WebAppInvite implements AppInvite {
 
   @override
   AppInviteKind? get homeCard => _kind(_page.cartaoInicial());
+
+  @override
+  HeaderInvite? get header => switch (_kind(_page.cabecalho())) {
+    null => null,
+    final kind => (kind: kind, link: Uri.base.resolve('/play/?convite=1')),
+  };
 
   static AppInviteKind? _kind(String name) => switch (name) {
     'teste' => AppInviteKind.closedTest,
