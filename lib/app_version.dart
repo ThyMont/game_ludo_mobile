@@ -36,3 +36,8 @@ String? formatAppVersion(String version, String build) {
   if (version.isEmpty) return null;
   return build.isEmpty ? version : '$version ($build)';
 }
+
+/// A versão sem o número do build: "0.1.0 (1)" vira "0.1.0". É a da tela
+/// inicial; o número completo fica no Sobre, para os relatos dos testadores.
+String shortAppVersion(String version) =>
+    version.replaceFirst(RegExp(r' \(\d+\)$'), '');

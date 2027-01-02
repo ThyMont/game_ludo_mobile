@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../app_version.dart';
 import '../l10n/strings.dart';
 
 import '../game/game_setup.dart';
@@ -298,7 +299,7 @@ class _MenuDeModosState extends State<_MenuDeModos> {
         if (AppScope.of(context).version case final version?) ...[
           const SizedBox(height: 12),
           Text(
-            context.s.versionLabel(version),
+            context.s.versionLabel(shortAppVersion(version)),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: context.palette.mutedInk),
           ),
