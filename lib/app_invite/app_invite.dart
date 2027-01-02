@@ -5,9 +5,13 @@ enum AppInviteKind {
 
   /// Depois do lançamento: a página do app na loja.
   store,
+
+  /// No iPhone e no iPad: os passos para salvar na tela de início.
+  homeScreen,
 }
 
-/// Convite para baixar o app, feito a quem joga no navegador do Android.
+/// Convite para baixar o app, feito a quem joga no navegador do Android, ou
+/// para salvar o jogo na tela de início, no iPhone e no iPad.
 ///
 /// Quem decide se ele aparece é a página (`web/convite/convite.js`).
 abstract interface class AppInvite {

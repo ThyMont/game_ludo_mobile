@@ -30,6 +30,11 @@ class StringsPt extends Strings {
   @override
   String get storeInviteYes => 'Baixar o app';
   @override
+  String get homeScreenInvite =>
+      'Deixe o V-Ludo na tela de início do seu aparelho.';
+  @override
+  String get homeScreenInviteYes => 'Ver como';
+  @override
   String get notNow => 'Agora não';
   @override
   String get settings => 'Configurações';

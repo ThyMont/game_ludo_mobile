@@ -25,6 +25,7 @@ class _WebAppInvite implements AppInvite {
   AppInviteKind? get card => switch (_page.cartao()) {
     'teste' => AppInviteKind.closedTest,
     'loja' => AppInviteKind.store,
+    'inicio' => AppInviteKind.homeScreen,
     _ => null,
   };
 
