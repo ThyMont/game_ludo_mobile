@@ -100,6 +100,10 @@ Response invitePage(Request request, Lobby lobby, InviteConfig config) {
   final noApp = request.url.queryParameters['app'] == 'nao';
   final intent = Uri.encodeComponent('$origin/sala/$code?app=nao');
   final store = config.storeUrl;
+  // No Android, o /play abriria o app; aqui a pessoa escolheu o navegador.
+  final web = android
+      ? '/app/?sala=$code&amp;navegador=1'
+      : '/play/?sala=$code';
   final body =
       '''
 <img src="/app/icons/Icon-512.png" alt="V-Ludo">
@@ -109,7 +113,7 @@ ${closed == null ? '<p>${t.subtitle}</p>' : ''}
 ${closed == null ? '' : '<p class="note">$closed</p>'}
 ${noApp ? '<p class="note">${t.noApp}</p>' : ''}
 ${android && package != null && !noApp ? '<a class="b m" href="intent://${Uri.parse(origin).authority}/sala/$code#Intent;scheme=${Uri.parse(origin).scheme};package=$package;S.browser_fallback_url=$intent;end">${t.openApp}</a>' : ''}
-<a class="b${android && !noApp ? '' : ' m'}" href="/app/?sala=$code">${t.playWeb}</a>
+<a class="b${android && !noApp ? '' : ' m'}" href="$web">${t.playWeb}</a>
 ${android && store != null ? '<a class="b" href="${const HtmlEscape().convert(store)}">${t.install}</a>' : ''}
 <small>${t.manual}</small>
 ''';

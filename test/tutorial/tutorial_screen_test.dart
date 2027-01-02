@@ -128,6 +128,62 @@ void main() {
     expect(find.byType(TutorialScreen), findsNothing);
   });
 
+  for (final landscape in [false, true]) {
+    final way = landscape ? 'deitado' : 'em pé';
+    testWidgets('tocar no tabuleiro rola o dado ($way)', (tester) async {
+      usePhone(tester);
+      if (landscape) {
+        tester.view.physicalSize = const Size(900, 412) * 2.625;
+      }
+      // Lição do 6: rola, escolhe a peça e rola de novo.
+      await tester.pumpWidget(
+        const MaterialApp(home: TutorialScreen(lesson: 2)),
+      );
+      await tester.pump();
+      int rolls() => tester.widget<DiceView>(find.byType(DiceView)).rollId;
+      BoardView board() => tester.widget<BoardView>(find.byType(BoardView));
+      final center = tester.getCenter(find.byType(BoardView));
+      Future<void> tapBoard() async {
+        await tester.tapAt(center);
+        await tester.pump();
+      }
+
+      // O toque que abriu a lição ainda não vale.
+      await tapBoard();
+      expect(rolls(), 0);
+
+      await tester.pump(const Duration(milliseconds: 500));
+      await tapBoard();
+      expect(rolls(), 1);
+      for (var i = 0; i < 40 && board().selectableMoves.isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      // Escolhendo a peça, tocar no vazio não faz nada.
+      expect(board().selectableMoves, isNotEmpty);
+      await tapBoard();
+      expect(rolls(), 1);
+      expect(board().selectableMoves, isNotEmpty);
+
+      // A peça anda com um toque nela; logo que a vez volta, um toque a mais
+      // não rola.
+      await tester.tap(find.bySemanticsLabel(RegExp('^Mover peça 1 ')));
+      await tester.pump();
+      final roll = find.widgetWithText(FilledButton, 'Rolar dado');
+      for (var i = 0; i < 80 && roll.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(roll, findsOneWidget);
+      await tapBoard();
+      expect(rolls(), 1);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tapBoard();
+      expect(rolls(), 2);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+    });
+  }
+
   testWidgets('aberto no meio da partida, terminar volta para ela', (
     tester,
   ) async {

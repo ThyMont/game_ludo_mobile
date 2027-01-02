@@ -34,12 +34,18 @@
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
+  <!-- O iPhone abre o ícone da tela de início em tela cheia, mesmo sem o
+       manifest (veja mudanca.js). -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="V-Ludo">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <!-- Antes do jogo, para ele já achar os dados no lugar. -->
+  <script src="mudanca.js"></script>
 
   <title>V-Ludo</title>
   <link rel="manifest" href="manifest.json">
@@ -53,6 +59,8 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
-  <script src="flutter_bootstrap.js" async></script>
+  <!-- Carrega o flutter_bootstrap.js. No Android, antes disso pode convidar
+       a baixar o app. -->
+  <script src="convite/convite.js"></script>
 </body>
 </html>

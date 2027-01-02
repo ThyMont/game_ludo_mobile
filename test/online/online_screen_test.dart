@@ -92,8 +92,8 @@ void main() {
     }
     expect(store.read('ludo.online.session'), isNotNull);
 
-    // Sair pela bandeira: na partida rápida avisa que conta como derrota.
-    await tester.tap(find.byTooltip('Desistir da partida'));
+    // Sair pela porta: na partida rápida avisa que conta como derrota.
+    await tester.tap(find.byTooltip('Sair da partida'));
     await settle();
     expect(find.textContaining('conta como derrota'), findsOneWidget);
     await tester.tap(find.text('Sair'));

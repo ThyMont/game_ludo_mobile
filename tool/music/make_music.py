@@ -1,10 +1,12 @@
-"""Compõe a música de fundo em loop de cada estilo (assets/music/<estilo>.wav).
+"""Compõe a música de fundo em loop de cada estilo em WAV.
 
 Tudo sintetizado aqui (sem samples de terceiros). Cada faixa tem um número
 inteiro de compassos e as caudas das notas que passam do fim voltam para o
 começo, então o loop emenda sem clique. Rodar da raiz do projeto:
 python3 tool/music/make_music.py [pasta de saída] [estilos...]
-Ex.: python3 tool/music/make_music.py assets/music elements
+Ex.: python3 tool/music/make_music.py build/music elements
+
+Os WAV não vão para o jogo: depois, rode tool/music/compress_music.py.
 """
 import os
 import sys
@@ -363,7 +365,7 @@ def dogs():
 
 
 if __name__ == '__main__':
-    out = sys.argv[1] if len(sys.argv) > 1 else 'assets/music'
+    out = sys.argv[1] if len(sys.argv) > 1 else 'build/music'
     only = sys.argv[2:]
     for name, fn in [('classic', classic), ('wood', wood), ('neon', neon), ('candy', candy),
                      ('elements', elements), ('dogs', dogs)]:

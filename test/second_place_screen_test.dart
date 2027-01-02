@@ -119,9 +119,6 @@ class FriendsRoom {
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text('Online'));
     await table.until(find.text('Criar sala'));
-    await tester.ensureVisible(find.text('3').first);
-    await tester.tap(find.text('3').first);
-    await tester.pump();
     await tester.ensureVisible(find.text('Criar sala'));
     await tester.tap(find.text('Criar sala'));
     await table.until(find.text('Convidar no WhatsApp'));
@@ -135,6 +132,10 @@ class FriendsRoom {
       await table.wait(() => client.room != null);
       table.friends.add(client);
     }
+    await table.until(find.text('Caio'));
+    await tester.ensureVisible(find.text('Começar agora'));
+    await tester.pump();
+    await tester.tap(find.text('Começar agora'));
     await table.until(find.byType(GameScreen));
     await table.wait(() => table.friends.every((c) => c.game != null));
     return table;
@@ -210,9 +211,12 @@ void main() {
     expect(find.byType(EndOverlay), findsNothing);
     expect(GameSaves(store).load()!.state.winner, PlayerColor.yellow);
 
-    await tester.tap(find.byTooltip('Desistir da partida'));
+    await tester.tap(find.byTooltip('Sair da partida'));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Vale a sua colocação de agora.'), findsOneWidget);
+    expect(
+      find.textContaining('vale a sua colocação de agora'),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Encerrar'));
     // Se a máquina estava jogando, a pausa dela ainda termina.
     await tester.pump(const Duration(seconds: 5));

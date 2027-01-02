@@ -1,7 +1,7 @@
 name: ludo
 description: "Protótipo de jogo de ludo"
 publish_to: 'none'
-version: 0.1.0+3
+version: 0.2.0+5
 
 environment:
   sdk: ^3.14.3
@@ -42,7 +42,12 @@ flutter:
     - assets/sounds/candy/
     - assets/sounds/elements/
     - assets/sounds/dogs/
-    - assets/music/
+    # Vorbis repete sem emenda no Android, mas não toca em iPhones antigos:
+    # navegador e iOS usam MP3. Cada plataforma só leva o seu formato.
+    - path: assets/music/
+      platforms: [android]
+    - path: assets/music/mp3/
+      platforms: [web, ios]
     - assets/play_games/
     - assets/fonts/Fredoka-OFL.txt
     - assets/fonts/Nunito-OFL.txt

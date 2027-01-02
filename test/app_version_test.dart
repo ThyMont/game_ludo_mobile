@@ -11,7 +11,13 @@ void main() {
     expect(formatAppVersion('', ''), isNull);
   });
 
-  testWidgets('a tela inicial mostra a versão do pacote instalado', (
+  test('a versão curta tira só o número do build', () {
+    expect(shortAppVersion('0.1.0 (4)'), '0.1.0');
+    expect(shortAppVersion('0.1.0-dev (12)'), '0.1.0-dev');
+    expect(shortAppVersion('0.1.0'), '0.1.0');
+  });
+
+  testWidgets('a tela inicial mostra a versão do pacote, sem o build', (
     tester,
   ) async {
     PackageInfo.setMockInitialValues(
@@ -22,7 +28,8 @@ void main() {
       buildSignature: '',
     );
     await tester.pumpWidget(LudoApp(version: await readAppVersion()));
-    expect(find.text('Versão 1.2.3 (45)'), findsOneWidget);
+    expect(find.text('Versão 1.2.3'), findsOneWidget);
+    expect(find.textContaining('(45)'), findsNothing);
   });
 
   testWidgets('sem a versão, a tela inicial não mostra a linha', (

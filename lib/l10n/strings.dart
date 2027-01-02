@@ -59,6 +59,17 @@ abstract class Strings {
   String get back;
   String get close;
   String get backToMenu;
+
+  // Convite para o app, no fim da partida (só no navegador do Android)
+  String get testInvite;
+  String get testInviteYes;
+  String get storeInvite;
+  String get storeInviteYes;
+  // O mesmo lugar, no navegador do iPhone e do iPad
+  String get homeScreenInvite;
+  String get homeScreenInviteYes;
+  String get notNow;
+
   String get settings;
   String get loading;
   String get you;
@@ -151,11 +162,11 @@ abstract class Strings {
   String get startGame;
 
   // Partida
-  String get resignQuestion;
   String get resignBody;
   String get keepPlaying;
   String get resign;
-  String get resignTooltip;
+  String get leaveGame;
+  String get saveAndLeave;
   String get yourTurn;
   String get playing;
   String inCenter(int n);
@@ -198,7 +209,6 @@ abstract class Strings {
   String get keepGoingQuestion;
   String get keepGoing;
   String get seeResults;
-  String get endNowQuestion;
   String get endNowBody;
   String get endNow;
 

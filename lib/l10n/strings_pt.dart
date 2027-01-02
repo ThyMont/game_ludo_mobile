@@ -21,6 +21,22 @@ class StringsPt extends Strings {
   @override
   String get backToMenu => 'Voltar ao menu';
   @override
+  String get testInvite =>
+      'Teste o app antes de todos e fique com 3 temas especiais.';
+  @override
+  String get testInviteYes => 'Quero testar';
+  @override
+  String get storeInvite => 'Gostou? No app você joga até sem internet.';
+  @override
+  String get storeInviteYes => 'Baixar o app';
+  @override
+  String get homeScreenInvite =>
+      'Deixe o V-Ludo na tela de início do seu aparelho.';
+  @override
+  String get homeScreenInviteYes => 'Ver como';
+  @override
+  String get notNow => 'Agora não';
+  @override
   String get settings => 'Configurações';
   @override
   String get loading => 'Carregando';
@@ -211,17 +227,16 @@ class StringsPt extends Strings {
   String get startGame => 'Iniciar partida';
 
   @override
-  String get resignQuestion => 'Desistir da partida?';
-  @override
   String get resignBody =>
-      'A partida será encerrada e não poderá ser continuada. '
-      'Para só pausar, use a seta de voltar.';
+      'A partida fica salva para você continuar depois. Se desistir, ela acaba e conta como derrota.';
   @override
   String get keepPlaying => 'Continuar jogando';
   @override
   String get resign => 'Desistir';
   @override
-  String get resignTooltip => 'Desistir da partida';
+  String get leaveGame => 'Sair da partida';
+  @override
+  String get saveAndLeave => 'Salvar e sair';
   @override
   String get yourTurn => 'Sua vez';
   @override
@@ -298,9 +313,8 @@ class StringsPt extends Strings {
   @override
   String get seeResults => 'Ver placar';
   @override
-  String get endNowQuestion => 'Encerrar a partida?';
-  @override
-  String get endNowBody => 'Vale a sua colocação de agora.';
+  String get endNowBody =>
+      'A partida fica salva para você continuar depois. Se encerrar, vale a sua colocação de agora.';
   @override
   String get endNow => 'Encerrar';
 

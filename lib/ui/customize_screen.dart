@@ -58,7 +58,14 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
               );
               return Column(
                 children: [
-                  _Header(title: context.s.customize),
+                  // Deitada, claro e escuro ficam na barra do título, e os
+                  // temas ganham a altura.
+                  _Header(
+                    title: context.s.customize,
+                    trailing: isLandscape(context)
+                        ? _ModePicker(settings: settings)
+                        : null,
+                  ),
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, c) => c.maxWidth > c.maxHeight * 1.15
@@ -132,9 +139,10 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.title});
+  const _Header({required this.title, this.trailing});
 
   final String title;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -159,6 +167,21 @@ class _Header extends StatelessWidget {
               icon: const Icon(Icons.chevron_left),
             ),
           ),
+          if (trailing case final trailing?)
+            Positioned.fill(
+              right: 12,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FractionallySizedBox(
+                  widthFactor: 0.38,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: trailing,
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -415,8 +438,10 @@ class _ThemeList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _ModePicker(settings: settings),
-        const SizedBox(height: 14),
+        if (!wide) ...[
+          _ModePicker(settings: settings),
+          const SizedBox(height: 14),
+        ],
         grid(all.where((id) => !id.special)),
         const SizedBox(height: 16),
         _SectionNote(

@@ -63,7 +63,7 @@ class StatsScreen extends StatelessWidget {
     );
     final numbers = _Card(
       child: Wrap(
-        runSpacing: 14,
+        runSpacing: isLandscape(context) ? 8 : 14,
         children: [
           _Stat(s.games, '${p.games}'),
           _Stat(s.wins, '${p.wins}'),
@@ -76,6 +76,7 @@ class StatsScreen extends StatelessWidget {
         ],
       ),
     );
+    final wide = isLandscape(context);
     final modes = _Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -89,6 +90,10 @@ class StatsScreen extends StatelessWidget {
         ],
       ),
     );
+    final levels = [
+      for (final (i, l) in LevelProgress.levels.indexed)
+        '${s.levelName(i)}: ${l.xp} XP',
+    ];
     final rules = _Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -101,8 +106,8 @@ class StatsScreen extends StatelessWidget {
           _Rule(s.ruleResign),
           const SizedBox(height: 8),
           _Title(s.levels),
-          for (final (i, l) in LevelProgress.levels.indexed)
-            _Rule('${s.levelName(i)}: ${l.xp} XP'),
+          // Deitada, os níveis seguem na mesma linha, para caber maior.
+          for (final text in wide ? [levels.join(' · ')] : levels) _Rule(text),
         ],
       ),
     );
@@ -141,9 +146,9 @@ class StatsScreen extends StatelessWidget {
                 ),
               ),
               Expanded(
-                child: isLandscape(context)
+                child: wide
                     ? FitPage(
-                        minWidth: 980,
+                        minWidth: 840,
                         maxWidth: 980,
                         padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
                         child: SideBySide(
@@ -226,7 +231,7 @@ class _Card extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(isLandscape(context) ? 12 : 16),
       decoration: BoxDecoration(
         color: palette.surface,
         borderRadius: BorderRadius.circular(16),
@@ -366,15 +371,17 @@ class _ProfileHeader extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      displayName(s, profile),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: AppFonts.title,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        color: palette.ink,
+                    // Apelido comprido encolhe, em vez de ser cortado.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        displayName(s, profile),
+                        style: TextStyle(
+                          fontFamily: AppFonts.title,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          color: palette.ink,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 2),

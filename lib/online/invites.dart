@@ -18,7 +18,10 @@ class Invites extends ChangeNotifier with WidgetsBindingObserver {
   Future<bool> didPushRouteInformation(
     RouteInformation routeInformation,
   ) async {
-    if (!isInvite(routeInformation.uri)) return false;
+    if (!isInvite(routeInformation.uri)) {
+      // O link do jogo só traz o app para a frente, na tela em que estava.
+      return isGame(routeInformation.uri);
+    }
     final code = codeIn(routeInformation.uri);
     if (code != null) receive(code);
     return true;
@@ -48,8 +51,11 @@ class Invites extends ChangeNotifier with WidgetsBindingObserver {
       link.pathSegments.firstOrNull == 'sala' ||
       link.queryParameters.containsKey('sala');
 
+  /// O link é o do jogo (`https://servidor/play`)?
+  static bool isGame(Uri link) => link.pathSegments.firstOrNull == 'play';
+
   /// Código da sala em `https://servidor/sala/K7QX` ou, no navegador, em
-  /// `/app/?sala=K7QX`.
+  /// `/play/?sala=K7QX`.
   static String? codeIn(Uri link) {
     final segments = link.pathSegments;
     final raw = segments.length == 2 && segments.first == 'sala'
