@@ -101,18 +101,23 @@ void main() {
     );
   });
 
-  testWidgets('deitado, perfil e personalizar não encolhem demais', (
-    tester,
-  ) async {
-    await visitMenus(
-      tester,
-      const Size(775, 366),
-      settings: pt,
-      onScreen: (screen) async {
-        if (screen == 'perfil' || screen == 'personalizar') {
-          expect(_scale(tester), greaterThan(0.85), reason: screen);
-        }
-      },
-    );
-  });
+  testWidgets(
+    'deitado, perfil, configurações e personalizar não encolhem demais',
+    (tester) async {
+      await visitMenus(
+        tester,
+        const Size(775, 366),
+        settings: pt,
+        onScreen: (screen) async {
+          if (const {
+            'perfil',
+            'configuracoes',
+            'personalizar',
+          }.contains(screen)) {
+            expect(_scale(tester), greaterThan(0.85), reason: screen);
+          }
+        },
+      );
+    },
+  );
 }
