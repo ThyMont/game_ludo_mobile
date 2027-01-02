@@ -30,8 +30,10 @@ void main() {
   });
 
   for (final (name, size) in const [
-    ('em-pe', Size(390, 844)),
-    ('deitado', Size(827, 386)),
+    ('em-pe', Size(384, 823)),
+    ('deitado', Size(823, 384)),
+    ('celular-em-pe', Size(384, 724)),
+    ('celular-deitado', Size(775, 366)),
   ]) {
     testWidgets(name, (tester) async {
       tester.view.devicePixelRatio = 2;
@@ -40,6 +42,7 @@ void main() {
       await playRoom(
         tester,
         fill: true,
+        settings: const {'ludo.boardStyle': 'wood', 'ludo.themeMode': 'dark'},
         wrap: (app) => RepaintBoundary(key: _key, child: app),
         onScreen: (screen) => tester.runAsync(() async {
           final boundary =

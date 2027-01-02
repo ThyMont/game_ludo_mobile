@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ludo/engine.dart';
 import 'package:ludo/main.dart';
@@ -19,6 +20,7 @@ const fillLabel = 'Completar com bots';
 Future<Room> playRoom(
   WidgetTester tester, {
   required bool fill,
+  Map<String, String> settings = const {},
   Widget Function(Widget app)? wrap,
   Future<void> Function(String screen)? onScreen,
 }) async {
@@ -52,6 +54,7 @@ Future<Room> playRoom(
       'ludo.tutorialSeen': 'true',
       'ludo.online.named': '1',
       'ludo.language': 'pt',
+      ...settings,
     }),
   );
   await tester.pumpWidget(wrap?.call(app) ?? app);
@@ -107,6 +110,16 @@ Future<Room> playRoom(
 }
 
 void main() {
+  // As letras do app: as dos testes são maiores e mudariam as medidas.
+  setUpAll(() async {
+    for (final font in ['Nunito', 'Fredoka']) {
+      final bytes = File('assets/fonts/$font.ttf').readAsBytesSync();
+      final loader = FontLoader(font)
+        ..addFont(Future.value(ByteData.sublistView(bytes)));
+      await loader.load();
+    }
+  });
+
   for (final (fill, players) in [(true, 4), (false, 2)]) {
     testWidgets('sala com 2 pessoas, chave $fill: $players jogam', (
       tester,
@@ -114,6 +127,38 @@ void main() {
       usePhone(tester);
       final room = await playRoom(tester, fill: fill);
       expect(room.state!.players, hasLength(players));
+    });
+  }
+
+  // A área útil de um celular comum, já sem as barras do sistema.
+  for (final size in const [Size(384, 724), Size(775, 366)]) {
+    testWidgets('a sala inteira cabe na tela, sem rolar: $size', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 2;
+      tester.view.physicalSize = size * 2;
+      addTearDown(tester.view.reset);
+      await playRoom(
+        tester,
+        fill: true,
+        onScreen: (screen) async {
+          if (screen != 'ligada') return;
+          for (final text in [
+            'Convidar no WhatsApp',
+            fillLabel,
+            'Começar com 2 bots',
+            'Sair da sala',
+          ]) {
+            expect(find.text(text).hitTestable(), findsOneWidget);
+          }
+          // Sem encolher: o botão continua com o tamanho normal.
+          final start = tester.getRect(
+            find.widgetWithText(FilledButton, 'Começar com 2 bots'),
+          );
+          expect(start.height, greaterThan(50));
+          expect(start.bottom, lessThanOrEqualTo(size.height));
+        },
+      );
     });
   }
 
