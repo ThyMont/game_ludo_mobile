@@ -41,7 +41,12 @@ flutter:
     - assets/sounds/candy/
     - assets/sounds/elements/
     - assets/sounds/dogs/
-    - assets/music/
+    # Vorbis repete sem emenda no Android, mas não toca em iPhones antigos:
+    # navegador e iOS usam MP3. Cada plataforma só leva o seu formato.
+    - path: assets/music/
+      platforms: [android]
+    - path: assets/music/mp3/
+      platforms: [web, ios]
     - assets/fonts/Fredoka-OFL.txt
     - assets/fonts/Nunito-OFL.txt
   fonts:

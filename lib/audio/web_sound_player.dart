@@ -144,9 +144,11 @@ class WebMusicPlayer implements MusicPlayer {
         _stopSource();
         final source = ctx.createBufferSource()
           ..buffer = buffer
-          ..loop = true;
+          ..loop = true
+          ..loopStart = musicLoopLead
+          ..loopEnd = musicLoopLead + musicLoopSeconds(style);
         source.connect(gain);
-        source.start();
+        source.start(0, musicLoopLead);
         _source = source;
         _playingStyle = style;
       } on Object {
