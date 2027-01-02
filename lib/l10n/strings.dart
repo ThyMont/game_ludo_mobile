@@ -138,6 +138,13 @@ abstract class Strings {
   List<String> get rules;
   String get aboutBlurb;
   String get howToPlay;
+
+  /// Nomes curtos dos botões da tela inicial.
+  String get homeProgress;
+  String get homeFeedback;
+  String get homeSettings;
+  String get characters;
+  String get shop;
   String get credits;
   String creditsText(String author);
 

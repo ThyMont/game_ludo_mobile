@@ -19,8 +19,8 @@ Future<void> _open(
 ) async {
   await tester.pumpWidget(LudoApp(store: store, phase: phase));
   await tester.pumpAndSettle();
-  await tester.ensureVisible(find.byIcon(Icons.palette_outlined));
-  await tester.tap(find.byIcon(Icons.palette_outlined));
+  await tester.ensureVisible(find.byIcon(Icons.palette_rounded));
+  await tester.tap(find.byIcon(Icons.palette_rounded));
   await tester.pumpAndSettle();
 }
 
