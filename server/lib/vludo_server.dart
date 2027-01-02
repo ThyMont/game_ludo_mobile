@@ -76,8 +76,10 @@ Handler buildHandler(
     if (app != null && (path == 'app' || path.startsWith('app/'))) {
       // No endereço público só existe o /play: é o mesmo site, e o que o
       // navegador guardou continua lá. Os arquivos seguem em /app/.
+      // Com `?navegador=1` fica aqui: no Android, o /play abre o app.
       final page = path == 'app' || path == 'app/' || path == 'app/index.html';
-      if (page && request.headers['host'] == publicHost) {
+      final stay = request.url.queryParameters.containsKey('navegador');
+      if (page && !stay && request.headers['host'] == publicHost) {
         final query = request.url.hasQuery ? '?${request.url.query}' : '';
         return Response.found('/play/$query');
       }

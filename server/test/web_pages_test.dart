@@ -55,7 +55,7 @@ void main() {
         'package=com.thymont.ludo.dev;',
       ),
     );
-    expect(html, contains('href="/play/?sala=$code"'));
+    expect(html, contains('href="/app/?sala=$code&amp;navegador=1"'));
     expect(html, contains('content="https://vludo.example/app/icons/'));
     expect(html, isNot(contains('class="note"')));
     expect(html, isNot(contains('Play Store')));

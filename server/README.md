@@ -104,6 +104,8 @@ dart test
 - `GET /app/`: o mesmo app, no endereço antigo. No domínio, redireciona para
   `/play/`. Em `*.fly.dev`, a página leva
   para o `/play` do domínio com o progresso salvo (`web/mudanca.js`).
+  No Android com o app instalado, o `/play` abre o app; `/app/?navegador=1`
+  fica sempre no navegador.
 - `GET /sala/CODIGO`: página do convite. No Android com o app instalado, o
   link abre direto na sala; sem ele, a página oferece jogar no navegador.
 - `GET /.well-known/assetlinks.json`: autoriza o app a abrir esses links. Usa

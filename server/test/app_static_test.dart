@@ -71,6 +71,8 @@ void main() {
     }
     expect((await open('vludo.example', '/app/main.dart.js')).statusCode, 200);
     expect((await open('antigo.example', '/app/')).statusCode, 200);
+    final stay = await open('vludo.example', '/app/?sala=K7QX&navegador=1');
+    expect(stay.statusCode, 200);
   });
 
   test('sem build, /app/ não existe', () async {
