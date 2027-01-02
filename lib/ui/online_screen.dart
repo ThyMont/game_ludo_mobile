@@ -880,6 +880,13 @@ class _OnlineScreenState extends State<OnlineScreen>
     final palette = context.palette;
     final wide = isLandscape(context);
     final mine = seat.color == client.me;
+    final host = seat.color == room.host;
+    // Deitada, a estrela desce para sobrar largura para o apelido.
+    final star = Icon(
+      Icons.star,
+      size: wide ? 14 : 18,
+      color: palette.mutedInk,
+    );
     final note = !seat.ready
         ? o.seatDeciding
         : wide && mine
@@ -898,12 +905,23 @@ class _OnlineScreenState extends State<OnlineScreen>
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
-          if (note != null)
-            Text(
-              note,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: palette.mutedInk),
+          if (note != null || (wide && host))
+            Row(
+              children: [
+                if (note != null)
+                  Flexible(
+                    child: Text(
+                      note,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: palette.mutedInk),
+                    ),
+                  ),
+                if (wide && host) ...[
+                  if (note != null) const SizedBox(width: 4),
+                  star,
+                ],
+              ],
             ),
         ],
       ),
@@ -915,8 +933,7 @@ class _OnlineScreenState extends State<OnlineScreen>
             color: palette.mutedInk,
             semanticLabel: o.seatAway,
           ),
-        if (seat.color == room.host)
-          Icon(Icons.star, size: 18, color: palette.mutedInk),
+        if (host && !wide) star,
       ],
     );
   }
