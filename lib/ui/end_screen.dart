@@ -220,11 +220,15 @@ class _EndOverlayState extends State<EndOverlay>
               ),
             )
           else
-            Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
+            // Cabe inteiro, com os dois botões à vista.
+            SafeArea(
+              child: FitPage(
+                maxWidth: 420,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
                 child: Container(
-                  constraints: const BoxConstraints(maxWidth: 420),
                   padding: const EdgeInsets.fromLTRB(24, 24, 24, 22),
                   decoration: look.card(winnerColor),
                   child: Column(

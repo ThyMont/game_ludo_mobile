@@ -352,66 +352,60 @@ class _LevelChip extends StatelessWidget {
               onTap: onTap,
               child: Padding(
                 padding: EdgeInsets.fromLTRB(me == null ? 16 : 6, 6, 10, 6),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (me != null) ...[
-                      ProfileAvatar(color: me.avatar, size: 32),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        flex: 3,
-                        child: Text(
+                // Apelido ou nível comprido encolhe o conjunto, sem cortar.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (me != null) ...[
+                        ProfileAvatar(color: me.avatar, size: 32),
+                        const SizedBox(width: 8),
+                        Text(
                           displayName(s, me),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
                             color: palette.ink,
                           ),
                         ),
-                      ),
-                      Container(
-                        width: 1,
-                        height: 18,
-                        margin: const EdgeInsets.symmetric(horizontal: 8),
-                        color: palette.gridLine,
-                      ),
-                    ],
-                    // Nível comprido com letra grande encolhe em vez de
-                    // estourar a linha.
-                    Flexible(
-                      flex: 2,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          name,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: palette.ink,
-                          ),
+                        Container(
+                          width: 1,
+                          height: 18,
+                          margin: const EdgeInsets.symmetric(horizontal: 8),
+                          color: palette.gridLine,
+                        ),
+                      ],
+                      Text(
+                        name,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: palette.ink,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                    LevelStars(
-                      stars: level.stars,
-                      color: accent,
-                      empty: palette.mutedInk,
-                      size: 16,
-                    ),
-                    if (me == null) ...[
-                      const SizedBox(width: 8),
-                      Text(
-                        '${level.xp} XP',
-                        style: TextStyle(fontSize: 13, color: palette.mutedInk),
+                      const SizedBox(width: 6),
+                      LevelStars(
+                        stars: level.stars,
+                        color: accent,
+                        empty: palette.mutedInk,
+                        size: 16,
+                      ),
+                      if (me == null) ...[
+                        const SizedBox(width: 8),
+                        Text(
+                          '${level.xp} XP',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: palette.mutedInk,
+                          ),
+                        ),
+                      ],
+                      Icon(
+                        Icons.chevron_right,
+                        size: 18,
+                        color: palette.mutedInk,
                       ),
                     ],
-                    Icon(
-                      Icons.chevron_right,
-                      size: 18,
-                      color: palette.mutedInk,
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

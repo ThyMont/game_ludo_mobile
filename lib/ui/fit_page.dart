@@ -23,7 +23,6 @@ class FitPage extends StatefulWidget {
     this.maxWidth = double.infinity,
     this.padding = EdgeInsets.zero,
     this.fill = true,
-    this.maxScale = 1,
   });
 
   final Widget child;
@@ -39,9 +38,6 @@ class FitPage extends StatefulWidget {
   /// Ocupa a altura toda, com o conteúdo no meio. Numa janela que sobe de
   /// baixo, false deixa ela só do tamanho do conteúdo.
   final bool fill;
-
-  /// Quanto o conteúdo pode crescer numa tela com espaço sobrando (tablet).
-  final double maxScale;
 
   @override
   State<FitPage> createState() => _FitPageState();
@@ -72,19 +68,9 @@ class _FitPageState extends State<FitPage> {
             ),
             child: Center(
               heightFactor: 1,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minWidth: widget.maxScale > 1
-                      ? math.min(
-                          c.maxWidth - widget.padding.horizontal,
-                          width * widget.maxScale,
-                        )
-                      : 0,
-                ),
-                child: FittedBox(
-                  fit: widget.maxScale > 1 ? BoxFit.contain : BoxFit.scaleDown,
-                  child: SizedBox(width: width, child: widget.child),
-                ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: SizedBox(width: width, child: widget.child),
               ),
             ),
           ),

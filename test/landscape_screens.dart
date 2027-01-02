@@ -8,6 +8,7 @@ import 'package:ludo/engine.dart';
 import 'package:ludo/main.dart';
 import 'package:ludo/progress/progress.dart';
 import 'package:ludo/storage/key_value_store.dart';
+import 'package:ludo/ui/tablet_zoom.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shelf/shelf_io.dart' as io;
 import 'package:vludo_server/vludo_server.dart';
@@ -121,10 +122,11 @@ Future<void> visitEnd(
       MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: ThemeData(fontFamily: 'Nunito'),
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(textScale)),
-          child: child!,
+        builder: (context, child) => TabletZoom(
+          builder: (context, media) => MediaQuery(
+            data: media.copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
         ),
         home: EndPreviewScreen(
           won: true,

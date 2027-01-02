@@ -26,6 +26,7 @@ import 'ui/fonts.dart';
 import 'ui/first_color_screen.dart';
 import 'ui/home_screen.dart';
 import 'ui/splash_screen.dart';
+import 'ui/tablet_zoom.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -261,37 +262,38 @@ class _LudoAppState extends State<LudoApp> {
           darkTheme: _theme(LudoPalette.dark),
           themeMode: _settings.themeMode,
           // Ícones das barras do sistema acompanham o tema.
-          builder: (context, child) {
-            final palette = context.palette;
-            final media = MediaQuery.of(context);
-            _applyStatusBar(media.orientation == Orientation.landscape);
-            final scale = _settings.textSize.scale(
-              screen: media.size,
-              system: media.textScaler.scale(14) / 14,
-            );
-            return AnnotatedRegion<SystemUiOverlayStyle>(
-              value:
-                  (palette.isDark
-                          ? SystemUiOverlayStyle.light
-                          : SystemUiOverlayStyle.dark)
-                      .copyWith(
-                        statusBarColor: Colors.transparent,
-                        systemNavigationBarColor: palette.background,
-                      ),
-              child: MediaQuery(
-                data: media.copyWith(textScaler: TextScaler.linear(scale)),
-                child: StringsScope(
-                  strings: _settings.language.strings,
-                  child: BoardStyleScope(
-                    settings: _settings,
-                    child: widget.testEnvironment
-                        ? TestEnvironmentFrame(child: child!)
-                        : child!,
+          builder: (context, child) => TabletZoom(
+            builder: (context, media) {
+              final palette = context.palette;
+              _applyStatusBar(media.orientation == Orientation.landscape);
+              final scale = _settings.textSize.scale(
+                screen: media.size,
+                system: media.textScaler.scale(14) / 14,
+              );
+              return AnnotatedRegion<SystemUiOverlayStyle>(
+                value:
+                    (palette.isDark
+                            ? SystemUiOverlayStyle.light
+                            : SystemUiOverlayStyle.dark)
+                        .copyWith(
+                          statusBarColor: Colors.transparent,
+                          systemNavigationBarColor: palette.background,
+                        ),
+                child: MediaQuery(
+                  data: media.copyWith(textScaler: TextScaler.linear(scale)),
+                  child: StringsScope(
+                    strings: _settings.language.strings,
+                    child: BoardStyleScope(
+                      settings: _settings,
+                      child: widget.testEnvironment
+                          ? TestEnvironmentFrame(child: child!)
+                          : child!,
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
           // Aberto por um convite, a rota inicial é o link dele: a primeira
           // tela é a mesma, e o convite segue por [Invites].
           onGenerateInitialRoutes: (_) => [_firstRoute],

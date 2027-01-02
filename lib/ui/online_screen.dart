@@ -331,13 +331,10 @@ class _OnlineScreenState extends State<OnlineScreen>
                               (client.room?.waiting ?? false)),
                       child: _body(context),
                     );
-                    final tablet =
-                        MediaQuery.sizeOf(context).shortestSide >= 600;
                     if (isLandscape(context)) {
                       return FitPage(
                         minWidth: 700,
                         maxWidth: _inLobby ? 920 : 820,
-                        maxScale: _inLobby && tablet ? 1.5 : 1,
                         padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
                         child: body,
                       );
@@ -346,17 +343,27 @@ class _OnlineScreenState extends State<OnlineScreen>
                       return FitPage(
                         minWidth: 320,
                         maxWidth: 480,
-                        maxScale: tablet ? 1.65 : 1,
                         padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
                         child: body,
                       );
                     }
-                    return SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-                      child: Center(
+                    // No meio da tela; se não couber, rola.
+                    return LayoutBuilder(
+                      builder: (context, c) => SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                         child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 420),
-                          child: body,
+                          constraints: BoxConstraints(
+                            minHeight: (c.maxHeight - 36).clamp(
+                              0,
+                              double.infinity,
+                            ),
+                          ),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 420),
+                              child: body,
+                            ),
+                          ),
                         ),
                       ),
                     );
@@ -375,10 +382,6 @@ class _OnlineScreenState extends State<OnlineScreen>
       !client.updateRequired &&
       !client.rematching &&
       (client.room?.waiting ?? false);
-
-  /// Em pé, os avisos descem um pouco; deitados, já ficam no meio da tela.
-  Widget _topSpace(BuildContext context) =>
-      SizedBox(height: isLandscape(context) ? 0 : 60);
 
   Widget _body(BuildContext context) {
     final room = client.room;
@@ -403,7 +406,7 @@ class _OnlineScreenState extends State<OnlineScreen>
     final o = context.s.online;
     final room = client.room;
     if (client.updateRequired && !_inGame) {
-      return Column(children: [_topSpace(context), const UpdateNotice()]);
+      return const UpdateNotice();
     }
     if (client.status != OnlineStatus.online && room == null) {
       return client.unreachable ? _unreachable(context) : _busy(o.connecting);
@@ -436,7 +439,6 @@ class _OnlineScreenState extends State<OnlineScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _topSpace(context),
         Icon(Icons.cloud_off, size: 48, color: palette.mutedInk),
         const SizedBox(height: 14),
         Text(
@@ -621,7 +623,6 @@ class _OnlineScreenState extends State<OnlineScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _topSpace(context),
         _card(context, [
           _heading(o.pausedTitle),
           const SizedBox(height: 6),
@@ -655,7 +656,6 @@ class _OnlineScreenState extends State<OnlineScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _topSpace(context),
         const Center(child: CircularProgressIndicator()),
         const SizedBox(height: 20),
         Text(
