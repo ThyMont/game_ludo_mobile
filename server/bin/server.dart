@@ -23,6 +23,7 @@ Future<void> main() async {
           appDir: appWebDir(),
           landingDir: landingPageDir(),
           invite: invite,
+          hideFromSearch: Platform.environment['VLUDO_TEST_SERVER'] == '1',
         ),
       );
 

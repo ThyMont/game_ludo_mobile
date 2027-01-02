@@ -17,6 +17,7 @@ import 'online/server_watch.dart';
 import 'progress/profile.dart';
 import 'progress/progress.dart';
 import 'storage/key_value_store.dart';
+import 'test_environment.dart';
 import 'ui/app_scope.dart';
 import 'ui/app_settings.dart';
 import 'ui/style/style_colors.dart';
@@ -55,6 +56,7 @@ Future<void> main() async {
       showSplash: true,
       serverProbe: (url) => probeServer(url, build: build),
       invites: invites,
+      testEnvironment: isTestEnvironment,
     ),
   );
 }
@@ -87,7 +89,11 @@ class LudoApp extends StatefulWidget {
     this.build,
     this.phase = AppInfo.phase,
     this.invites,
+    this.testEnvironment = false,
   });
+
+  /// Mostra a faixa "Ambiente de testes" em todas as telas.
+  final bool testEnvironment;
 
   /// Convites que chegam por link. Sem ele, a tela cria o seu.
   final Invites? invites;
@@ -276,7 +282,12 @@ class _LudoAppState extends State<LudoApp> {
                 data: media.copyWith(textScaler: TextScaler.linear(scale)),
                 child: StringsScope(
                   strings: _settings.language.strings,
-                  child: BoardStyleScope(settings: _settings, child: child!),
+                  child: BoardStyleScope(
+                    settings: _settings,
+                    child: widget.testEnvironment
+                        ? TestEnvironmentFrame(child: child!)
+                        : child!,
+                  ),
                 ),
               ),
             );
