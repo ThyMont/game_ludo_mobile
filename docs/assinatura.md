@@ -27,8 +27,8 @@ release usa a chave de debug, que a Play recusa.
 
 ## Gerar o pacote (AAB)
 
-1. Aumente o número depois do `+` em `version:` no `pubspec.yaml` (a Play
-   recusa um número repetido) e mantenha `AppInfo.version` igual.
+1. Atualize `version:` no `pubspec.yaml` seguindo `docs/versionamento.md`. O
+   número depois do `+` sempre aumenta: a Play recusa um número repetido.
 2. Rode:
 
 ```powershell
