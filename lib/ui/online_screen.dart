@@ -29,7 +29,9 @@ import 'update_notice.dart';
 /// Modo online: partida rápida (4 jogadores) ou sala com amigos por código.
 ///
 /// Se o app fechar no meio de uma partida, ao abrir esta tela de novo ela
-/// volta sozinha para a partida (o lugar fica guardado no aparelho).
+/// volta sozinha para a partida (o lugar fica guardado no aparelho). Se a
+/// pessoa saiu da partida com amigos de propósito, ela escolhe entre voltar
+/// e desistir.
 class OnlineScreen extends StatefulWidget {
   const OnlineScreen({super.key, this.client});
 
@@ -61,6 +63,13 @@ class _OnlineScreenState extends State<OnlineScreen>
     if (!mounted || code == null || _askingName) return;
     if (client.status != OnlineStatus.online || client.updateRequired) return;
     final room = client.room;
+    if (client.pausedMatch case final paused?) {
+      // Saiu de uma partida: o convite dela é a volta; outro espera a escolha.
+      if (paused.code != code) return;
+      _invites!.clear();
+      client.returnToMatch();
+      return;
+    }
     // Ainda voltando à sala guardada neste aparelho.
     if (room == null && client.savedSession != null && !_inGame) return;
     if (_inGame && room?.phase == 'finished') {
@@ -234,8 +243,12 @@ class _OnlineScreenState extends State<OnlineScreen>
     _inGame = false;
     if (!mounted) return;
     if (exit == OnlineExit.leave) {
-      // Na sala com amigos o lugar fica guardado; o app volta ao menu e a
-      // máquina joga até a pessoa voltar.
+      if (!quick) {
+        // Na sala com amigos o lugar fica guardado, e aqui a pessoa escolhe
+        // entre voltar e desistir.
+        client.pauseMatch();
+        return;
+      }
       Navigator.of(context).pop();
       return;
     }
@@ -246,6 +259,15 @@ class _OnlineScreenState extends State<OnlineScreen>
     }
     client.finishRoom();
     if (exit == OnlineExit.again && quick) _quick();
+  }
+
+  /// Desiste da partida com amigos: conta como derrota, sem pontos, e libera
+  /// o menu para começar outra.
+  void _giveUp(int players) {
+    AppScope.maybeOf(context)?.progress?.record(
+      MatchResult(players: players, placement: players, resigned: true),
+    );
+    client.giveUp();
   }
 
   void _quick() {
@@ -346,6 +368,8 @@ class _OnlineScreenState extends State<OnlineScreen>
         (client.status == OnlineStatus.online || room != null) &&
         !(client.updateRequired && !_inGame) &&
         !client.rematching &&
+        !client.returning &&
+        client.pausedMatch == null &&
         (room?.waiting ?? (!_inGame && client.queueWaiting == null));
     if (columns || !isLandscape(context)) return _content(context);
     // Aviso ou espera: uma coluna só, no meio.
@@ -369,6 +393,10 @@ class _OnlineScreenState extends State<OnlineScreen>
     if (client.rematching) return _busy(o.preparingRematch);
     if (room != null && room.waiting) return _lobby(context, room);
     if (room != null || _inGame) return _busy(o.reconnecting);
+    if (client.returning) return _busy(o.returning);
+    if (client.pausedMatch case final paused?) {
+      return _paused(context, paused.players);
+    }
     if (client.queueWaiting != null) return _queue(context);
     return _menu(context);
   }
@@ -581,6 +609,44 @@ class _OnlineScreenState extends State<OnlineScreen>
       ),
     ]);
     return _columns(context, quick, private);
+  }
+
+  /// Saiu de uma partida com amigos: voltar a ela ou desistir.
+  Widget _paused(BuildContext context, int players) {
+    final o = context.s.online;
+    final red = Theme.of(context).colorScheme.error;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _topSpace(context),
+        _card(context, [
+          _heading(o.pausedTitle),
+          const SizedBox(height: 6),
+          Text(
+            o.pausedBody,
+            style: TextStyle(color: context.palette.mutedInk),
+          ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
+            onPressed: client.returnToMatch,
+            icon: const Icon(Icons.play_arrow),
+            label: Text(o.returnToMatch, textAlign: TextAlign.center),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 48),
+              foregroundColor: red,
+              side: BorderSide(color: red),
+            ),
+            onPressed: () => _giveUp(players),
+            icon: const Icon(Icons.flag_outlined),
+            label: Text(o.giveUpAndNew, textAlign: TextAlign.center),
+          ),
+        ]),
+      ],
+    );
   }
 
   Widget _queue(BuildContext context) {
