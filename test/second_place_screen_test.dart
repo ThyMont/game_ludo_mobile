@@ -289,6 +289,7 @@ void main() {
     await table.win(1);
     await table.until(find.byType(WinnerBanner));
     final saved = PendingResult.read(store)!.result;
+    expect(saved.online, isTrue);
     expect(saved.resigned, isFalse);
     expect(saved.placement, inInclusiveRange(2, 3));
     expect(_games(store), 0);

@@ -12,6 +12,7 @@ class MatchResult {
     this.captures = 0,
     this.piecesHome = 0,
     this.resigned = false,
+    this.online = false,
   });
 
   /// Monta o resultado de [you] a partir do estado final.
@@ -19,12 +20,14 @@ class MatchResult {
     GameState state,
     PlayerColor you, {
     bool resigned = false,
+    bool online = false,
   }) => MatchResult(
     players: state.players.length,
     placement: resigned ? state.players.length : placementOf(state, you),
     captures: state.captures[you]!,
     piecesHome: state.pieces[you]!.where((x) => x == finishedProgress).length,
     resigned: resigned,
+    online: online,
   );
 
   /// Quantos jogadores tinha a partida (a pessoa e as máquinas).
@@ -35,6 +38,9 @@ class MatchResult {
   final int captures;
   final int piecesHome;
   final bool resigned;
+
+  /// Partida pela internet, contra outras pessoas.
+  final bool online;
 
   bool get won => placement == 1 && !resigned;
 }
@@ -206,6 +212,7 @@ class MatchRecord {
     'captures': result.captures,
     'home': result.piecesHome,
     if (result.resigned) 'resigned': true,
+    if (result.online) 'online': true,
     'xp': xp,
   };
 
@@ -217,6 +224,7 @@ class MatchRecord {
       captures: j['captures'] as int? ?? 0,
       piecesHome: j['home'] as int? ?? 0,
       resigned: j['resigned'] as bool? ?? false,
+      online: j['online'] as bool? ?? false,
     ),
     xp: j['xp'] as int? ?? 0,
   );
@@ -235,6 +243,7 @@ class PlayerProgress {
     this.bestStreak = 0,
     this.modes = const {},
     this.history = const [],
+    this.tutorialDone = false,
   });
 
   /// Quantas partidas o histórico guarda.
@@ -256,6 +265,9 @@ class PlayerProgress {
 
   /// Partidas mais recentes por último.
   final List<MatchRecord> history;
+
+  /// Já terminou o tutorial completo.
+  final bool tutorialDone;
 
   int get losses => games - wins;
   double get winRate => games == 0 ? 0 : wins / games;
@@ -281,8 +293,23 @@ class PlayerProgress {
         ...history.skip(math.max(0, history.length - historyLimit + 1)),
         MatchRecord(at: at, result: r, xp: score.total),
       ],
+      tutorialDone: tutorialDone,
     );
   }
+
+  PlayerProgress _withTutorial() => PlayerProgress(
+    xp: xp,
+    games: games,
+    wins: wins,
+    resigns: resigns,
+    captures: captures,
+    piecesHome: piecesHome,
+    streak: streak,
+    bestStreak: bestStreak,
+    modes: modes,
+    history: history,
+    tutorialDone: true,
+  );
 
   Map<String, Object?> toJson() => {
     'version': 1,
@@ -296,6 +323,7 @@ class PlayerProgress {
     'bestStreak': bestStreak,
     'modes': {for (final e in modes.entries) '${e.key}': e.value.toJson()},
     'history': [for (final m in history) m.toJson()],
+    if (tutorialDone) 'tutorial': true,
   };
 
   factory PlayerProgress.fromJson(Map<String, Object?> j) => PlayerProgress(
@@ -317,6 +345,7 @@ class PlayerProgress {
       for (final m in j['history'] as List? ?? const [])
         MatchRecord.fromJson((m as Map).cast<String, Object?>()),
     ],
+    tutorialDone: j['tutorial'] as bool? ?? false,
   );
 }
 
@@ -350,6 +379,9 @@ class ProgressStore {
 
   PlayerProgress get progress => _progress;
 
+  /// Avisa que a pessoa terminou uma partida ou o tutorial.
+  void Function()? onChanged;
+
   static PlayerProgress _load(KeyValueStore store) {
     final raw = store.read(_key);
     if (raw == null) return const PlayerProgress();
@@ -368,12 +400,20 @@ class ProgressStore {
     _store.write(_key, jsonEncode(progress.toJson()));
   }
 
+  /// Marca que a pessoa terminou o tutorial completo.
+  void completeTutorial() {
+    if (_progress.tutorialDone) return;
+    replace(_progress._withTutorial());
+    onChanged?.call();
+  }
+
   /// Soma a partida ao progresso e salva.
   MatchOutcome record(MatchResult result, {DateTime? at}) {
     final before = _progress;
     final score = Scoring.score(result, streakBefore: before.streak);
     _progress = before._with(result, score, at ?? DateTime.now());
     _store.write(_key, jsonEncode(_progress.toJson()));
+    onChanged?.call();
     return MatchOutcome(
       score: score,
       before: before.level,

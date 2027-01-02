@@ -15,6 +15,9 @@ import 'game/saved_game.dart';
 import 'l10n/strings.dart';
 import 'online/invites.dart';
 import 'online/online_client.dart';
+import 'play_games/play_games_api.dart';
+import 'play_games/play_games_ids.dart';
+import 'play_games/play_games_service.dart';
 import 'online/server_watch.dart';
 import 'progress/profile.dart';
 import 'progress/progress.dart';
@@ -57,6 +60,7 @@ Future<void> main() async {
       soundPlayer: createPlatformSoundPlayer(),
       musicPlayer: createPlatformMusicPlayer(),
       showSplash: true,
+      playGames: createPlayGamesApi(),
       serverProbe: (url) => probeServer(url, build: build),
       invites: invites,
       testEnvironment: isTestEnvironment,
@@ -90,6 +94,7 @@ class LudoApp extends StatefulWidget {
     this.showSplash = false,
     this.serverProbe,
     this.version,
+    this.playGames,
     this.build,
     this.phase = AppInfo.phase,
     this.invites,
@@ -108,6 +113,9 @@ class LudoApp extends StatefulWidget {
 
   /// Versão do pacote instalado. Sem ela, as telas não mostram a versão.
   final String? version;
+
+  /// Google Play Games. Sem ele, o app não fala do assunto.
+  final PlayGamesApi? playGames;
 
   /// Número do build instalado, que o servidor confere.
   final int? build;
@@ -143,6 +151,16 @@ class _LudoAppState extends State<LudoApp> {
   late final GameSaves _saves = GameSaves(_store);
   late final ProgressStore _progress = ProgressStore(_store);
   late final ProfileStore _profile = ProfileStore(_store);
+  late final PlayGamesService? _playGames = switch (widget.playGames) {
+    final api? => PlayGamesService(
+      api: api,
+      ids: playGamesAchievementIds,
+      store: _store,
+      progress: _progress,
+      profile: _profile,
+    ),
+    null => null,
+  };
   late final ServerWatch? _server = switch (widget.serverProbe) {
     final probe? => ServerWatch(() => probe(OnlineConfig.read(_store))),
     null => null,
@@ -168,6 +186,7 @@ class _LudoAppState extends State<LudoApp> {
     _invites.listen();
     _music;
     _lifecycle;
+    unawaited(_playGames?.start());
     unawaited(_server?.check());
     _rotation = _settings.rotation;
     _settings.addListener(_applyRotation);
@@ -234,6 +253,7 @@ class _LudoAppState extends State<LudoApp> {
     _server?.dispose();
     _music.dispose();
     _sounds.dispose();
+    _playGames?.dispose();
     _profile.dispose();
     _settings.dispose();
     if (widget.invites == null) _invites.dispose();
@@ -258,6 +278,7 @@ class _LudoAppState extends State<LudoApp> {
       store: _store,
       server: _server,
       version: widget.version,
+      playGames: _playGames,
       build: widget.build,
       invites: _invites,
       appInvite: widget.appInvite,

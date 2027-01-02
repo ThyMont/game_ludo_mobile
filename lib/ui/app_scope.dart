@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_invite/app_invite.dart';
 import '../audio/sound_effects.dart';
 import '../game/saved_game.dart';
+import '../play_games/play_games_service.dart';
 import '../online/invites.dart';
 import '../online/server_watch.dart';
 import '../progress/profile.dart';
@@ -22,6 +23,7 @@ class AppScope extends InheritedWidget {
     this.store,
     this.server,
     this.version,
+    this.playGames,
     this.build,
     this.invites,
     this.appInvite,
@@ -46,6 +48,9 @@ class AppScope extends InheritedWidget {
 
   /// Versão do pacote instalado (null: não deu para ler, ou testes).
   final String? version;
+
+  /// Google Play Games (null onde não existe: web, iPhone, V-Ludo Dev).
+  final PlayGamesService? playGames;
 
   /// Número do build instalado (null: não deu para ler, ou testes).
   final int? build;

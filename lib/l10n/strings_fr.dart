@@ -440,7 +440,7 @@ class StringsFr extends Strings {
   }) => [
     (
       'Résumé',
-      '$app ne vend aucune donnée personnelle et n’a pas de publicité. Contre l’ordinateur, tout reste uniquement sur ton appareil. En mode en ligne, le jeu envoie à notre serveur uniquement ce qu’il faut pour que la partie ait lieu.',
+      '$app ne vend aucune donnée personnelle et n’a pas de publicité. Contre l’ordinateur, tout reste uniquement sur ton appareil, sauf si tu utilises Google Play Jeux. En mode en ligne, le jeu envoie à notre serveur uniquement ce qu’il faut pour que la partie ait lieu.',
     ),
     (
       'Ce qui est enregistré sur l’appareil',
@@ -455,12 +455,16 @@ class StringsFr extends Strings {
       'Le serveur est hébergé par Fly.io, aux États-Unis. Comme tout service sur internet, il reçoit l’adresse IP de ton appareil pour pouvoir répondre, et Fly.io peut conserver des journaux techniques pendant une durée limitée, pour la sécurité et le fonctionnement. Nous n’utilisons pas l’adresse IP pour t’identifier.',
     ),
     (
+      'Google Play Jeux',
+      'Dans l’application Android du Play Store, le jeu peut se connecter à Google Play Jeux. Si tu utilises déjà Play Jeux, la connexion peut être automatique ; tu la contrôles dans les paramètres de l’application Google Play Jeux. Une fois connecté, le jeu envoie à Google tes succès et, si l’option « Sauvegarder la progression en ligne » est activée dans le Profil, une copie de ta progression et de ton profil de jeu (pseudo, couleur préférée et le code aléatoire). Cette copie reste dans ton compte Google, pour la retrouver sur un autre téléphone. Google traite aussi des données de ton compte de jeux et des données techniques d’utilisation et de diagnostic, selon sa propre politique de confidentialité. Nous ne recevons ni ton e-mail ni ton vrai nom, et rien de tout cela ne va sur notre serveur. Sans connexion, le jeu fonctionne pareil.',
+    ),
+    (
       'Publicité et tiers',
-      'Il n’y a ni publicité ni outil d’analyse ou de suivi. À part l’hébergement du serveur, nous ne partageons aucune donnée avec d’autres entreprises.',
+      'Il n’y a ni publicité ni outil d’analyse ou de suivi. À part l’hébergement du serveur et Google Play Jeux, nous ne partageons aucune donnée avec d’autres entreprises.',
     ),
     (
       'Autorisations',
-      '$app utilise uniquement l’accès à internet, pour le mode en ligne. Il ne demande pas l’accès aux contacts, à la localisation, à l’appareil photo, au micro, aux photos ni aux fichiers.',
+      '$app utilise uniquement l’accès à internet, pour le mode en ligne et Google Play Jeux. Il ne demande pas l’accès aux contacts, à la localisation, à l’appareil photo, au micro, aux photos ni aux fichiers.',
     ),
     (
       'Enfants',
@@ -468,15 +472,15 @@ class StringsFr extends Strings {
     ),
     (
       'Supprimer tes données',
-      'Pour tout supprimer de l’appareil, désinstalle l’application ou efface ses données dans les réglages du téléphone. Dans le navigateur, efface les données du site. Les données d’une partie en ligne disparaissent seules du serveur à la fin du salon.',
+      'Pour tout supprimer de l’appareil, désinstalle l’application ou efface ses données dans les réglages du téléphone. Dans le navigateur, efface les données du site. Les données d’une partie en ligne disparaissent seules du serveur à la fin du salon. Ce qui est dans Google Play Jeux (succès et progression en ligne) se supprime dans les paramètres de l’application Google Play Jeux ou de ton compte Google.',
     ),
     (
       'Tes droits',
-      'Comme nous ne gardons aucune donnée personnelle après la fin d’une partie, nous n’avons aucune donnée sur toi à consulter, corriger ou supprimer. Pour toute question ou pour exercer tes droits, écris-nous au contact ci-dessous.',
+      'Comme nous ne gardons aucune donnée personnelle sur notre serveur après la fin d’une partie, nous n’avons aucune donnée sur toi à consulter, corriger ou supprimer. Pour toute question ou pour exercer tes droits, écris-nous au contact ci-dessous.',
     ),
     (
       'Modifications de cette politique',
-      'Quand le jeu aura un compte, une sauvegarde en ligne, un classement ou de la publicité, cette politique sera mise à jour avant. Elle expliquera quelles données sont utilisées et pourquoi, et tu pourras choisir d’utiliser ou non ces fonctions.',
+      'Quand le jeu aura son propre compte, un classement ou de la publicité, cette politique sera mise à jour avant. Elle expliquera quelles données sont utilisées et pourquoi, et tu pourras choisir d’utiliser ou non ces fonctions.',
     ),
     (
       'Contact',

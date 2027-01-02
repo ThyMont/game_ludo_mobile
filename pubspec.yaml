@@ -11,6 +11,7 @@ dependencies:
   device_info_plus: ^13.3.0
   flutter:
     sdk: flutter
+  games_services: ^5.4.2
   material_ui: ^1.1.0
   package_info_plus: ^10.2.2
   shared_preferences: ^2.5.6
@@ -47,6 +48,7 @@ flutter:
       platforms: [android]
     - path: assets/music/mp3/
       platforms: [web, ios]
+    - assets/play_games/
     - assets/fonts/Fredoka-OFL.txt
     - assets/fonts/Nunito-OFL.txt
   fonts:

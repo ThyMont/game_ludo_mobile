@@ -196,6 +196,7 @@ class _OnlineScreenState extends State<OnlineScreen>
           captures: 0,
           piecesHome: 0,
           resigned: true,
+          online: true,
         ),
       );
     }
@@ -222,7 +223,7 @@ class _OnlineScreenState extends State<OnlineScreen>
     } else if (room.code == pending.room) {
       final state = client.game?.state;
       if (state == null || !state.isFinished) return; // a partida continua
-      result = MatchResult.of(state, client.me!);
+      result = MatchResult.of(state, client.me!, online: true);
     }
     PendingResult.clear(_store);
     AppScope.maybeOf(context)?.progress?.record(result);
@@ -265,7 +266,12 @@ class _OnlineScreenState extends State<OnlineScreen>
   /// o menu para começar outra.
   void _giveUp(int players) {
     AppScope.maybeOf(context)?.progress?.record(
-      MatchResult(players: players, placement: players, resigned: true),
+      MatchResult(
+        players: players,
+        placement: players,
+        resigned: true,
+        online: true,
+      ),
     );
     client.giveUp();
   }

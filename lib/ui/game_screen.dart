@@ -152,11 +152,19 @@ class _GameScreenState extends State<GameScreen> {
           captures: 0,
           piecesHome: 0,
           resigned: true,
+          online: true,
         ),
       );
       return;
     }
-    _outcome = progress.record(MatchResult.of(state, you, resigned: resigned));
+    _outcome = progress.record(
+      MatchResult.of(
+        state,
+        you,
+        resigned: resigned,
+        online: widget.online != null,
+      ),
+    );
   }
 
   /// Rolagem e vez que o celular já fez sentir.
@@ -230,7 +238,11 @@ class _GameScreenState extends State<GameScreen> {
       // Se o app fechar agora, a colocação deste momento não se perde.
       final room = client.room?.code;
       if (room != null) {
-        PendingResult.save(client.store, room, MatchResult.of(state, _you!));
+        PendingResult.save(
+          client.store,
+          room,
+          MatchResult.of(state, _you!, online: true),
+        );
       }
     }
     _announceWinner();

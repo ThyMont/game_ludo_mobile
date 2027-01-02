@@ -207,7 +207,7 @@ class _MenuDeModosState extends State<_MenuDeModos> {
         const SizedBox(height: 18),
         if (AppScope.of(context).progress case final progress?)
           _LevelChip(
-            progress: progress.progress,
+            progress: progress,
             profile: AppScope.of(context).profile,
             onTap: () async {
               await Navigator.of(context).push(
@@ -325,7 +325,8 @@ class _MenuDeModosState extends State<_MenuDeModos> {
 class _LevelChip extends StatelessWidget {
   const _LevelChip({required this.progress, required this.onTap, this.profile});
 
-  final PlayerProgress progress;
+  /// Lido a cada desenho: pode chegar da nuvem, junto com o perfil.
+  final ProgressStore progress;
   final ProfileStore? profile;
   final VoidCallback onTap;
 
@@ -341,7 +342,7 @@ class _LevelChip extends StatelessWidget {
 
   Widget _build(BuildContext context, PlayerProfile? me) {
     final palette = context.palette;
-    final level = progress.level;
+    final level = progress.progress.level;
     final accent = Theme.of(context).colorScheme.primary;
     final s = context.s;
     final name = s.levelName(level.index);
