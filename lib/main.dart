@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_info.dart';
+import 'app_invite/app_invite.dart';
+import 'app_invite/platform_app_invite.dart';
 import 'app_version.dart';
 import 'audio/music.dart';
 import 'audio/platform_sound_player.dart';
@@ -17,6 +19,7 @@ import 'online/server_watch.dart';
 import 'progress/profile.dart';
 import 'progress/progress.dart';
 import 'storage/key_value_store.dart';
+import 'test_environment.dart';
 import 'ui/app_scope.dart';
 import 'ui/app_settings.dart';
 import 'ui/style/style_colors.dart';
@@ -25,6 +28,7 @@ import 'ui/fonts.dart';
 import 'ui/first_color_screen.dart';
 import 'ui/home_screen.dart';
 import 'ui/splash_screen.dart';
+import 'ui/tablet_zoom.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -55,6 +59,8 @@ Future<void> main() async {
       showSplash: true,
       serverProbe: (url) => probeServer(url, build: build),
       invites: invites,
+      testEnvironment: isTestEnvironment,
+      appInvite: createAppInvite(),
     ),
   );
 }
@@ -87,7 +93,15 @@ class LudoApp extends StatefulWidget {
     this.build,
     this.phase = AppInfo.phase,
     this.invites,
+    this.testEnvironment = false,
+    this.appInvite,
   });
+
+  /// Mostra a faixa "Ambiente de testes" em todas as telas.
+  final bool testEnvironment;
+
+  /// Convite para baixar o app, no navegador do Android.
+  final AppInvite? appInvite;
 
   /// Convites que chegam por link. Sem ele, a tela cria o seu.
   final Invites? invites;
@@ -246,6 +260,7 @@ class _LudoAppState extends State<LudoApp> {
       version: widget.version,
       build: widget.build,
       invites: _invites,
+      appInvite: widget.appInvite,
       child: ListenableBuilder(
         listenable: _settings,
         builder: (context, _) => MaterialApp(
@@ -255,32 +270,38 @@ class _LudoAppState extends State<LudoApp> {
           darkTheme: _theme(LudoPalette.dark),
           themeMode: _settings.themeMode,
           // Ícones das barras do sistema acompanham o tema.
-          builder: (context, child) {
-            final palette = context.palette;
-            final media = MediaQuery.of(context);
-            _applyStatusBar(media.orientation == Orientation.landscape);
-            final scale = _settings.textSize.scale(
-              screen: media.size,
-              system: media.textScaler.scale(14) / 14,
-            );
-            return AnnotatedRegion<SystemUiOverlayStyle>(
-              value:
-                  (palette.isDark
-                          ? SystemUiOverlayStyle.light
-                          : SystemUiOverlayStyle.dark)
-                      .copyWith(
-                        statusBarColor: Colors.transparent,
-                        systemNavigationBarColor: palette.background,
-                      ),
-              child: MediaQuery(
-                data: media.copyWith(textScaler: TextScaler.linear(scale)),
-                child: StringsScope(
-                  strings: _settings.language.strings,
-                  child: BoardStyleScope(settings: _settings, child: child!),
+          builder: (context, child) => TabletZoom(
+            builder: (context, media) {
+              final palette = context.palette;
+              _applyStatusBar(media.orientation == Orientation.landscape);
+              final scale = _settings.textSize.scale(
+                screen: media.size,
+                system: media.textScaler.scale(14) / 14,
+              );
+              return AnnotatedRegion<SystemUiOverlayStyle>(
+                value:
+                    (palette.isDark
+                            ? SystemUiOverlayStyle.light
+                            : SystemUiOverlayStyle.dark)
+                        .copyWith(
+                          statusBarColor: Colors.transparent,
+                          systemNavigationBarColor: palette.background,
+                        ),
+                child: MediaQuery(
+                  data: media.copyWith(textScaler: TextScaler.linear(scale)),
+                  child: StringsScope(
+                    strings: _settings.language.strings,
+                    child: BoardStyleScope(
+                      settings: _settings,
+                      child: widget.testEnvironment
+                          ? TestEnvironmentFrame(child: child!)
+                          : child!,
+                    ),
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
           // Aberto por um convite, a rota inicial é o link dele: a primeira
           // tela é a mesma, e o convite segue por [Invites].
           onGenerateInitialRoutes: (_) => [_firstRoute],

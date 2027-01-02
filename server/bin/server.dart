@@ -23,6 +23,7 @@ Future<void> main() async {
           appDir: appWebDir(),
           landingDir: landingPageDir(),
           invite: invite,
+          hideFromSearch: Platform.environment['VLUDO_TEST_SERVER'] == '1',
         ),
       );
 
@@ -31,7 +32,7 @@ Future<void> main() async {
   stdout.writeln('Servidor V-Ludo no ar na porta ${server.port}.');
   stdout.writeln('Página de teste: http://localhost:${server.port}/teste');
   stdout.writeln(
-    'App (depois do build web): http://localhost:${server.port}/app/',
+    'App (depois do build web): http://localhost:${server.port}/play/',
   );
   stdout.writeln('Para parar: Ctrl+C');
 }

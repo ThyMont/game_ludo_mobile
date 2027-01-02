@@ -21,6 +21,22 @@ class StringsFr extends Strings {
   @override
   String get backToMenu => 'Retour au menu';
   @override
+  String get testInvite =>
+      'Testez l’appli avant tout le monde et gardez 3 thèmes spéciaux.';
+  @override
+  String get testInviteYes => 'Je veux tester';
+  @override
+  String get storeInvite =>
+      'Ça vous plaît ? Dans l’appli, jouez même sans internet.';
+  @override
+  String get storeInviteYes => 'Installer l’appli';
+  @override
+  String get homeScreenInvite => 'Gardez V-Ludo sur votre écran d’accueil.';
+  @override
+  String get homeScreenInviteYes => 'Voir comment';
+  @override
+  String get notNow => 'Pas maintenant';
+  @override
   String get settings => 'Réglages';
   @override
   String get loading => 'Chargement';
@@ -214,17 +230,16 @@ class StringsFr extends Strings {
   String get startGame => 'Commencer';
 
   @override
-  String get resignQuestion => 'Abandonner la partie ?';
-  @override
   String get resignBody =>
-      'La partie sera terminée et ne pourra pas être reprise. '
-      'Pour une simple pause, utilisez la flèche retour.';
+      'La partie est sauvegardée pour la reprendre plus tard. Si vous abandonnez, elle se termine et compte comme une défaite.';
   @override
   String get keepPlaying => 'Continuer à jouer';
   @override
   String get resign => 'Abandonner';
   @override
-  String get resignTooltip => 'Abandonner la partie';
+  String get leaveGame => 'Quitter la partie';
+  @override
+  String get saveAndLeave => 'Sauvegarder et quitter';
   @override
   String get yourTurn => 'À vous';
   @override
@@ -299,9 +314,8 @@ class StringsFr extends Strings {
   @override
   String get seeResults => 'Voir le classement';
   @override
-  String get endNowQuestion => 'Terminer la partie ?';
-  @override
-  String get endNowBody => 'Votre place actuelle comptera.';
+  String get endNowBody =>
+      'La partie est sauvegardée pour la reprendre plus tard. Si vous l’arrêtez, votre place actuelle compte.';
   @override
   String get endNow => 'Terminer';
 

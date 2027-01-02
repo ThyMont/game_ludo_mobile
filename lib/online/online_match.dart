@@ -13,7 +13,7 @@ import 'online_client.dart';
 /// O controlador da partida consome uma por vez, no ritmo das animações.
 /// Como a pessoa saiu da tela da partida online.
 enum OnlineExit {
-  /// Saiu da partida (na sala com amigos, o lugar fica guardado).
+  /// Saiu da partida (na sala com amigos, ainda escolhe se volta ou desiste).
   leave,
 
   /// Quer jogar outra.

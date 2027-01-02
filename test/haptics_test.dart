@@ -5,7 +5,7 @@ import 'package:ludo/storage/key_value_store.dart';
 import 'package:ludo/ui/app_settings.dart';
 import 'package:ludo/ui/haptics.dart';
 
-import 'game_screen_test.dart' show usePhone;
+import 'game_screen_test.dart' show saveAndLeave, usePhone;
 
 void main() {
   late List<Object?> felt;
@@ -92,7 +92,7 @@ void main() {
     expect(felt, hasLength(1)); // ainda girando
     await tester.pump(const Duration(seconds: 2));
     expect(felt[1], 'HapticFeedbackType.lightImpact');
-    await tester.tap(find.byTooltip('Voltar ao menu'));
+    await saveAndLeave(tester);
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 5)); // a máquina pensando
   });

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../app_version.dart';
 import '../l10n/strings.dart';
 
 import '../game/game_setup.dart';
@@ -22,6 +23,7 @@ import '../progress/progress.dart';
 import 'colors.dart';
 import 'customize_screen.dart';
 import 'fit_page.dart';
+import 'home_invite_card.dart';
 import 'style/style_backdrop.dart';
 import 'tutorial_screen.dart';
 import 'update_notice.dart';
@@ -194,6 +196,7 @@ class _MenuDeModosState extends State<_MenuDeModos> {
         : LocalGameSetup.solo(preferred, opponents: last.botCount.clamp(1, 3));
     final store = AppScope.of(context).store;
     final onlineSaved = store != null && OnlineClient.hasSavedSession(store);
+    final invite = AppScope.of(context).appInvite;
     final brand = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -268,6 +271,14 @@ class _MenuDeModosState extends State<_MenuDeModos> {
             label: Text(context.s.customize),
           ),
         ),
+        if (invite?.homeCard case final kind?) ...[
+          const SizedBox(height: 8),
+          HomeInviteCard(
+            kind: kind,
+            onAccept: () => setState(invite!.accept),
+            onDismiss: () => setState(invite!.dismissHome),
+          ),
+        ],
         if (AppScope.of(context).server?.down ?? false) ...[
           const SizedBox(height: 8),
           Row(
@@ -288,7 +299,7 @@ class _MenuDeModosState extends State<_MenuDeModos> {
         if (AppScope.of(context).version case final version?) ...[
           const SizedBox(height: 12),
           Text(
-            context.s.versionLabel(version),
+            context.s.versionLabel(shortAppVersion(version)),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: context.palette.mutedInk),
           ),
@@ -352,66 +363,60 @@ class _LevelChip extends StatelessWidget {
               onTap: onTap,
               child: Padding(
                 padding: EdgeInsets.fromLTRB(me == null ? 16 : 6, 6, 10, 6),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (me != null) ...[
-                      ProfileAvatar(color: me.avatar, size: 32),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        flex: 3,
-                        child: Text(
+                // Apelido ou nível comprido encolhe o conjunto, sem cortar.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (me != null) ...[
+                        ProfileAvatar(color: me.avatar, size: 32),
+                        const SizedBox(width: 8),
+                        Text(
                           displayName(s, me),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
                             color: palette.ink,
                           ),
                         ),
-                      ),
-                      Container(
-                        width: 1,
-                        height: 18,
-                        margin: const EdgeInsets.symmetric(horizontal: 8),
-                        color: palette.gridLine,
-                      ),
-                    ],
-                    // Nível comprido com letra grande encolhe em vez de
-                    // estourar a linha.
-                    Flexible(
-                      flex: 2,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          name,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: palette.ink,
-                          ),
+                        Container(
+                          width: 1,
+                          height: 18,
+                          margin: const EdgeInsets.symmetric(horizontal: 8),
+                          color: palette.gridLine,
+                        ),
+                      ],
+                      Text(
+                        name,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: palette.ink,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                    LevelStars(
-                      stars: level.stars,
-                      color: accent,
-                      empty: palette.mutedInk,
-                      size: 16,
-                    ),
-                    if (me == null) ...[
-                      const SizedBox(width: 8),
-                      Text(
-                        '${level.xp} XP',
-                        style: TextStyle(fontSize: 13, color: palette.mutedInk),
+                      const SizedBox(width: 6),
+                      LevelStars(
+                        stars: level.stars,
+                        color: accent,
+                        empty: palette.mutedInk,
+                        size: 16,
+                      ),
+                      if (me == null) ...[
+                        const SizedBox(width: 8),
+                        Text(
+                          '${level.xp} XP',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: palette.mutedInk,
+                          ),
+                        ),
+                      ],
+                      Icon(
+                        Icons.chevron_right,
+                        size: 18,
+                        color: palette.mutedInk,
                       ),
                     ],
-                    Icon(
-                      Icons.chevron_right,
-                      size: 18,
-                      color: palette.mutedInk,
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

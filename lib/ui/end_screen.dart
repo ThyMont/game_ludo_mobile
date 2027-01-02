@@ -7,9 +7,12 @@ import '../l10n/strings.dart';
 import '../engine.dart';
 import '../online/online_strings.dart';
 import '../players.dart';
+import 'app_scope.dart';
 import 'colors.dart';
 import 'crown.dart';
 import 'fit_page.dart';
+import 'home_invite_card.dart';
+import '../app_invite/app_invite.dart';
 import '../progress/progress.dart';
 import 'profile_widgets.dart' show playerLabel;
 import 'progress_widgets.dart';
@@ -65,6 +68,7 @@ class _EndOverlayState extends State<EndOverlay>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _invite = AppScope.maybeOf(context)?.appInvite?.card;
     final calm = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     if (calm) {
       _clock
@@ -73,6 +77,20 @@ class _EndOverlayState extends State<EndOverlay>
     } else if (!_clock.isAnimating) {
       _clock.repeat();
     }
+  }
+
+  /// Convite para baixar o app (null: não mostra).
+  AppInviteKind? _invite;
+
+  void _acceptInvite() {
+    AppScope.peek(context)?.appInvite?.accept();
+    // Os passos abrem por cima do jogo; o cartão segue aqui.
+    if (_invite == AppInviteKind.store) setState(() => _invite = null);
+  }
+
+  void _dismissInvite() {
+    AppScope.peek(context)?.appInvite?.dismiss();
+    setState(() => _invite = null);
   }
 
   @override
@@ -178,6 +196,16 @@ class _EndOverlayState extends State<EndOverlay>
             child: Text(context.s.backToMenu),
           ),
         ),
+        if (_invite case final kind?) ...[
+          const SizedBox(height: 16),
+          _InviteCard(
+            kind: kind,
+            color: buttonColor,
+            look: look,
+            onAccept: _acceptInvite,
+            onDismiss: _dismissInvite,
+          ),
+        ],
       ],
     );
 
@@ -220,11 +248,15 @@ class _EndOverlayState extends State<EndOverlay>
               ),
             )
           else
-            Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
+            // Cabe inteiro, com os dois botões à vista.
+            SafeArea(
+              child: FitPage(
+                maxWidth: 420,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
                 child: Container(
-                  constraints: const BoxConstraints(maxWidth: 420),
                   padding: const EdgeInsets.fromLTRB(24, 24, 24, 22),
                   decoration: look.card(winnerColor),
                   child: Column(
@@ -234,6 +266,82 @@ class _EndOverlayState extends State<EndOverlay>
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Convite para o app ou para a tela de início, para quem acabou de jogar no
+/// navegador do celular.
+class _InviteCard extends StatelessWidget {
+  const _InviteCard({
+    required this.kind,
+    required this.color,
+    required this.look,
+    required this.onAccept,
+    required this.onDismiss,
+  });
+
+  final AppInviteKind kind;
+  final Color color;
+  final _EndLook look;
+  final VoidCallback onAccept;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final (:text, :yes, :icon, :yesIcon) = inviteLook(context, kind);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        color: color.withValues(alpha: 0.14),
+        border: Border.all(color: color.withValues(alpha: 0.6)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: look.ink, size: 28),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  text,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: look.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          // Lado a lado ou, com texto grande, um embaixo do outro.
+          SizedBox(
+            width: double.infinity,
+            child: OverflowBar(
+              alignment: MainAxisAlignment.end,
+              overflowAlignment: OverflowBarAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: onDismiss,
+                  style: TextButton.styleFrom(foregroundColor: look.muted),
+                  child: Text(context.s.notNow),
+                ),
+                TextButton.icon(
+                  onPressed: onAccept,
+                  style: TextButton.styleFrom(foregroundColor: look.ink),
+                  icon: Icon(yesIcon),
+                  label: Text(
+                    yes,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

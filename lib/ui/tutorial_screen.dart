@@ -308,15 +308,52 @@ class _TutorialScreenState extends State<TutorialScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _controller ??= TutorialController(
+    if (_controller != null) return;
+    _controller = TutorialController(
       lessons: tutorialLessons(context.s.tutorial),
       you: _yourColor(context),
       lesson: widget.lesson,
-    );
+    )..addListener(_updateScreenRoll);
+    _updateScreenRoll();
+  }
+
+  /// Como na partida: tocar no tabuleiro ou na área livre também rola o dado,
+  /// mas só um instante depois de a vez chegar, para o toque que moveu a peça
+  /// ou abriu a lição não rolar sem querer.
+  static const _screenRollDelay = Duration(milliseconds: 400);
+  Timer? _screenRollTimer;
+  bool _screenRollReady = false;
+
+  /// O toque começou quando já dava para rolar.
+  bool _screenRollPressed = false;
+
+  /// Lição em que a espera começou: trocar de lição começa outra.
+  int? _screenRollRun;
+
+  void _resetScreenRoll() {
+    _screenRollTimer?.cancel();
+    _screenRollTimer = null;
+    _screenRollReady = false;
+    _screenRollPressed = false;
+  }
+
+  void _updateScreenRoll() {
+    final c = _controller!;
+    if (!c.canRoll || c.run != _screenRollRun) _resetScreenRoll();
+    _screenRollRun = c.run;
+    if (!c.canRoll) return;
+    _screenRollTimer ??= Timer(_screenRollDelay, () => _screenRollReady = true);
+  }
+
+  void _rollFromScreen() {
+    if (!_screenRollPressed) return;
+    _resetScreenRoll();
+    _controller!.roll();
   }
 
   @override
   void dispose() {
+    _screenRollTimer?.cancel();
     _controller?.dispose();
     super.dispose();
   }
@@ -368,7 +405,15 @@ class _TutorialScreenState extends State<TutorialScreen> {
                 Expanded(
                   child: _finished
                       ? _Finish(onPlay: () => Navigator.of(context).pop(true))
-                      : _lesson(context, c),
+                      : GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          // Os leitores de tela já têm o dado e o botão.
+                          excludeFromSemantics: true,
+                          onTapDown: (_) =>
+                              _screenRollPressed = _screenRollReady,
+                          onTap: _rollFromScreen,
+                          child: _lesson(context, c),
+                        ),
                 ),
               ],
             ),

@@ -92,7 +92,7 @@ class Seat {
   /// Na sala de espera, libera o lugar de quem caiu e não voltou.
   Timer? _expiry;
 
-  /// Jogador da máquina que completou a partida rápida.
+  /// Jogador da máquina que completou a partida.
   bool npc = false;
 
   /// Jogadas seguidas que a máquina fez porque o tempo acabou.
@@ -176,11 +176,17 @@ class Room {
   DateTime? _deadline;
 
   /// Cores em uso conforme o tamanho da sala. Com 2 jogadores, ficam em
-  /// cantos opostos, como no jogo local.
+  /// cantos opostos, como no jogo local. Com 4 lugares, o segundo a entrar
+  /// também fica no canto oposto, para o caso de só os dois jogarem.
   List<PlayerColor> get colors => switch (capacity) {
     2 => const [PlayerColor.red, PlayerColor.yellow],
     3 => const [PlayerColor.red, PlayerColor.green, PlayerColor.yellow],
-    _ => PlayerColor.values,
+    _ => const [
+      PlayerColor.red,
+      PlayerColor.yellow,
+      PlayerColor.green,
+      PlayerColor.blue,
+    ],
   };
 
   /// Quem pode começar a partida: o primeiro que está conectado. Se quem
@@ -192,8 +198,30 @@ class Room {
 
   bool get isFull => seats.length == capacity;
 
-  /// Lotou e todos estão conectados: a partida pode começar sozinha.
-  bool get isReady => isFull && seats.every((s) => s.present);
+  /// Lotou, ou voltou para a revanche tanta gente quanto jogou a última, e
+  /// todos estão conectados: a partida pode começar sozinha.
+  bool get isReady =>
+      (isFull || seats.length == _people) && seats.every((s) => s.present);
+
+  /// Pessoas na última partida desta sala (0 antes da primeira).
+  int _people = 0;
+
+  /// A máquina ocupa os lugares vazios quando a partida começar. Vale também
+  /// para a revanche.
+  bool get fillBots => _fillBots;
+  bool _fillBots = false;
+
+  /// Quem comanda a sala liga ou desliga [fillBots] na espera.
+  void setFillBots(Seat by, bool value) {
+    if (phase != RoomPhase.lobby) {
+      throw RoomError('already_started', 'A partida já começou.');
+    }
+    if (by != host) {
+      throw RoomError('not_host', 'Só quem criou a sala pode mudar isso.');
+    }
+    _fillBots = value;
+    _broadcastRoom();
+  }
 
   /// Ninguém de verdade está conectado (só a máquina, ou ninguém).
   bool get isEmpty =>
@@ -376,7 +404,9 @@ class Room {
   }
 
   /// Começa a partida. Só quem criou a sala pode começar antes de lotar.
-  void start(Seat by) {
+  /// Os jogadores da máquina com os nomes em [bots] ocupam os lugares que
+  /// sobrarem.
+  void start(Seat by, {Iterable<String> bots = const []}) {
     if (phase != RoomPhase.lobby) {
       throw RoomError('already_started', 'A partida já começou.');
     }
@@ -392,6 +422,8 @@ class Room {
         if (!s.ready) s,
     ];
     seats.removeWhere(out.contains);
+    _people = seats.length;
+    bots.take(capacity - seats.length).forEach(addBot);
     // Ordem dos turnos no sentido horário, começando por alguém sorteado.
     final order = [
       for (final c in PlayerColor.values)
@@ -456,6 +488,9 @@ class Room {
     'phase': phase.name,
     // Este servidor aceita pedidos de revanche.
     'rematch': kind == RoomKind.private,
+    // Os lugares vazios serão da máquina. Presente, mostra que este servidor
+    // conhece o pedido `fillBots`.
+    if (kind == RoomKind.private) 'fillBots': fillBots,
     // Este servidor tem a página do convite, neste endereço (vazio: no do
     // próprio servidor).
     if (kind == RoomKind.private) 'inviteUrl': inviteUrl,

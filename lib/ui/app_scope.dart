@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app_invite/app_invite.dart';
 import '../audio/sound_effects.dart';
 import '../game/saved_game.dart';
 import '../online/invites.dart';
@@ -23,6 +24,7 @@ class AppScope extends InheritedWidget {
     this.version,
     this.build,
     this.invites,
+    this.appInvite,
     required super.child,
   });
 
@@ -51,6 +53,9 @@ class AppScope extends InheritedWidget {
   /// Convite que chegou por um link (null nas telas isoladas dos testes).
   final Invites? invites;
 
+  /// Convite para baixar o app, no navegador do Android (null: não há).
+  final AppInvite? appInvite;
+
   static AppScope of(BuildContext context) => maybeOf(context)!;
 
   static AppScope? maybeOf(BuildContext context) =>
@@ -70,5 +75,6 @@ class AppScope extends InheritedWidget {
       server != oldWidget.server ||
       version != oldWidget.version ||
       build != oldWidget.build ||
-      invites != oldWidget.invites;
+      invites != oldWidget.invites ||
+      appInvite != oldWidget.appInvite;
 }

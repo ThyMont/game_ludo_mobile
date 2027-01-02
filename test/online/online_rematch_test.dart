@@ -73,14 +73,11 @@ void main() {
     );
     await tester.tap(find.text('Online'));
     await wait(() => shows('Criar sala'));
-    await tester.ensureVisible(find.text('2').first);
-    await tester.tap(find.text('2').first);
-    await tester.pump();
     await tester.ensureVisible(find.text('Criar sala'));
     await tester.tap(find.text('Criar sala'));
     await wait(() => shows('Convidar no WhatsApp'));
     final room = lobby.rooms.values.single;
-    expect(room.capacity, 2);
+    expect(room.capacity, 4);
 
     // Sem WhatsApp, o convite é copiado.
     await tester.tap(find.text('Convidar no WhatsApp'));
@@ -89,6 +86,10 @@ void main() {
     final bia = OnlineClient(url: url, store: MemoryStore());
     await tester.runAsync(bia.connect);
     bia.joinRoom(code: room.code, name: 'Bia', avatar: PlayerColor.green);
+    await wait(() => shows('Bia'));
+    await tester.ensureVisible(find.text('Começar agora'));
+    await tester.pump();
+    await tester.tap(find.text('Começar agora'));
     await wait(() => find.byType(GameScreen).evaluate().isNotEmpty);
 
     finish(room, room.seats.last.color);

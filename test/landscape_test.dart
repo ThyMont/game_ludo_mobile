@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ludo/main.dart';
 import 'package:ludo/storage/key_value_store.dart';
 import 'package:ludo/ui/board_view.dart';
+import 'package:ludo/ui/crown.dart';
 import 'package:ludo/ui/dice_view.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -53,6 +54,47 @@ void main() {
     expect(you.dx, greaterThan(700));
     expect(you.dy, greaterThan(300));
     expect(dice.dx, greaterThan(700));
+  });
+
+  testWidgets('em pé, os cartões têm o mesmo desenho do modo deitado', (
+    tester,
+  ) async {
+    useLandscape(tester);
+    await startGame(tester);
+    // Tamanho do círculo e posição dele em relação ao nome, por jogador.
+    Future<List<(Size, Offset)>> look() async {
+      await tester.pumpAndSettle();
+      expect(find.byType(Crowned), findsNWidgets(4));
+      return [
+        for (final name in ['Verde', 'Amarelo', 'Azul'])
+          () {
+            final circle = find.descendant(
+              of: find
+                  .ancestor(of: find.text(name), matching: find.byType(Row))
+                  .first,
+              matching: find.byType(Crowned),
+            );
+            return (
+              tester.getSize(circle),
+              // Em pé, o nome aparece de novo na base do tabuleiro.
+              tester.getCenter(circle) -
+                  tester.getCenter(find.text(name).first),
+            );
+          }(),
+      ];
+    }
+
+    final landscape = await look();
+    tester.view.physicalSize = const Size(412, 900) * 2.625;
+    final portrait = await look();
+    for (final (i, (size, offset)) in portrait.indexed) {
+      expect(size, landscape[i].$1);
+      expect(offset.dx, moreOrLessEquals(landscape[i].$2.dx, epsilon: 2));
+      expect(offset.dy, moreOrLessEquals(landscape[i].$2.dy, epsilon: 2));
+    }
+    // O círculo fica do lado de fora: à esquerda no Verde, à direita no Azul.
+    expect(portrait[0].$2.dx, isNegative);
+    expect(portrait[2].$2.dx, isPositive);
   });
 
   testWidgets('tocar no dado rola, como o botão', (tester) async {
